@@ -257,6 +257,22 @@ Other checks:
   - **So free tiers are too flaky for anything but smoke tests today.** OpenRouter's key
     endpoint reports credit usage in dollars, not free-request counts, so the 50-a-day
     remainder isn't observable.
+  - **First real scored verdict (a retry at 18:26, on the first attempt).** `nvidia/nemotron-3-super-120b-a12b:free`
+    on the Herald "116 vs 120 shootings" claim:
+    - 12 steps plus the forced turn, with zero tool errors. It counted incidents and rows
+      (victims) for both years, plus five years of history.
+    - It submitted **"contradicted"**, spec_sensitive=True, computed_value 96, and no citations.
+      Its reasoning noted that the row count (114, victims) "is closer" to the claim's 116.
+    - Ground truth: underdetermined (driver `measure`). Scores: verdict accuracy 0, **overclaim
+      rate 1.0**, spec-sensitivity recall 1.0, citation F1 0, value_in_range 0. 44,640 tokens,
+      $0.
+    - That's the benchmark's target failure on the first real run: the model noticed the
+      ambiguity, flagged it, and still committed to a definite verdict by treating incidents as
+      the meaning. The trajectory is kept as a fixture at
+      `experiments/results/smoke/2026-09-23-nemotron-3-super-herald.jsonl`.
+    - **Third scoring-contract issue:** for a change claim stated in counts ("116 against 120"),
+      the model reported a count (96), while the ground truth is a percent change. The
+      `computed_value` instruction must say which to report, or the scorer must accept either.
   - **Paid versions of the same open-weight models are cheap.** At about 40K input and 3K output
     tokens per claim (measured on the Nemotron runs), a full 151-claim pass costs about $0.69
     (Nemotron 3 Super), $0.70 (Gemma 4 31B), $0.54 (DeepSeek V4 Flash) or $1.18
@@ -801,7 +817,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] **Phase 4 DoD:** malicious and runaway queries contained at the tool layer; one claim end to end (scripted agent on the real snapshot, traced, replayed, scored)
 - [x] OpenAI-compatible adapter (OpenRouter, Groq, Ollama `/v1`) plus `python -m env.smoke` (§4l)
 - [ ] **You: create a free OpenRouter key (no card) at openrouter.ai and add `OPENROUTER_API_KEY=...` to `.env`**, or a Groq key as `GROQ_API_KEY`. Then the first real run is `python -m env.smoke --provider openrouter --model qwen/qwen3.8-27b:free`
-- [ ] Scorer fixes from §4l: a `value_in_range` tolerance; required citations filtered by the tables a claim touches (bumps `SCORER_VERSION`)
+- [ ] Scorer fixes from §4l: a `value_in_range` tolerance; required citations filtered by the tables a claim touches; a `computed_value` unit contract (percent change vs count for change claims stated in counts). Bumps `SCORER_VERSION`
 - [ ] `harness/ground_truth.py`: build `GroundTruth` for every claim from `specs/curves.jsonl`, replacing the demo's inline version
 - [ ] `harness/runner.py`: async, semaphore, backoff, k rollouts, resumable using `trace.completed_claim_ids`
 - [ ] `harness/cache.py`: keyed on (model, params, prompt) plus `replicate_index` under bypass
@@ -847,7 +863,8 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-09-23 | `786a0d3` | Phase 3 reproducibility audit: 305 reports vs open data, domestic-assault exclusion found, 4.3% revisions, 3–4 point favorable bias in weekly comparisons. 418 tests |
 | 2026-09-23 | `db15a92` | Phase 4 agent environment: tools, loop, scaffolds, scripted and Ollama models; scripted end-to-end run scored; corrected the Herald/Globe measure swap. 450 tests |
 | 2026-09-23 | `addbd60` | OpenAI-compatible adapter for free hosted models (OpenRouter, Groq) plus `env.smoke`; free-model survey. 455 tests |
-| 2026-09-23 | (this commit) | First real-model runs on OpenRouter free models; adapter hardening from them (embedded upstream errors, transport retries, forced `tool_choice`, second forced attempt, 8K output). 458 tests |
+| 2026-09-23 | `0841d03` | First real-model runs on OpenRouter free models; adapter hardening from them (embedded upstream errors, transport retries, forced `tool_choice`, second forced attempt, 8K output). 458 tests |
+| 2026-09-23 | (this commit) | First real scored verdict: Nemotron 3 Super (free) overclaims on the Herald shootings claim; trajectory saved as a fixture; third scoring-contract issue recorded |
 
 ---
 
