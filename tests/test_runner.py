@@ -71,6 +71,14 @@ def test_an_exhausted_quota_stops_the_run_and_a_later_call_finishes_it(env, tmp_
     assert later.complete and later.scorable == 4
 
 
+def test_quota_stops_do_not_use_up_a_claims_attempts(env, tmp_path) -> None:
+    quota = ProviderError("HTTP 429: Rate limit exceeded: free-models-per-day", status=429)
+    for _ in range(3):  # re-run the same day, before the reset
+        assert go(env, tmp_path, FailOn(quota, {"number 0 "}), n=2).stopped
+    later = go(env, tmp_path, TurnScript(), n=2)
+    assert later.complete and later.scorable == 2 and later.gave_up == ()
+
+
 def test_a_provider_that_is_down_stops_the_run_instead_of_burning_every_claim(env, tmp_path) -> None:
     outcome = go(env, tmp_path, FailOn(ConnectionError("connection refused"), {"Claim number "}), n=10)
     assert outcome.stopped and "in a row" in outcome.stopped

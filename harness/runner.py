@@ -51,6 +51,13 @@ __all__ = ["RunOutcome", "run"]
 _NOT_A_PROVIDER_OUTAGE = frozenset({"infra:request_rejected", "infra:quota_exhausted"})
 
 
+def _counted_attempts(records: Any) -> Counter[str]:
+    """Attempts charged against ``max_attempts``. A quota stop never sent a
+    request -- the gate refused it locally -- so it is evidence, not a failed
+    try, and must not use up a claim's attempts or land it in ``gave_up``."""
+    return Counter(r["claim_id"] for r in records if r["error_class"] != "infra:quota_exhausted")
+
+
 @dataclass(frozen=True)
 class RunOutcome:
     run_id: str
@@ -93,7 +100,7 @@ def run(
         truncate_torn_tail(path)
     writer, attempts = TraceWriter(paths["trajectories"]), JsonlLog(paths["attempts"])
     done = completed_claim_ids(paths["trajectories"])
-    tries = Counter(record["claim_id"] for record in attempts.read())
+    tries = _counted_attempts(attempts.read())
     pending = [t for t in tasks if t.claim_id not in done and tries[t.claim_id] < max_attempts]
 
     stop = threading.Event()
@@ -147,7 +154,7 @@ def run(
         list(pool.map(attempt, pending))
 
     done = completed_claim_ids(paths["trajectories"])
-    tries = Counter(record["claim_id"] for record in attempts.read())
+    tries = _counted_attempts(attempts.read())
     missing = [i for i in ids if i not in done]
     return RunOutcome(
         run_id=identity.run_id,
