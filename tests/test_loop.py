@@ -274,3 +274,43 @@ class TestOpenAICompatibleAdapter:
         (tmp_path / ".env").write_text('GROQ_API_KEY="gsk-from-file"\n')
         model = OpenAICompatibleModel("openai/gpt-oss-120b", provider="groq")
         assert model.api_key == "gsk-from-file" and model.base_url == "https://api.groq.com/openai/v1"
+
+
+def test_finish_reason_is_recorded(env) -> None:
+    response = ModelResponse(tool_calls=(ToolRequest("t1", "submit_verdict", {"verdict": "supported"}),),
+                             model="scripted", finish_reason="tool_calls")
+    trajectory = run(ScriptedModel([response]), env)
+    assert trajectory.llm_calls[0].finish_reason == "tool_calls"
+
+
+@pytest.mark.parametrize("error,error_class", [
+    ("quota", "infra:quota_exhausted"),
+    ("down", "infra:transient"),
+    ("bug", "unknown:KeyError"),
+])
+def test_model_failures_are_classified_and_unscorable(env, error, error_class) -> None:
+    from env.models import ProviderError
+
+    errors = {
+        "quota": ProviderError("HTTP 402: You have exceeded your monthly included credits", status=402),
+        "down": ConnectionError("provider down"),
+        "bug": KeyError("choices"),
+    }
+
+    class Broken:
+        def respond(self, messages, tools, tool_choice=None):
+            raise errors[error]
+
+    trajectory = run(Broken(), env)
+    assert trajectory.termination == Termination.FATAL_ERROR
+    assert trajectory.error_class == error_class and not trajectory.scorable
+
+
+def test_prompt_hash_covers_tool_schemas_not_just_names() -> None:
+    from env.loop import prompt_hash
+    from env.tools import ToolSpec
+
+    messages = [Message("user", "u")]
+    before = [ToolSpec("query", "Run one query.", {"type": "object"})]
+    after = [ToolSpec("query", "Run one query. Capped at 50 rows.", {"type": "object"})]
+    assert prompt_hash(messages, before) != prompt_hash(messages, after)

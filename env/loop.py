@@ -33,6 +33,7 @@ from datetime import date
 from typing import Any, Literal, Protocol
 
 from env.tools import Environment, ToolResult, ToolSpec
+from harness.errors import classify_exception
 from harness.trace import LLMCall, SubmittedVerdict, Termination, ToolCall, Trajectory
 
 __all__ = [
@@ -45,6 +46,7 @@ __all__ = [
     "ReactScaffold",
     "SingleShotScaffold",
     "run_episode",
+    "prompt_hash",
 ]
 
 
@@ -173,9 +175,18 @@ _FORCE_AGAIN = "Respond only with a submit_verdict tool call. No other text."
 FORCED_ATTEMPTS = 2
 
 
-def _prompt_hash(messages: Sequence[Message], tools: Sequence[ToolSpec]) -> str:
-    payload = {"messages": [m.canonical() for m in messages], "tools": [t.name for t in tools]}
+def prompt_hash(messages: Sequence[Message], tools: Sequence[ToolSpec]) -> str:
+    """Hash of what the model is shown: the conversation and the full tool specs.
+    Specs, not just names: a changed description or schema is a changed prompt,
+    and the response cache keys on the same view."""
+    payload = {"messages": [m.canonical() for m in messages], "tools": [t.as_function() for t in tools]}
     return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class _Fatal:
+    error_class: str
+    error: str
 
 
 @dataclass
@@ -203,7 +214,7 @@ def run_episode(
     state = _State(messages=scaffold.opening(task, env, step_budget))
     started = time.perf_counter()
 
-    def finish(termination: Termination, error: str | None = None) -> Trajectory:
+    def finish(termination: Termination, fatal: _Fatal | None = None) -> Trajectory:
         return Trajectory(
             claim_id=task.claim_id,
             run_id=run_id,
@@ -213,13 +224,14 @@ def run_episode(
             llm_calls=tuple(state.llm_calls),
             verdict=state.verdict,
             termination=termination,
-            error=error,
+            error=fatal.error if fatal else None,
+            error_class=fatal.error_class if fatal else None,
         )
 
-    def turn(step: int, offered: tuple[str, ...] | None, force: bool = False) -> bool | str:
-        """One model turn. True when a verdict was accepted; an error string on a fatal failure."""
+    def turn(step: int, offered: tuple[str, ...] | None, force: bool = False) -> bool | _Fatal:
+        """One model turn. True when a verdict was accepted; a _Fatal on a model failure."""
         tools = env.specs(offered)
-        prompt_hash = _prompt_hash(state.messages, tools)
+        digest = prompt_hash(state.messages, tools)
         t0 = time.perf_counter()
         try:
             if force:
@@ -227,12 +239,13 @@ def run_episode(
             else:
                 response = model.respond(state.messages, tools)
         except Exception as err:  # the model is outside our control; its failure is data
-            return f"{type(err).__name__}: {err}"
+            return _Fatal(classify_exception(err), f"{type(err).__name__}: {err}")
         state.llm_calls.append(LLMCall(
-            step=step, model=response.model or "unknown", prompt_hash=prompt_hash,
+            step=step, model=response.model or "unknown", prompt_hash=digest,
             tokens_in=response.tokens_in, tokens_out=response.tokens_out, cost_usd=response.cost_usd,
             latency_ms=(time.perf_counter() - t0) * 1000, cached=response.cached,
             response_id=response.response_id, provider_fingerprint=response.provider_fingerprint,
+            finish_reason=response.finish_reason,
         ))
         state.messages.append(Message("assistant", response.content, tool_calls=response.tool_calls))
         if not response.tool_calls:
@@ -265,7 +278,7 @@ def run_episode(
         if max_seconds is not None and time.perf_counter() - started > max_seconds:
             return finish(Termination.TIMEOUT)
         outcome = turn(step, scaffold.tools_for_step(step, step_budget, env))
-        if isinstance(outcome, str):
+        if isinstance(outcome, _Fatal):
             return finish(Termination.FATAL_ERROR, outcome)
         if outcome:
             return finish(Termination.SUBMITTED)
@@ -277,7 +290,7 @@ def run_episode(
         else:
             state.messages[-1] = Message("user", _FORCE_AGAIN)
         outcome = turn(step_budget + attempt, ("submit_verdict",), force=True)
-        if isinstance(outcome, str):
+        if isinstance(outcome, _Fatal):
             return finish(Termination.FATAL_ERROR, outcome)
         if outcome:
             return finish(Termination.SUBMITTED)

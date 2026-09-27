@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from harness.trace import (
@@ -152,3 +154,23 @@ class TestDerivedProperties:
         trajectory = make_trajectory(verdict=None, termination=Termination.STEP_BUDGET)
         assert trajectory.verdict is None
         assert trajectory.termination == Termination.STEP_BUDGET
+
+
+FIXTURE = Path(__file__).resolve().parent.parent / "experiments" / "results" / "smoke" / "2026-09-23-nemotron-3-super-herald.jsonl"
+
+
+def test_a_schema_v1_trajectory_still_reads() -> None:
+    [trajectory] = list(read_trajectories(FIXTURE))
+    assert trajectory.schema_version == 1 and trajectory.error_class is None
+    assert all(call.finish_reason is None for call in trajectory.llm_calls)
+
+
+def test_new_trajectories_are_schema_v2() -> None:
+    assert SCHEMA_VERSION == 2
+    assert Trajectory(claim_id="c", run_id="r", config_hash="h").schema_version == 2
+
+
+def test_only_fatal_errors_are_unscorable() -> None:
+    assert not Trajectory(claim_id="c", run_id="r", config_hash="h", termination=Termination.FATAL_ERROR).scorable
+    for termination in (Termination.SUBMITTED, Termination.STEP_BUDGET, Termination.TIMEOUT):
+        assert Trajectory(claim_id="c", run_id="r", config_hash="h", termination=termination).scorable

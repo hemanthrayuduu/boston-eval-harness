@@ -34,7 +34,8 @@ __all__ = [
 
 # Bumped when the record shape changes incompatibly. Stored on every line so old
 # runs can be read, or refused, rather than silently misparsed.
-SCHEMA_VERSION = 1
+# v2 (2026-09-27): LLMCall.finish_reason, Trajectory.error_class. v1 lines still read; the new fields default to None.
+SCHEMA_VERSION = 2
 
 
 class Termination(StrEnum):
@@ -75,6 +76,9 @@ class LLMCall(_Frozen):
     """Whatever the provider returns identifying the serving stack. Without it,
     a number that moved because the provider changed something looks identical
     to a number that moved because you did."""
+    finish_reason: str | None = None
+    """Why the provider stopped: "tool_calls", "stop", or "length" (the output cap
+    cut the answer off -- counted as ``agent:output_truncated`` in the report)."""
 
 
 class SubmittedVerdict(_Frozen):
@@ -102,6 +106,16 @@ class Trajectory(_Frozen):
     verdict: SubmittedVerdict | None = None
     termination: Termination = Termination.SUBMITTED
     error: str | None = None
+    error_class: str | None = None
+    """For a ``fatal_error`` ending: what failed, per ``harness.errors``
+    (``infra:*`` or ``unknown:*``)."""
+
+    @property
+    def scorable(self) -> bool:
+        """Whether the episode says something about the model. A fatal error says
+        something about the provider or the harness instead, so the runner keeps
+        it out of ``trajectories.jsonl`` (spec R4)."""
+        return self.termination != Termination.FATAL_ERROR
 
     @property
     def n_steps(self) -> int:
