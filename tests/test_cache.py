@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
+import time
 from dataclasses import replace
 
 import pytest
@@ -89,9 +93,73 @@ def test_the_inner_model_sees_the_key_in_flight(cache) -> None:
 
 def test_two_processes_can_share_the_cache(tmp_path) -> None:
     """Stage 3 (local) and Stage 4 (hosted) run as separate processes on one file."""
-    a, b = ResponseCache(tmp_path / "r.sqlite"), ResponseCache(tmp_path / "r.sqlite")
-    a.put("k1", RESPONSE)
-    b.put("k2", RESPONSE)
-    assert a.get("k2") is not None and b.get("k1") is not None
-    a.close()
-    b.close()
+
+    CHILD_CODE = """
+import json
+import sys
+import time
+from pathlib import Path
+from env.loop import ModelResponse, ToolRequest
+from harness.cache import ResponseCache
+
+path, key, start_at = Path(sys.argv[1]), sys.argv[2], float(sys.argv[3])
+time.sleep(max(0, start_at - time.time()))
+
+cache = ResponseCache(path)
+response_json = json.loads(sys.argv[4])
+response = ModelResponse(**response_json)
+cache.put(key, response)
+
+# Retry getting the other key for up to 3 seconds
+other_key = "a" if key == "b" else "b"
+deadline = time.time() + 3.0
+while time.time() < deadline:
+    result = cache.get(other_key)
+    if result is not None:
+        break
+    time.sleep(0.1)
+
+cache.close()
+sys.exit(0 if result is not None else 1)
+"""
+
+    response_json = json.dumps({
+        "content": "",
+        "tool_calls": [{"id": "c1", "name": "query", "arguments": {"sql": "SELECT 1"}}],
+        "model": "m",
+        "tokens_in": 10,
+        "tokens_out": 2,
+        "cost_usd": 0.0,
+        "response_id": None,
+        "provider_fingerprint": None,
+        "cached": False,
+        "finish_reason": "tool_calls",
+    })
+
+    for trial in range(3):
+        path = tmp_path / f"cache_{trial}.sqlite"
+        start_at = time.time() + 1.0
+
+        proc_a = subprocess.Popen(
+            [sys.executable, "-c", CHILD_CODE, str(path), "a", str(start_at), response_json],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        proc_b = subprocess.Popen(
+            [sys.executable, "-c", CHILD_CODE, str(path), "b", str(start_at), response_json],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+        out_a, err_a = proc_a.communicate()
+        out_b, err_b = proc_b.communicate()
+        ret_a, ret_b = proc_a.returncode, proc_b.returncode
+
+        assert ret_a == 0, f"Trial {trial}: proc_a failed with {ret_a}, stderr: {err_a}"
+        assert ret_b == 0, f"Trial {trial}: proc_b failed with {ret_b}, stderr: {err_b}"
+
+        cache = ResponseCache(path)
+        assert cache.get("a") is not None and cache.get("b") is not None
+        cache.close()
