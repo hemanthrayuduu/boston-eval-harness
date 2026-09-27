@@ -135,9 +135,11 @@ def test_sandbox_settings_are_applied_and_the_scratch_dir_is_removed(tmp_path) -
     assert result.ok, result.error
     threads, temp_dir, external = result.rows[0]
     assert threads == 1 and external is False
-    assert Path(temp_dir).name.startswith("duckdb-spill-")
-    assert not Path(temp_dir).exists()
-    assert not (tmp_path / "s.duckdb.tmp").exists()
+    # temp_directory is a subdirectory of the scratch dir that does not exist yet
+    # (see test_model_sql_cannot_write_into_the_scratch_directory for why), so the
+    # scratch dir itself is temp_dir's parent.
+    assert Path(temp_dir).parent.name.startswith("duckdb-spill-")
+    assert not Path(temp_dir).parent.exists()
 
 
 def test_an_unordered_group_by_gives_the_same_rows_every_time(tmp_path) -> None:
@@ -151,3 +153,29 @@ def test_an_unordered_group_by_gives_the_same_rows_every_time(tmp_path) -> None:
 
 def test_model_sql_cannot_change_the_settings(db: str) -> None:
     assert not execute(db, "SET threads = 8").ok
+
+
+def test_model_sql_cannot_write_into_the_scratch_directory(db: str) -> None:
+    """enable_external_access=false adds temp_directory to allowed_directories, so a
+    write into it must be blocked some other way: pointing DuckDB at a subdirectory
+    that does not exist yet, created lazily by DuckDB only for a real spill."""
+    result = execute(db, "COPY (SELECT 1) TO (current_setting('temp_directory') || '/x.csv')")
+    assert not result.ok
+
+
+def test_the_temp_directory_size_cap_is_enforced(tmp_path) -> None:
+    db = tmp_path / "big.duckdb"
+    conn = duckdb.connect(str(db))
+    conn.execute("CREATE TABLE t AS SELECT lpad(range::VARCHAR, 64, '0') AS h FROM range(2000000)")
+    conn.close()
+    sql = "SELECT count(*), max(c) FROM (SELECT h, count(*) c FROM t GROUP BY h)"
+
+    capped = execute(db, sql, max_memory_bytes=80 * 1024**2, max_temp_bytes=1024**2)
+    assert not capped.ok
+    assert capped.error_class == "memory_exceeded"
+    assert "offload" in (capped.error or "")
+    # Only a query that actually spills makes this check meaningful.
+    assert not (tmp_path / "big.duckdb.tmp").exists()
+
+    uncapped = execute(db, sql, max_memory_bytes=80 * 1024**2)
+    assert uncapped.ok

@@ -55,10 +55,14 @@ def _run(request: dict[str, Any]) -> dict[str, Any]:
             # Spill to a scratch directory the caller made and will delete, with a
             # cap. The default is an unbounded <db>.tmp next to the snapshot (B7).
             "temp_directory": request["temp_dir"],
-            "max_temp_directory_size": f"{int(request['max_temp_bytes'])}B",
         },
     )
     try:
+        # max_temp_directory_size is silently ignored when passed in the connect
+        # config on DuckDB 1.5.5 -- current_setting reports it, but it is not
+        # enforced. Setting it here, before external access is disabled and
+        # locked, is what actually caps spills.
+        conn.execute(f"SET max_temp_directory_size = '{int(request['max_temp_bytes'])}B'")
         # The real sandbox: blocks read_csv/read_parquet/httpfs/COPY-to-file at the
         # engine, below anything the SQL guard can see. Set here rather than in
         # the connect config because with it off at connect time DuckDB refuses

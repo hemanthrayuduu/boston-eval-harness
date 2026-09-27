@@ -75,7 +75,13 @@ def _run_worker(
             "sql": sql,
             "max_memory_bytes": max_memory_bytes,
             "max_temp_bytes": max_temp_bytes,
-            "temp_dir": scratch,
+            # A subdirectory that does not exist yet. DuckDB creates it lazily on
+            # the first spill and removing the scratch parent cleans it up too,
+            # but with enable_external_access off, disabling it adds temp_directory
+            # to allowed_directories -- a nonexistent one is not a write target for
+            # model SQL (a COPY into it fails with "Cannot open file") until DuckDB
+            # itself creates it for a real spill.
+            "temp_dir": str(Path(scratch) / "spill"),
         }
     )
 
