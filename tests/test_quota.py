@@ -1,0 +1,105 @@
+"""The quota gate: refuse what can never be sent, stop on a spent day, wait out a minute."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from harness.errors import ProviderError
+from harness.quota import Limits, QuotaGate, load_limits
+
+
+class Clock:
+    def __init__(self, t: float = 1_790_000_000.0) -> None:
+        self.t = t
+
+    def __call__(self) -> float:
+        return self.t
+
+    def sleep(self, seconds: float) -> None:
+        self.t += seconds
+
+
+def gate(tmp_path, clock, **limits) -> QuotaGate:
+    return QuotaGate(Limits(**limits), tmp_path / "q.json", clock=clock, sleep=clock.sleep)
+
+
+def test_a_request_larger_than_the_minute_cap_is_never_sent(tmp_path) -> None:
+    with pytest.raises(ProviderError) as info:
+        gate(tmp_path, Clock(), tpm=8000).before_request(9000)
+    assert info.value.kind == "request_rejected"
+
+
+def test_a_spent_daily_request_quota_stops_with_the_reset_time(tmp_path) -> None:
+    g = gate(tmp_path, Clock(), rpd=2)
+    for _ in range(2):
+        g.before_request(10)
+        g.record(10)
+    with pytest.raises(ProviderError, match="resets") as info:
+        g.before_request(10)
+    assert info.value.kind == "quota_exhausted"
+
+
+def test_daily_counts_survive_a_restart_the_same_day_and_reset_the_next(tmp_path) -> None:
+    clock = Clock()
+    g = gate(tmp_path, clock, rpd=1)
+    g.before_request(1)
+    g.record(1)
+    with pytest.raises(ProviderError):
+        gate(tmp_path, clock, rpd=1).before_request(1)
+    clock.t += 86400
+    gate(tmp_path, clock, rpd=1).before_request(1)
+
+
+def test_the_daily_token_quota(tmp_path) -> None:
+    g = gate(tmp_path, Clock(), tpd=100)
+    g.before_request(60)
+    g.record(60)
+    with pytest.raises(ProviderError):
+        g.before_request(50)
+
+
+def test_a_per_minute_limit_waits_instead_of_failing(tmp_path) -> None:
+    clock = Clock()
+    g = gate(tmp_path, clock, rpm=2)
+    for _ in range(2):
+        g.before_request(1)
+        g.record(1)
+    start = clock.t
+    g.before_request(1)
+    assert clock.t - start >= 60
+
+
+def test_the_run_budget(tmp_path) -> None:
+    g = QuotaGate(Limits(max_requests=3), tmp_path / "q.json", run_requests=3, clock=Clock())
+    with pytest.raises(ProviderError) as info:
+        g.before_request(1)
+    assert info.value.kind == "quota_exhausted"
+
+
+def test_state_is_written_atomically_and_a_corrupt_file_says_what_to_do(tmp_path) -> None:
+    clock = Clock()
+    g = gate(tmp_path, clock, rpd=10)
+    g.before_request(1)
+    g.record(1)
+    assert json.loads((tmp_path / "q.json").read_text())["requests"] == 1
+    assert not list(tmp_path.glob("*.tmp"))
+    (tmp_path / "q.json").write_text('{"day": "2026-')
+    with pytest.raises(ValueError, match="delete it"):
+        gate(tmp_path, clock, rpd=10)
+
+
+def test_the_committed_limits_parse() -> None:
+    assert load_limits("groq", "openai/gpt-oss-20b") == Limits(rpm=30, rpd=1000, tpm=8000, tpd=200000)
+    assert load_limits("openrouter", "anything:free") == Limits(rpm=20, rpd=50, shared=True)
+    assert load_limits("ollama", "llama3.2:3b") == Limits()
+
+
+def test_per_model_overrides_and_typos(tmp_path) -> None:
+    path = tmp_path / "limits.toml"
+    path.write_text('[p]\nrpm = 10\n[p."big-model"]\nrpm = 2\n[x]\nrpmm = 1\n')
+    assert load_limits("p", "big-model", path).rpm == 2
+    assert load_limits("p", "other", path).rpm == 10
+    with pytest.raises(TypeError):
+        load_limits("x", "m", path)

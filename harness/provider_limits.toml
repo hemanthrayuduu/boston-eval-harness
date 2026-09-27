@@ -1,0 +1,23 @@
+# Free-tier limits, checked 2026-09-27. Providers change these without notice:
+# re-check before relying on them, and date any change here.
+#
+# rpm / rpd: requests per minute / per UTC day. tpm / tpd: tokens, likewise.
+# max_requests: a cap per run, across resumes (a budget, e.g. a monthly credit).
+# shared = true: the daily counts are per provider, not per model (account-wide quotas).
+# A per-model override is a sub-table: [groq."openai/gpt-oss-20b"].
+
+[openrouter]            # ":free" models, no purchased credit; 50 a day is account-wide
+rpm = 20
+rpd = 50
+shared = true
+
+[groq]                  # free tier, per model
+rpm = 30
+rpd = 1000
+tpm = 8000
+tpd = 200000
+
+[huggingface]           # $0.10 of credit a month, then HTTP 402; about 50 requests of gpt-oss-120b
+max_requests = 50
+
+[ollama]                # local: no limits
