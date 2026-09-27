@@ -1,6 +1,6 @@
 # Harness shakedown: run strategy and models — design
 
-**Date:** 2026-09-27 · **Status:** draft for review · **Roadmap phase:** 5 (acceptance), with one Phase 6 item pulled forward
+**Date:** 2026-09-27 · **Status:** approved; corrected while planning (see §7) · **Roadmap phase:** 5 (acceptance), with one Phase 6 item pulled forward
 
 ## 1. Intent
 
@@ -179,9 +179,22 @@ refined from real bodies.
   - Known risk: `describe_table` samples values with `SELECT DISTINCT … LIMIT 3` and no
     `ORDER BY`, which isn't deterministic under DuckDB's parallelism. Any model query
     without `ORDER BY` is exposed the same way.
-  - Stage 0 measures this. The plan picks the fix, either ordered samples plus
-    `threads=1` in the sandbox, or canonical row ordering in tool output.
+  - **Measured on the snapshot:** an unordered `GROUP BY` returned 20 different row orders
+    in 20 runs, and the `describe_table` sample 9 different outputs. With `threads=1` the
+    output was identical every time, at about 50 ms more on a heavy query.
+  - **Decided:** the sandbox runs with `threads=1`, and `describe_table` orders its samples.
+    Re-sorting model query output isn't an option, because it would break queries whose
+    `ORDER BY` the model chose.
 - **R9. B7 is fixed before Tier 2:** DuckDB's spill directory is bounded.
+  - With `enable_external_access=false` in the connect config, DuckDB refuses to set
+    `temp_directory` at all.
+  - So the worker sets the spill directory at connect time, then runs
+    `SET enable_external_access = false` and `SET lock_configuration = true` before any
+    model SQL. Verified on DuckDB 1.5.5.
+- **R13. Resume repairs torn logs.** A kill mid-write leaves a partial last line. The next
+  append would be glued onto it, and the file would stop parsing. Before appending, the
+  runner trims a torn tail from `trajectories.jsonl`, `attempts.jsonl` and
+  `requests.jsonl`.
 
 ### 3.6 Adapters
 - **R10.** Add `huggingface` to `PROVIDERS`: `https://router.huggingface.co/v1`, key from
@@ -218,12 +231,17 @@ Each stage gates the next, except that Stage 4 may overlap Stage 3 once Stage 2 
 - **Every fault class** lands in the class §3.3 gives it: transient faults are retried,
   quota stops the run cleanly, rejected requests aren't retried, and agent errors stay in
   the trajectory.
-- **Kill and resume:** the runner runs in a subprocess and gets SIGKILL at 20 seeded
-  points. The points include after a response but before the cache write, after the cache
-  write but before the tool runs, and mid-way through writing the trace. After each kill
-  the run resumes, and two things must hold:
-  - each cache key has **at most one successful provider request** across the whole run
-  - the final `trajectories.jsonl` equals an uninterrupted run's, ignoring latency fields
+- **Kill and resume:** the runner runs in a subprocess and gets SIGKILL at **every
+  failpoint position** of a 3-claim run: after each response arrives, after each cache
+  commit, and after each trajectory is written, 15 points in all. That's deterministic
+  and exhaustive, rather than 20 random seeds. A torn trace line is tested separately.
+  After each kill the run resumes, and two things must hold:
+  - **duplicate successful requests:** exactly 1 for a kill between a response arriving
+    and its cache write committing (that request was in flight and has to be sent again),
+    and 0 for every other kill point. Zero duplicates in every case is impossible for
+    any harness
+  - the final `trajectories.jsonl` equals an uninterrupted run's, ignoring latency and
+    the `cached` flag
 - **Re-scoring** the same trajectories twice gives a byte-identical `scores.jsonl`.
 
 **Stage 2. Local smoke:** llama3.2:3b on 1 dev claim, then on 10.
@@ -269,7 +287,7 @@ test or a line in STATUS §3 as a known issue with a reason. The report (§5) is
 
 | What | Where | Committed? |
 |---|---|---|
-| Trajectories, attempts, requests, scores, summaries | `runs/shakedown/<run_id>/` | No (`runs/` is gitignored); safe to delete |
+| Trajectories, attempts, requests, scores, summaries | `runs/shakedown/<run name>/<run_id prefix>/` | No (`runs/` is gitignored); safe to delete |
 | Response cache | `runs/cache/responses.sqlite` | No |
 | Dev/test split | `claims/split.json` | Yes |
 | Shakedown report | `experiments/SHAKEDOWN.md` | Yes |
@@ -304,3 +322,26 @@ those tables. Counting error classes by hand across about 420 LLM episodes (abou
 | Nondeterministic tool output breaks the zero-duplicate guarantee | Measured in Stage 0, fixed under R8, proven in Stage 1 |
 | 8 GB of RAM: the model, KV cache and sandbox worker don't all fit | Measured in Stage 0. Concurrency is 1, and `context_window` is sized to the measured largest request |
 | Scope: this is the Phase 5 build plus a shakedown, not only a run plan | Deliberate: the shakedown *is* Phase 5's acceptance test. The implementation plan is split into milestones that follow the stages, so each milestone ends in something runnable |
+
+## 7. Corrections made while planning (2026-09-27)
+
+Found by reading the code and running probes on the real snapshot while writing the
+implementation plan:
+
+1. **The kill guarantee was impossible as written.** If a kill lands after a response
+   arrives but before its cache write commits, that request has to be sent again. The
+   criterion is now: at most one duplicate per kill, and zero for kills after the commit
+   (§4, Stage 1).
+2. **Resume would corrupt its own logs.** A torn last line gets the next append glued onto
+   it. Added R13.
+3. **R8 is decided and R9 is made concrete.** Both are backed by measurements (§3.5).
+4. **4 claims have an infinite value range** (percent change from a zero base:
+   `bpd-55042-part-one-homicide-a07`, `-a15`, `-d14`, `hand-globe-20250815-d14-homicides`).
+   No finite reported value can land in `(inf, inf)`, so `value_in_range` can never score 1
+   on them. That's evidence for the value-contract fix (out of scope, §1). The Tier 1 tests
+   pin the current behavior.
+5. **Two runs added to the stop rules** (R4):
+   - A run stops after 3 claims in a row fail on infrastructure. Otherwise a provider or
+     Ollama being down burns every claim's attempts within seconds.
+   - OpenRouter's free daily quota is account-wide, so its quota counter is shared across
+     models.
