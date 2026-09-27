@@ -5,7 +5,7 @@
 
 A development tool, not the runner: one episode, printed step by step, appended
 to ``runs/smoke/trajectories.jsonl``, then scored by the pure scorer against the
-claim's ground truth recomputed from the snapshot. The runner (Phase 5) adds
+claim's committed ground truth (``specs/curves.jsonl``). The runner (Phase 5) adds
 concurrency, caching, resumability and run identity.
 
 The API key comes from the environment or ``.env`` (``OPENROUTER_API_KEY``,
@@ -27,12 +27,11 @@ from env.limitations import load_limitations
 from env.loop import ReactScaffold, Task, run_episode
 from env.models import OpenAICompatibleModel
 from env.tools import Environment
-from harness.score import GroundTruth, score
+from harness.ground_truth import load_ground_truth
+from harness.score import score
 from harness.trace import TraceWriter
 from ingest.manifest import Manifest
-from specs.compute import SnapshotEvaluator, space_for
-from specs.curve import compute_curve
-from specs.labels import derive_label
+from specs.compute import SnapshotEvaluator
 
 DEFAULT_CLAIM = "hand-herald-20251206-shootings-116-vs-120"
 
@@ -90,10 +89,9 @@ def main(argv: list[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     TraceWriter(args.out).append(trajectory)
 
-    decision = derive_label(compute_curve(claim.claim_id, claim.assertion, space_for(claim), evaluator))
-    required = frozenset(d.id for d in docs.values() if decision.dominant_driver in d.dimensions)
-    [record] = score([trajectory], {claim.claim_id: GroundTruth(claim.claim_id, decision, required)})
-    print(f"\nground truth: {decision.derived.value} (driver: {decision.dominant_driver})")
+    truth = load_ground_truth(docs)[claim.claim_id]
+    [record] = score([trajectory], {claim.claim_id: truth})
+    print(f"\nground truth: {truth.decision.derived.value} (driver: {truth.decision.dominant_driver})")
     print("scores:", json.dumps({k: v for k, v in record.as_dict()["metrics"].items() if v is not None}))
     return 0 if trajectory.verdict else 1
 
