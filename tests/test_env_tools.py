@@ -3,6 +3,7 @@ refuse, and that every failure comes back as data."""
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 
 import duckdb
@@ -124,3 +125,15 @@ def test_specs_carry_json_schemas(env) -> None:
     submit = next(s for s in env.specs() if s.name == "submit_verdict")
     assert submit.parameters["properties"]["verdict"]["type"] == "string"
     assert submit.as_function()["function"]["name"] == "submit_verdict"
+
+
+def test_describe_table_examples_are_the_smallest_values_every_time(tmp_path) -> None:
+    path = tmp_path / "d.duckdb"
+    conn = duckdb.connect(str(path))
+    conn.execute("CREATE TABLE crime_incidents AS SELECT (1000 - range)::VARCHAR AS INCIDENT_NUMBER FROM range(1000)")
+    conn.close()
+    seen = {json.dumps(Environment(path, load_limitations()).call("describe_table", {"table": "crime_incidents"}).content)
+            for _ in range(3)}
+    assert len(seen) == 1
+    [column] = json.loads(seen.pop())["columns"]
+    assert column["examples"] == ["1", "10", "100"]

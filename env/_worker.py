@@ -45,13 +45,26 @@ def _run(request: dict[str, Any]) -> dict[str, Any]:
         request["db_path"],
         read_only=True,
         config={
-            # The real sandbox. Blocks read_csv/read_parquet/httpfs/COPY-to-file at
-            # the engine, below anything the SQL guard can see.
-            "enable_external_access": False,
             "memory_limit": f"{engine_limit}B",
+            # One thread. In parallel, a query without ORDER BY returns its rows in
+            # a different order each run (measured on the snapshot: 20 orders in 20
+            # runs). The model reads that text, so a resumed episode would diverge
+            # from its cached prompts and pay again. Single-threaded it is stable,
+            # at about 50 ms on a heavy query.
+            "threads": 1,
+            # Spill to a scratch directory the caller made and will delete, with a
+            # cap. The default is an unbounded <db>.tmp next to the snapshot (B7).
+            "temp_directory": request["temp_dir"],
+            "max_temp_directory_size": f"{int(request['max_temp_bytes'])}B",
         },
     )
     try:
+        # The real sandbox: blocks read_csv/read_parquet/httpfs/COPY-to-file at the
+        # engine, below anything the SQL guard can see. Set here rather than in
+        # the connect config because with it off at connect time DuckDB refuses
+        # to set temp_directory at all. Locked so model SQL cannot undo either.
+        conn.execute("SET enable_external_access = false")
+        conn.execute("SET lock_configuration = true")
         cursor = conn.execute(request["sql"])
         columns = [d[0] for d in cursor.description] if cursor.description else []
         rows = cursor.fetchall()

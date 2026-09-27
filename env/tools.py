@@ -198,7 +198,9 @@ class Environment:
                     q = f'"{name}"'
                     nulls = conn.execute(f'SELECT avg(({q} IS NULL)::DOUBLE) FROM "{table}"').fetchone()[0]
                     samples = [r[0] for r in conn.execute(
-                        f'SELECT DISTINCT {q}::VARCHAR FROM "{table}" WHERE {q} IS NOT NULL LIMIT 3'
+                        # ORDER BY: without it DuckDB returns different examples on
+                        # different runs, and the examples are part of the prompt.
+                        f'SELECT DISTINCT {q}::VARCHAR AS v FROM "{table}" WHERE {q} IS NOT NULL ORDER BY v LIMIT 3'
                     ).fetchall()]
                     columns.append({
                         "column": name,

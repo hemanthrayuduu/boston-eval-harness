@@ -7,7 +7,9 @@ isolation still hold the line.
 
 from __future__ import annotations
 
+import json
 import sys
+from pathlib import Path
 
 import duckdb
 import pytest
@@ -123,3 +125,29 @@ def test_snapshot_is_not_mutated(db: str) -> None:
         "SELECT count(*) FROM crime_incidents"
     ).fetchone()[0]
     assert before == after == 2
+
+
+def test_sandbox_settings_are_applied_and_the_scratch_dir_is_removed(tmp_path) -> None:
+    db = tmp_path / "s.duckdb"
+    duckdb.connect(str(db)).close()
+    result = execute(db, "SELECT current_setting('threads'), current_setting('temp_directory'), "
+                         "current_setting('enable_external_access')")
+    assert result.ok, result.error
+    threads, temp_dir, external = result.rows[0]
+    assert threads == 1 and external is False
+    assert Path(temp_dir).name.startswith("duckdb-spill-")
+    assert not Path(temp_dir).exists()
+    assert not (tmp_path / "s.duckdb.tmp").exists()
+
+
+def test_an_unordered_group_by_gives_the_same_rows_every_time(tmp_path) -> None:
+    db = tmp_path / "g.duckdb"
+    conn = duckdb.connect(str(db))
+    conn.execute("CREATE TABLE t AS SELECT 'D' || (range % 13) AS k, 'I' || (range // 2) AS v FROM range(1000000)")
+    conn.close()
+    outputs = {json.dumps(execute(db, "SELECT k, count(DISTINCT v) FROM t GROUP BY k").rows) for _ in range(4)}
+    assert len(outputs) == 1
+
+
+def test_model_sql_cannot_change_the_settings(db: str) -> None:
+    assert not execute(db, "SET threads = 8").ok

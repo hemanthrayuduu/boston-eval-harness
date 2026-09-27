@@ -11,8 +11,10 @@ module uses process isolation, because it also caps memory and gives clean
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -21,6 +23,7 @@ __all__ = ["ExecutionResult", "execute"]
 
 _DEFAULT_TIMEOUT_S = 10.0
 _DEFAULT_MAX_MEMORY_BYTES = 2 * 1024**3
+_DEFAULT_MAX_TEMP_BYTES = 1024**3
 
 
 @dataclass(frozen=True)
@@ -47,17 +50,32 @@ def execute(
     *,
     timeout_s: float = _DEFAULT_TIMEOUT_S,
     max_memory_bytes: int = _DEFAULT_MAX_MEMORY_BYTES,
+    max_temp_bytes: int = _DEFAULT_MAX_TEMP_BYTES,
 ) -> ExecutionResult:
     """Execute ``sql`` against ``db_path`` in a disposable subprocess.
 
     Assumes ``sql`` has already been through :func:`env.guard.validate`. This is
     containment, not validation -- the two layers are independent on purpose.
+    Spills go to a scratch directory made for this one query, capped at
+    ``max_temp_bytes`` and deleted afterwards.
     """
+    scratch = tempfile.mkdtemp(prefix="duckdb-spill-")
+    try:
+        return _run_worker(db_path, sql, timeout_s, max_memory_bytes, max_temp_bytes, scratch)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def _run_worker(
+    db_path: str | Path, sql: str, timeout_s: float, max_memory_bytes: int, max_temp_bytes: int, scratch: str
+) -> ExecutionResult:
     request = json.dumps(
         {
             "db_path": str(db_path),
             "sql": sql,
             "max_memory_bytes": max_memory_bytes,
+            "max_temp_bytes": max_temp_bytes,
+            "temp_dir": scratch,
         }
     )
 
