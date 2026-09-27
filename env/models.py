@@ -25,6 +25,7 @@ from typing import Any
 
 from env.loop import Message, ModelResponse, ToolRequest
 from env.tools import ToolSpec
+from harness.errors import ProviderError
 
 __all__ = ["ScriptedModel", "OllamaModel", "OpenAICompatibleModel", "PROVIDERS", "ProviderError"]
 
@@ -126,19 +127,6 @@ PROVIDERS: dict[str, dict[str, str | None]] = {
 }
 
 
-class ProviderError(Exception):
-    def __init__(self, message: str, status: int | None = None, retry_after: float | None = None, transient: bool = False):
-        super().__init__(message)
-        self.status = status
-        self.retry_after = retry_after
-        self.transient = transient
-        """A transport failure (timeout, dropped connection): worth retrying."""
-
-    @property
-    def retryable(self) -> bool:
-        return self.transient or self.status in (429, 500, 502, 503, 504)
-
-
 def _api_key(name: str | None) -> str | None:
     """From the environment, else from a ``.env`` file in the working directory."""
     if not name:
@@ -164,11 +152,14 @@ def _post_chat_with_requests(url: str, payload: dict[str, Any], headers: dict[st
     if response.status_code >= 400:
         retry_after = response.headers.get("Retry-After")
         raise ProviderError(
-            f"HTTP {response.status_code}: {response.text[:300]}",
+            f"HTTP {response.status_code}: {response.text[:500]}",
             status=response.status_code,
             retry_after=float(retry_after) if retry_after and retry_after.replace(".", "", 1).isdigit() else None,
         )
-    return response.json()
+    try:
+        return response.json()
+    except ValueError as err:  # requests' JSONDecodeError is a ValueError
+        raise ProviderError(f"response is not JSON: {response.text[:500]}", kind="provider_malformed") from err
 
 
 @dataclass
@@ -252,7 +243,12 @@ class OpenAICompatibleModel:
                     raise
                 self.sleep(err.retry_after if err.retry_after is not None else min(60.0, 2.0 ** (attempt + 1)))
 
-        choice = (data.get("choices") or [{}])[0]
+        choices = data.get("choices")
+        if not choices:
+            # Not an empty turn: treating it as one would charge the agent a
+            # nudge and a step for the provider's failure.
+            raise ProviderError(f"response has no choices: {json.dumps(data, default=str)[:500]}", kind="provider_malformed")
+        choice = choices[0]
         message = choice.get("message") or {}
         calls = []
         for call in message.get("tool_calls") or []:
