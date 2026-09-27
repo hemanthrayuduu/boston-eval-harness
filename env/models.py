@@ -19,7 +19,7 @@ import json
 import os
 import time
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -27,7 +27,14 @@ from env.loop import Message, ModelResponse, ToolRequest
 from env.tools import ToolSpec
 from harness.errors import ProviderError
 
-__all__ = ["ScriptedModel", "OllamaModel", "OpenAICompatibleModel", "PROVIDERS", "ProviderError"]
+__all__ = ["ScriptedModel", "OllamaModel", "OpenAICompatibleModel", "PROVIDERS", "ProviderError", "estimate_tokens"]
+
+
+def estimate_tokens(payload: Mapping[str, Any]) -> int:
+    """About 4 characters per token over the whole request JSON -- tool schemas
+    included, since they are sent every turn. Rough: used to refuse requests that
+    cannot fit, never for billing. Each caller picks its own margin."""
+    return len(json.dumps(payload, separators=(",", ":"), default=str)) // 4
 
 
 @dataclass
@@ -67,6 +74,10 @@ class OllamaModel:
     temperature: float = 0.0
     seed: int | None = 0
     timeout_s: float = 300.0
+    num_ctx: int | None = None
+    """The context window Ollama allocates. Unset, Ollama uses its small default
+    and drops the start of a longer conversation without any error, so a real
+    run sets it (RunConfig.context_window)."""
     post_json: Callable[[str, dict[str, Any], float], dict[str, Any]] = _post_json_with_requests
 
     def _messages(self, messages: Sequence[Message]) -> list[dict[str, Any]]:
@@ -85,6 +96,8 @@ class OllamaModel:
         options: dict[str, Any] = {"temperature": self.temperature}
         if self.seed is not None:
             options["seed"] = self.seed
+        if self.num_ctx is not None:
+            options["num_ctx"] = self.num_ctx
         payload = {
             "model": self.model,
             "messages": self._messages(messages),
@@ -92,6 +105,15 @@ class OllamaModel:
             "stream": False,
             "options": options,
         }
+        if self.num_ctx is not None:
+            estimate = estimate_tokens(payload)
+            # 0.8: the estimate is rough, and the reply needs room too.
+            if estimate > 0.8 * self.num_ctx:
+                raise ProviderError(
+                    f"prompt of about {estimate} tokens does not fit num_ctx={self.num_ctx} with headroom; "
+                    "Ollama would truncate it silently",
+                    kind="request_rejected",
+                )
         data = self.post_json(f"{self.base_url}/api/chat", payload, self.timeout_s)
         message = data.get("message", {})
         calls = []
@@ -112,6 +134,7 @@ class OllamaModel:
             tokens_out=int(data.get("eval_count") or 0),
             cost_usd=0.0,
             response_id=data.get("created_at"),
+            finish_reason=data.get("done_reason"),
         )
 
 
@@ -123,6 +146,10 @@ PROVIDERS: dict[str, dict[str, str | None]] = {
     # https://openrouter.ai/api/v1/models (pricing 0, "tools" in supported_parameters).
     "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY"},
     "groq": {"base_url": "https://api.groq.com/openai/v1", "key_env": "GROQ_API_KEY"},
+    # Hugging Face's router: one token, many hosts. Choose a host with a suffix,
+    # e.g. "openai/gpt-oss-120b:cerebras". Free accounts get $0.10 of credit a
+    # month and are then refused (HTTP 402), not billed.
+    "huggingface": {"base_url": "https://router.huggingface.co/v1", "key_env": "HF_TOKEN"},
     "ollama": {"base_url": "http://localhost:11434/v1", "key_env": None},
 }
 
