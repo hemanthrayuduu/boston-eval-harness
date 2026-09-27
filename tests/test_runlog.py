@@ -91,6 +91,13 @@ def test_the_ollama_signature_works(tmp_path) -> None:
     assert (record["outcome"], record["tokens_in"], record["tokens_out"]) == ("ok", 5, 1)
 
 
+def test_empty_choices_is_malformed_not_ok(tmp_path) -> None:
+    log = JsonlLog(tmp_path / "requests.jsonl")
+    instrument(replaying({"choices": []}), log=log, provider="openrouter", model="m")("u", {}, {}, 1.0)
+    record = next(log.read())
+    assert (record["outcome"], record["error_class"]) == ("error", "infra:provider_malformed")
+
+
 def test_duplicate_fetches_count_only_successful_requests(tmp_path) -> None:
     log = JsonlLog(tmp_path / "requests.jsonl")
     for key, outcome in (("k1", "ok"), ("k1", "ok"), ("k2", "error"), ("k2", "ok"), (None, "ok"), (None, "ok")):

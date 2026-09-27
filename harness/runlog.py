@@ -88,9 +88,10 @@ def instrument(
         base = {"ts": round(time.time(), 3), "provider": provider, "model": model,
                 "cache_key": CURRENT_KEY.get(), "est_tokens": estimate_tokens(payload)}
         empty = {"tokens_in": 0, "tokens_out": 0}
+        reserved = 0
         if gate is not None:
             try:
-                gate.before_request(base["est_tokens"])
+                reserved = gate.before_request(base["est_tokens"])
             except ProviderError as err:
                 log.write({**base, **empty, "outcome": "not_sent", "status": None,
                            "error_class": f"infra:{err.kind}", "body_head": str(err)[:500], "latency_ms": 0.0})
@@ -100,7 +101,7 @@ def instrument(
             data = post(url, payload, *rest)
         except Exception as err:
             if gate is not None:
-                gate.record(0)
+                gate.record(0, reserved)
             log.write({**base, **empty, "outcome": "error", "status": getattr(err, "status", None),
                        "error_class": classify_exception(err), "body_head": str(err)[:500], "latency_ms": _ms(started)})
             raise
@@ -108,7 +109,7 @@ def instrument(
         tokens = {"tokens_in": int(usage.get("prompt_tokens") or data.get("prompt_eval_count") or 0),
                   "tokens_out": int(usage.get("completion_tokens") or data.get("eval_count") or 0)}
         if gate is not None:
-            gate.record(tokens["tokens_in"] + tokens["tokens_out"])
+            gate.record(tokens["tokens_in"] + tokens["tokens_out"], reserved)
         error = data.get("error")
         if error:
             code = error.get("code") if isinstance(error, dict) else None
@@ -117,7 +118,7 @@ def instrument(
                        "error_class": "infra:" + classify_provider_failure(status, str(error)),
                        "body_head": json.dumps(error, default=str)[:500], "latency_ms": _ms(started)})
             return data
-        if "choices" not in data and "message" not in data:
+        if not data.get("choices") and "message" not in data:
             log.write({**base, **tokens, "outcome": "error", "status": 200, "error_class": "infra:provider_malformed",
                        "body_head": json.dumps(data, default=str)[:500], "latency_ms": _ms(started)})
             return data

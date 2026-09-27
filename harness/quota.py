@@ -98,43 +98,52 @@ class QuotaGate:
         tmp.write_text(json.dumps(self._state, sort_keys=True), encoding="utf-8")
         os.replace(tmp, self.state_path)  # atomic: a kill leaves the old file or the new one
 
-    def before_request(self, est_tokens: int) -> None:
+    def before_request(self, est_tokens: int) -> int:
         limits = self.limits
-        with self._lock:
-            now = self.clock()
-            if self._state["day"] != _utc_day(now):
-                self._state = self._fresh()
-            if limits.tpm is not None and est_tokens > limits.tpm:
-                raise ProviderError(
-                    f"request of about {est_tokens} tokens exceeds this tier's {limits.tpm} tokens a minute; "
-                    "it can never be sent here",
-                    kind="request_rejected",
-                )
-            if limits.max_requests is not None and self.run_requests >= limits.max_requests:
-                raise ProviderError(f"run budget of {limits.max_requests} requests used", kind="quota_exhausted")
-            if limits.rpd is not None and self._state["requests"] >= limits.rpd:
-                raise ProviderError(
-                    f"daily quota of {limits.rpd} requests used; resets {_next_utc_midnight(now)}", kind="quota_exhausted"
-                )
-            if limits.tpd is not None and self._state["tokens"] + est_tokens > limits.tpd:
-                raise ProviderError(
-                    f"daily quota of {limits.tpd} tokens would be exceeded; resets {_next_utc_midnight(now)}",
-                    kind="quota_exhausted",
-                )
-            while True:
+        while True:
+            wait = None
+            with self._lock:
                 now = self.clock()
+                if self._state["day"] != _utc_day(now):
+                    self._state = self._fresh()
+                if limits.tpm is not None and est_tokens > limits.tpm:
+                    raise ProviderError(
+                        f"request of about {est_tokens} tokens exceeds this tier's {limits.tpm} tokens a minute; "
+                        "it can never be sent here",
+                        kind="request_rejected",
+                    )
+                if limits.max_requests is not None and self.run_requests >= limits.max_requests:
+                    raise ProviderError(f"run budget of {limits.max_requests} requests used", kind="quota_exhausted")
+                if limits.rpd is not None and self._state["requests"] >= limits.rpd:
+                    raise ProviderError(
+                        f"daily quota of {limits.rpd} requests used; resets {_next_utc_midnight(now)}",
+                        kind="quota_exhausted",
+                    )
+                if limits.tpd is not None and self._state["tokens"] + est_tokens > limits.tpd:
+                    raise ProviderError(
+                        f"daily quota of {limits.tpd} tokens would be exceeded; resets {_next_utc_midnight(now)}",
+                        kind="quota_exhausted",
+                    )
                 while self._window and now - self._window[0][0] >= 60:
                     self._window.popleft()
                 rpm_ok = limits.rpm is None or len(self._window) < limits.rpm
                 tpm_ok = limits.tpm is None or sum(t for _, t in self._window) + est_tokens <= limits.tpm
                 if rpm_ok and tpm_ok:
-                    return
-                self.sleep(max(0.5, 60 - (now - self._window[0][0])))
+                    # Reserve now, under the lock: admission and accounting must
+                    # not be separated by a gap another thread can race into.
+                    self._window.append((now, est_tokens))
+                    self._state["requests"] += 1
+                    self._state["tokens"] += est_tokens
+                    self.run_requests += 1
+                    self._save()
+                    return est_tokens
+                wait = max(0.5, 60 - (now - self._window[0][0]))
+            self.sleep(wait)  # outside the lock: record() must not block on this
 
-    def record(self, tokens: int) -> None:
+    def record(self, tokens: int, reserved: int) -> None:
+        """Correct a prior reservation from ``before_request`` to the tokens the
+        response actually used. Does not touch ``requests``/``run_requests``:
+        admission already counted them."""
         with self._lock:
-            self._window.append((self.clock(), tokens))
-            self._state["requests"] += 1
-            self._state["tokens"] += tokens
-            self.run_requests += 1
+            self._state["tokens"] += tokens - reserved
             self._save()
