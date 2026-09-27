@@ -76,3 +76,52 @@ def identity(**config) -> RunIdentity:
         config=RunConfig(model="scripted", purpose="shakedown", provider="test", **config),
         snapshot_sha256="a" * 64, git_sha="abc1234", scorer_version="1.0.0", corpus_version="0.2.0",
     )
+
+
+def chat_reply(name: str, arguments: dict, call_id: str) -> dict:
+    import json
+
+    return {
+        "id": f"gen-{call_id}", "model": "scripted-http",
+        "choices": [{"finish_reason": "tool_calls", "message": {"content": "", "tool_calls": [
+            {"id": call_id, "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}]}}],
+        "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+    }
+
+
+class ScriptPoster:
+    """An OpenAI-compatible endpoint playing a scripted analyst, with faults on
+    chosen calls. Stateless in the conversation (the reply depends only on the
+    assistant turns already in the payload), so a resumed run gets identical replies."""
+
+    def __init__(self, script=AGENT, faults=None) -> None:
+        self.script = script
+        self.faults = dict(faults or {})
+        self.calls = 0
+
+    def __call__(self, url, payload, headers, timeout) -> dict:
+        self.calls += 1
+        fault = self.faults.get(self.calls)
+        if isinstance(fault, BaseException):
+            raise fault
+        if isinstance(fault, dict):
+            return fault
+        turn = sum(1 for m in payload["messages"] if m["role"] == "assistant")
+        name, args = self.script[min(turn, len(self.script) - 1)]
+        return chat_reply(name, args, f"call-{turn}")
+
+
+def http_stack(out_dir: Path, poster, *, gate=None, cache_path: Path | None = None):
+    """The production model stack around a scripted endpoint:
+    CachedModel -> OpenAICompatibleModel -> instrument(poster)."""
+    from env.models import OpenAICompatibleModel
+    from harness.cache import CachedModel, ResponseCache
+    from harness.runlog import JsonlLog, instrument
+
+    log = JsonlLog(Path(out_dir) / "requests.jsonl")
+    adapter = OpenAICompatibleModel(
+        "scripted", provider="openrouter", api_key="k", sleep=lambda s: None,
+        post_chat=instrument(poster, log=log, provider="openrouter", model="scripted", gate=gate),
+    )
+    cache = ResponseCache(cache_path or Path(out_dir) / "cache.sqlite")
+    return CachedModel(adapter, cache, {"provider": "openrouter", "model": "scripted"}), cache

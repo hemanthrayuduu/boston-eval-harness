@@ -32,3 +32,4 @@ packages = ["claims", "env", "harness", "ingest", "specs"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = ["slow: subprocess kill-and-resume tests (about 30 s); deselect with -m 'not slow' while iterating"]
