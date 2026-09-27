@@ -29,7 +29,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-__all__ = ["RetrieverConfig", "RunConfig", "RunIdentity", "canonical_json", "sha256_of"]
+__all__ = ["RetrieverConfig", "RunConfig", "RunIdentity", "canonical_json", "sha256_of", "require_publishable"]
 
 # A pinned hosted model carries an explicit date: claude-opus-5-2026-01-15,
 # gpt-5-20260114. A bare version suffix does not count -- "claude-opus-5" ends in
@@ -84,17 +84,33 @@ class RunConfig(BaseModel):
         "read_limitation_doc",
         "submit_verdict",
     )
+    purpose: Literal["publish", "shakedown"] = "publish"
+    """``shakedown`` runs exist to break the harness, not to produce results. They
+    may use unpinned models (free endpoints have no dated IDs), and
+    `require_publishable` refuses them. Hashed like every field, so a shakedown run
+    can never share an ID with a publishable one."""
+    provider: str | None = None
+    """Who serves the model. The same model ID on two providers is two systems
+    under test: different hardware, quantization and serving stack."""
+    context_window: int | None = Field(default=None, gt=0)
+    """For self-hosted models: the context the server allocates (Ollama
+    ``num_ctx``). It changes behavior, so it is part of the identity."""
 
     @model_validator(mode="after")
     def _require_pinned_model(self) -> RunConfig:
-        if not _DATED_MODEL.search(self.model) and not self.model_digest:
+        if self.purpose == "publish" and not _DATED_MODEL.search(self.model) and not self.model_digest:
             raise ValueError(
                 f"model {self.model!r} is not pinned: it carries no date and no "
                 "model_digest. Provider aliases are repointed without notice, which "
                 "silently breaks reproducibility and leaves no trace of why a "
-                "number moved. Use a dated ID or supply model_digest."
+                "number moved. Use a dated ID or supply model_digest (or set "
+                "purpose='shakedown' for a run whose numbers are never published)."
             )
         return self
+
+    @property
+    def publishable(self) -> bool:
+        return self.purpose == "publish"
 
     @field_validator("tools_enabled")
     @classmethod
@@ -153,4 +169,14 @@ class RunIdentity(BaseModel):
             self.corpus_version == other.corpus_version
             and self.scorer_version == other.scorer_version
             and self.snapshot_sha256 == other.snapshot_sha256
+        )
+
+
+def require_publishable(identity: RunIdentity) -> None:
+    """Call before anything that publishes a number: a leaderboard, a README
+    table, a baseline."""
+    if not identity.config.publishable:
+        raise ValueError(
+            f"run {identity.run_id[:12]} is a {identity.config.purpose} run: its numbers "
+            "are harness diagnostics and are never published"
         )

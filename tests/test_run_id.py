@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from harness.config import RetrieverConfig, RunConfig, RunIdentity
+from harness.config import RetrieverConfig, RunConfig, RunIdentity, require_publishable
 
 MODEL = "claude-opus-5-2026-01-15"
 
@@ -124,3 +124,29 @@ class TestComparability:
         # Diffing across these silently compares scores computed against
         # different answer keys. That is how a regression gate lies.
         assert not make_identity().comparable_with(make_identity(**overrides))
+
+
+class TestShakedownPurpose:
+    def test_shakedown_accepts_an_unpinned_model(self) -> None:
+        assert RunConfig(model="llama3.2:3b", purpose="shakedown").model == "llama3.2:3b"
+
+    def test_publish_still_rejects_it(self) -> None:
+        with pytest.raises(ValidationError):
+            RunConfig(model="llama3.2:3b")
+
+    @pytest.mark.parametrize(
+        "field,value", [("purpose", "shakedown"), ("provider", "openrouter"), ("context_window", 16384)]
+    )
+    def test_new_fields_fork_the_config_hash(self, field: str, value) -> None:
+        assert RunConfig(model=MODEL).config_hash() != RunConfig(model=MODEL, **{field: value}).config_hash()
+
+    def test_a_publishable_run_passes(self) -> None:
+        require_publishable(make_identity())
+
+    def test_a_shakedown_run_is_refused(self) -> None:
+        identity = RunIdentity(
+            config=RunConfig(model="llama3.2:3b", purpose="shakedown"),
+            snapshot_sha256="a" * 64, git_sha="abc1234", scorer_version="1.0.0", corpus_version="0.2.0",
+        )
+        with pytest.raises(ValueError, match="never published"):
+            require_publishable(identity)
