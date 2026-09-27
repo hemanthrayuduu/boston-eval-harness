@@ -12,9 +12,12 @@ from pathlib import Path
 
 from claims.schema import Claim
 
-__all__ = ["CORPUS_DIR", "CorpusError", "load_corpus"]
+__all__ = ["CORPUS_DIR", "CORPUS_VERSION", "CorpusError", "load_corpus"]
 
 CORPUS_DIR = Path(__file__).resolve().parent / "corpus"
+CORPUS_VERSION = "0.2.0"
+"""The corpus version in ``CHANGELOG.md``. Part of every run's identity: scores
+against different versions are not comparable without re-scoring."""
 
 
 class CorpusError(Exception):
