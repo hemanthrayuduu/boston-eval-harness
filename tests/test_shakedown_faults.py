@@ -133,10 +133,12 @@ def child(work: Path, failpoint: str | None = None) -> subprocess.CompletedProce
     return subprocess.run([sys.executable, str(CHILD), str(work)], env=env, capture_output=True, text=True, timeout=180)
 
 
-def comparable(path: Path) -> dict:
+def comparable(path: Path) -> list[dict]:
     """Trajectories minus what legitimately differs between runs: latencies, and
-    whether a call was served from the cache."""
-    out = {}
+    whether a call was served from the cache. A list in file order, not a dict
+    keyed by claim ID -- a claim scored twice after a bad resume must not
+    silently overwrite its earlier record and disappear from the comparison."""
+    out = []
     for trajectory in read_trajectories(path):
         record = trajectory.model_dump(mode="json")
         for call in record["llm_calls"]:
@@ -144,12 +146,12 @@ def comparable(path: Path) -> dict:
             call.pop("cached")
         for call in record["tool_calls"]:
             call.pop("latency_ms")
-        out[record["claim_id"]] = record
+        out.append(record)
     return out
 
 
 @pytest.fixture(scope="module")
-def uninterrupted(tmp_path_factory) -> dict:
+def uninterrupted(tmp_path_factory) -> list[dict]:
     work = tmp_path_factory.mktemp("uninterrupted")
     result = child(work)
     assert result.returncode == 0, result.stderr
@@ -163,7 +165,9 @@ def test_kill_then_resume_matches_an_uninterrupted_run(tmp_path, uninterrupted, 
     assert killed.returncode == -signal.SIGKILL, killed.stderr
     resumed = child(tmp_path)
     assert resumed.returncode == 0, resumed.stderr
-    assert comparable(tmp_path / "run" / "trajectories.jsonl") == uninterrupted
+    trajectories_path = tmp_path / "run" / "trajectories.jsonl"
+    assert [t.claim_id for t in read_trajectories(trajectories_path)] == ["c0", "c1", "c2"]
+    assert comparable(trajectories_path) == uninterrupted
     extra = sum(n - 1 for n in duplicate_fetches(tmp_path / "run" / "requests.jsonl").values())
     # Only a kill between a response arriving and its cache commit can cost a repeat.
     assert extra == (1 if failpoint.startswith("response_received") else 0)
