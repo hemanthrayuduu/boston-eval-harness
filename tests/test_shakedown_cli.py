@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import os
+import time
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +17,7 @@ from env.loop import ReactScaffold, Task
 from harness.errors import ProviderError
 from harness.runner import run
 from harness.score import GroundTruth
-from harness.shakedown import load_plan, ollama_digest, report
+from harness.shakedown import load_plan, ollama_digest, report, run_dirs
 from shakedown_helpers import ScriptPoster, http_stack, identity, make_env, tasks
 from specs.labels import Label, LabelDecision
 
@@ -120,8 +123,27 @@ def test_the_report_counts_every_error_class_and_samples_guard_rejections(tmp_pa
     run(identity(), tasks(2), model=model, env=env, scaffold=ReactScaffold(), out_dir=out)
     cache.close()
     text = report([out], truths={"c0": truth("c0"), "c1": truth("c1")}, docs=load_limitations())
-    assert "| demo r0 | test / scripted | 2 | none |" in text
+    assert "| demo r0 x@abc1234 | test / scripted | 2 | none |" in text
     assert "| test | request | infra:transient | 1 |" in text
     assert "Unexplained (unknown or harness classes): 0." in text
-    assert "| demo r0 | 2/2 | 0 | 2/2 |" in text  # both episodes read a doc; both citations exist
+    assert "| demo r0 x@abc1234 | 2/2 | 0 | 2/2 |" in text  # both episodes read a doc; both citations exist
     assert "read_csv" in text  # the guard rejection is in the audit sample
+
+
+def test_run_dirs_keeps_only_each_runs_latest_directory(tmp_path) -> None:
+    root = tmp_path / "shakedown"
+
+    def write(rel: str, replicate: int) -> Path:
+        path = root / rel / "run.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"run_id": "r", "identity": {"replicate_index": replicate, "git_sha": "abc"}}))
+        return path
+
+    old = write("name/old", 0)
+    new = write("name/new", 0)
+    other = write("other/x", 1)
+    stale = time.time() - 1000
+    os.utime(old, (stale, stale))
+
+    assert run_dirs(root) == sorted([new.parent, other.parent])
+    assert run_dirs(root, latest_only=False) == sorted([old.parent, new.parent, other.parent])

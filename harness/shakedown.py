@@ -226,8 +226,26 @@ def cmd_run(args: argparse.Namespace) -> int:
 # -- scoring and inspection ------------------------------------------------------
 
 
-def run_dirs(root: Path | None = None) -> list[Path]:
-    return sorted(p.parent for p in (root or ROOT / "shakedown").glob("*/*/run.json"))
+def run_dirs(root: Path | None = None, *, latest_only: bool = True) -> list[Path]:
+    """Every run directory under ``root`` (default ``runs/shakedown``).
+
+    A run ID (``git_sha``, ``git_dirty``, and any config change) forks a fresh
+    directory under the same run name, so the shakedown's normal "fix a bug,
+    commit, re-run" loop leaves stale directories behind. ``latest_only`` (the
+    default) keeps just the newest directory per (run name, replicate index);
+    pass ``latest_only=False`` to see every directory ever written.
+    """
+    paths = sorted((root or ROOT / "shakedown").glob("*/*/run.json"))
+    if not latest_only:
+        return [p.parent for p in paths]
+    latest: dict[tuple[str, int], tuple[float, Path]] = {}
+    for p in paths:
+        identity = json.loads(p.read_text(encoding="utf-8"))["identity"]
+        key = (p.parent.parent.name, identity["replicate_index"])
+        mtime = p.stat().st_mtime
+        if key not in latest or mtime > latest[key][0]:
+            latest[key] = (mtime, p.parent)
+    return sorted(d for _, d in latest.values())
 
 
 def score_dir(run_dir: Path, truths: Mapping[str, GroundTruth]) -> dict[str, Any]:
@@ -249,7 +267,7 @@ def score_dir(run_dir: Path, truths: Mapping[str, GroundTruth]) -> dict[str, Any
 
 def cmd_score(args: argparse.Namespace) -> int:
     truths = load_ground_truth(load_limitations())
-    for run_dir in args.run_dirs or run_dirs():
+    for run_dir in args.run_dirs or run_dirs(latest_only=not args.all):
         summary = score_dir(Path(run_dir), truths)
         print(f"{run_dir}: {summary['summary']['n_claims']} scored, terminations "
               f"{summary['summary']['terminations']}, attempts {summary['attempts']['by_class']}")
@@ -292,7 +310,8 @@ def _load_run(run_dir: Path) -> dict[str, Any]:
 
 
 def _label(r: Mapping[str, Any]) -> str:
-    return f"{r['dir'].parent.name} r{r['run']['identity']['replicate_index']}"
+    identity = r["run"]["identity"]
+    return f"{r['dir'].parent.name} r{identity['replicate_index']} {r['dir'].name[:8]}@{identity['git_sha'][:7]}"
 
 
 def report(dirs: Sequence[Path], *, truths: Mapping[str, GroundTruth], docs: Mapping[str, LimitationDoc]) -> str:
@@ -380,7 +399,7 @@ def report(dirs: Sequence[Path], *, truths: Mapping[str, GroundTruth], docs: Map
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    dirs = run_dirs()
+    dirs = run_dirs(latest_only=not args.all)
     if not dirs:
         print("no runs under runs/shakedown", file=sys.stderr)
         return 1
@@ -404,11 +423,15 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--manifest", type=Path, default=Path("data/manifest.json"))
     p_score = sub.add_parser("score", help="write scores.jsonl and summary.json into each run directory")
     p_score.add_argument("run_dirs", nargs="*", type=Path)
+    p_score.add_argument("--all", action="store_true",
+                         help="every run directory ever written, not just each run's latest (ignored with explicit run_dirs)")
     p_show = sub.add_parser("show", help="print a run's trajectories step by step")
     p_show.add_argument("run_dir", type=Path)
     p_show.add_argument("--claim")
     p_report = sub.add_parser("report", help="the diagnostic tables across every shakedown run")
     p_report.add_argument("--out", type=Path)
+    p_report.add_argument("--all", action="store_true",
+                          help="every run directory ever written, not just each run's latest")
     args = parser.parse_args(argv)
     return {"run": cmd_run, "score": cmd_score, "show": cmd_show, "report": cmd_report}[args.command](args)
 
