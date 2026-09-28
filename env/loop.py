@@ -30,11 +30,14 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from env.tools import Environment, ToolResult, ToolSpec
 from harness.errors import classify_exception
 from harness.trace import LLMCall, SubmittedVerdict, Termination, ToolCall, Trajectory
+
+if TYPE_CHECKING:
+    from claims.schema import Claim
 
 __all__ = [
     "Message",
@@ -110,6 +113,12 @@ class Task:
     source: str
     published: date
     snapshot_date: date
+
+    @classmethod
+    def from_claim(cls, claim: Claim, snapshot_date: date) -> Task:
+        """What the agent is shown about a corpus claim: its paraphrase, who
+        published it, and when."""
+        return cls(claim.claim_id, claim.paraphrase, claim.source.organization, claim.source.published, snapshot_date)
 
 
 class Scaffold(Protocol):

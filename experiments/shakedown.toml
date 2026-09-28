@@ -1,0 +1,93 @@
+# The shakedown's runs (docs/superpowers/specs/2026-09-27-harness-shakedown-design.md §2).
+# Every run is purpose = "shakedown": harness diagnostics, never results.
+#
+#   .venv/bin/python -m harness.shakedown run experiments/shakedown.toml --only llama-react-dev --limit 1
+#
+# claims: "dev", or a subset from claims/split.json ("subset20", "slice10"); take = [start, stop] slices it.
+# Ollama digests are looked up from the local server and pinned automatically.
+# Stage 0 (plan Task 14) may change context_window, the ~4B model, and the HF hosts.
+
+[defaults]
+step_budget = 12
+max_seconds = 900
+max_attempts = 3
+cache = "use"
+replicates = 1
+concurrency = 1
+max_tokens = 8192
+
+# -- Tier 2: local volume (Ollama; concurrency 1, since 8 GB holds one KV cache) ---
+
+[[run]]
+name = "llama-react-dev"
+provider = "ollama"
+model = "llama3.2:3b"
+context_window = 16384
+claims = "dev"
+
+[[run]]
+name = "llama-single-shot-dev"
+provider = "ollama"
+model = "llama3.2:3b"
+context_window = 16384
+scaffold = "single_shot"
+step_budget = 1
+claims = "dev"
+
+[[run]]
+name = "llama-no-limitations-subset20"
+provider = "ollama"
+model = "llama3.2:3b"
+context_window = 16384
+tools = ["list_tables", "describe_table", "query", "submit_verdict"]
+claims = "subset20"
+
+[[run]]
+name = "llama-k3-subset20"
+provider = "ollama"
+model = "llama3.2:3b"
+context_window = 16384
+claims = "subset20"
+replicates = 3
+cache = "bypass"
+
+[[run]]
+name = "qwen4b-react-dev"
+provider = "ollama"
+model = "qwen3:4b"
+context_window = 16384
+claims = "dev"
+
+# -- Tier 3: the hosted slice (free tiers; limits in harness/provider_limits.toml) ---
+
+[[run]]
+name = "openrouter-nemotron-slice10"
+provider = "openrouter"
+model = "nvidia/nemotron-3-super-120b-a12b:free"
+claims = "slice10"
+
+[[run]]
+name = "openrouter-qwen-slice10"
+provider = "openrouter"
+model = "qwen/qwen3.8-27b:free"
+claims = "slice10"
+
+[[run]]
+name = "groq-gptoss20b-slice10"
+provider = "groq"
+model = "openai/gpt-oss-20b"
+claims = "slice10"
+
+[[run]]
+name = "hf-gptoss120b-cerebras"
+provider = "huggingface"
+model = "openai/gpt-oss-120b:cerebras"
+claims = "slice10"
+take = [0, 5]
+
+[[run]]
+name = "hf-gptoss120b-novita"
+provider = "huggingface"
+model = "openai/gpt-oss-120b:novita"
+claims = "slice10"
+take = [5, 10]

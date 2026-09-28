@@ -65,8 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     docs = load_limitations()
     env = Environment(args.db, docs)
     model = _Recording(OpenAICompatibleModel(args.model, provider=args.provider))
-    task = Task(claim.claim_id, claim.paraphrase, claim.source.organization, claim.source.published,
-                date.fromisoformat(manifest.snapshot_date))
+    task = Task.from_claim(claim, date.fromisoformat(manifest.snapshot_date))
 
     print(f"claim: {claim.paraphrase}\nmodel: {args.provider}/{args.model}\n")
     trajectory = run_episode(task, env, model, ReactScaffold(), step_budget=args.budget,
