@@ -4,7 +4,7 @@ Where the project stands, and what to do next. This is the working checklist.
 `ROADMAP-CLAIMBENCH.md` is the design; this file tracks progress against it.
 Update it at the end of every work session.
 
-**Last updated:** 2026-11-17 · **Branch:** `claude/eval-harness-roadmap-review-yr1bxk` (not merged to `main`)
+**Last updated:** 2026-12-23 · **Branch:** `claude/eval-harness-roadmap-review-yr1bxk` (not merged to `main`)
 
 ---
 
@@ -15,8 +15,8 @@ Update it at the end of every work session.
 | Plan in force | `ROADMAP-CLAIMBENCH.md` (the claim-verification benchmark). `roadmap.md` is the fallback. |
 | Code | ~2.9k LOC in 4 packages (`env/`, `harness/`, `specs/`, `ingest/`) plus ~2.5k LOC of tests |
 | Tests | **458, passing on Linux / py3.13 / DuckDB 2.0.0** (2026-11-17) and on macOS (2026-09-23). All offline. |
-| Data | **Snapshot built and sealed 2026-09-23.** Pull: 53 resources, 2,262,459 rows, 54 MB Parquet in `data/raw/`. Build: 12 tables (11 loaded + `offense_codes` derived), 1,906,360 rows, `data/boston.duckdb` (83 MB, 5s). Both gitignored. `data/manifest.json` is committed and sealed. See §4a and §4b. |
-| Claims | **Corpus v0.2.0: 151 claims.** 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
+| Data | **Rebuilt and sealed 2026-12-23** after a container reset wiped the gitignored data (§4m). Pull: 54 resources, 2,299,195 rows. Build: 12 tables, 1,942,958 rows. `data/raw/` and `data/boston.duckdb` are gitignored; `data/manifest.json` is committed and sealed. Previous snapshot: 2026-09-23, 53 resources / 1,906,360 rows. See §4m, §4a, §4b. |
+| Claims | **Corpus v0.2.0: 151 claims** (unchanged; `specs/curves.jsonl` recomputed on the December snapshot, 8 labels moved — §4m). 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
 | LLM calls | None yet. The agent environment and loop are built and run end to end with a scripted model (§4l). **Free hosted models work through the new OpenAI-compatible adapter; they need your free OpenRouter or Groq key in `.env`** (§4l). |
 | CI | **`.github/workflows/tests.yml`** (2026-11-17): offline suite on ubuntu+macos × py3.12+3.13, `uv sync --locked`, plus a `uv lock --check` job. Eval regression gates (pr_smoke replay, nightly, data_refresh) still to come. |
 
@@ -183,6 +183,75 @@ Other checks:
 10. **Offense codes are zero-padded in some years' files and not others** (353k rows). All of
     them cast cleanly to `INTEGER`, which is the join key to `offense_codes_source`.
 11. **Boundary geometry is only in the GeoJSON.** See the correction above.
+
+---
+
+## 4m. Snapshot rebuilt on a December pull; three months of drift (2026-12-23)
+
+A new container wiped everything gitignored: `data/raw/`, `data/boston.duckdb`, the 420 scraped
+BPD PDFs, `figures.jsonl`, and `claims/candidates/`. The committed artifacts survived (code,
+`data/manifest.json`, the 151-claim corpus, `specs/curves.jsonl`, `REPRODUCIBILITY.md`), and the
+committed `uv.lock` rebuilt the environment exactly: **458 tests passed on a machine that had
+never seen the project**.
+
+The September manifest was kept aside before re-pulling, so the refresh could be diffed rather
+than silently overwritten. This is the first time the drift machinery has run on real drift.
+
+**Data drift, 2026-09-23 → 2026-12-23**
+
+- Pull: **54 resources** (+1), **2,299,195 rows** (+36,736), 0 failures, 9 alternate renderings
+  skipped. Build: 12 tables, **1,942,958 rows** (+36,598).
+- `Manifest.diff`: 1 added, 0 removed, 6 changed, 2 schema changes, **`is_breaking: True`**.
+- Growth is concentrated where it should be: `crime_incidents` +21,122, `fire_incidents`
+  +15,372, `firearm_recovery` +90, `shootings` +14. 47 resources unchanged byte for byte.
+- **A new resource appeared** and `build_db`'s coverage check refused to build until it was
+  classified — a fire incident classification lookup (138 rows, 7 categories), now recorded as a
+  data dictionary in `ingest/tables.py`. The guard worked: a new resource cannot be silently
+  ignored.
+- **`police-districts` renamed every column**, UPPERCASE to lowercase (`DISTRICT` → `district`,
+  `ID` → `id`, and three more), in both the CSV and GeoJSON resources. Same 12 rows, same values,
+  different schema. Harmless here only because DuckDB identifiers are case-insensitive — in a
+  stricter engine it would have broken every query against `districts`. `is_breaking` flagged it
+  correctly, which is the whole point of separating schema change from row growth.
+
+**Label drift: 8 of 151 labels changed (5.3%), with no change to the claims or the code.**
+
+Distribution: supported 67→66, contradicted 46→49, unverifiable 32→28, underdetermined 6→8.
+Underdetermined share of computable claims: **5.0% → 6.5%**. All eight moved claims come from one
+BPD report (`bpd-63955`), through two cleanly separable mechanisms.
+
+*1. Coverage caught up (4 claims).* In September the shootings table ended 2026-09-05, so the
+claim window ran past the data and the curve returned
+`unverifiable: coverage:after_data_end`. December covers it: 2 now supported, 2 contradicted.
+
+*2. Preliminary data matured (4 claims).* The prior-year counts are **identical** across both
+runs; only the current-year counts grew, by backfill:
+
+| Claim | prior | current (Sep → Dec) | value | label |
+|---|---|---|---|---|
+| homicide, citywide | 19 | 17 → 20 | −10.53% → **+5.26%** | supported → **contradicted** |
+| auto theft, citywide | 914 | 911 → 924 | −0.33% → +1.09% | contradicted → underdetermined |
+| Part One totals, C06 | 925 | 1081 → 1099 | +16.9% → +18.8% | supported → contradicted |
+| Part One totals, E05 | 335 | 366 → 370 | +9.3% → +10.5% | supported → underdetermined |
+
+The homicide row is the one to quote: the same claim, scored by the same code over the same
+window, says homicides were **down 10.5%** on September's data and **up 5.3%** on December's.
+Only the data matured.
+
+This is direct, quantified evidence for `LIM-PRELIMINARY-DATA`, and it turns the proposed
+`data_vintage` spec dimension (compare against data as of the claim's date, or as of now) from a
+good idea into a measured one. It is also the clearest demonstration so far of why the harness
+distinguishes model regression from ground-truth drift.
+
+September's curves remain in git at `9ceb842:specs/curves.jsonl` for comparison; `curves.jsonl`
+and `summary.json` carry `snapshot_content_sha256`, so labels stay keyed to the snapshot that
+produced them.
+
+**Not restored:** the BPD PDF scrape and `claims/candidates/`, so
+`experiments.reproducibility_audit` cannot run (it needs `--candidates`). Its committed write-up
+and tables still describe the September run. Re-running it needs
+`claims.bpd_scrape` → `bpd_extract` → `bpd_claims` (police.boston.gov is now allowed), and
+`REPRODUCIBILITY.md` would need updating alongside so prose and tables stay in step.
 
 ---
 
@@ -845,6 +914,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-09-23 | `cde858c` | Snapshot build: `build_db`/`verify_snapshot` CLIs, `ingest/tables.py` (11 tables), coverage check, GeoJSON geometry kept. Sealed manifest. 274 tests |
 | 2026-09-23 | `3ec16cb` | Offense-code lookup: `offense_codes` derived table, 85 draft hand labels, derived-table support in `build_db`, failed builds leave no file. 300 tests |
 | 2026-09-23 | `ae8d93d` | Counting-grain decision: distinct incidents always, `multi_offense` dimension added (§4d). 300 tests |
+| 2026-12-23 | — | Snapshot rebuilt on a December pull after a container reset; 3 months of data and label drift measured (§4m) |
 | 2026-11-17 | `d7350c8` | CI: offline suite on Linux+macOS × py3.12+3.13, locked installs, lockfile-freshness job |
 | 2026-11-17 | `6adf19c` | Linux re-run found 4 failures: sandbox SIGSEGV under `RLIMIT_AS`+DuckDB 2.0 (now `RLIMIT_DATA`), and byte-identity assertions dropped. `uv.lock` committed, `duckdb<3`. 458 tests on Linux |
 | 2026-09-23 | `38f56de` | Population denominators investigated (§4e): Census API needs a key (blocked); city estimates correct a census undercount, so they're a third option, not a substitute |
