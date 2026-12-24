@@ -1,18 +1,18 @@
 {
   "claims": 151,
-  "computable_claims": 123,
+  "computable_claims": 127,
   "labels": {
-    "contradicted": 49,
-    "supported": 66,
+    "contradicted": 51,
+    "supported": 68,
     "underdetermined": 8,
-    "unverifiable": 28
+    "unverifiable": 24
   },
   "labels_by_source_kind": {
     "bpd_weekly_report": {
-      "contradicted": 36,
-      "supported": 55,
+      "contradicted": 38,
+      "supported": 57,
       "underdetermined": 5,
-      "unverifiable": 12
+      "unverifiable": 8
     },
     "news": {
       "contradicted": 12,
@@ -26,17 +26,17 @@
       "unverifiable": 5
     }
   },
-  "snapshot_content_sha256": "c53da9a6575039a73d7b80d809bbfeb05635d6f381abc1c58c9aeed66e612e25",
+  "snapshot_content_sha256": "4b9813225b8f59a399f696101e5bbb46c7ed00e210cce6debf9bd4b1d82037dd",
   "underdetermined_drivers": {
     "measure": 2,
     "missing_geo": 2,
     "offense_mapping": 4
   },
-  "underdetermined_share_of_computable": 0.065,
+  "underdetermined_share_of_computable": 0.063,
   "unverifiable_by_why": {
     "coverage": 2,
     "engine_gap": 6,
-    "out_of_scope": 20
+    "out_of_scope": 16
   },
   "unverifiable_reasons": {
     "coverage:before_data_start:crime starts 2015-06-15": 2,
@@ -46,7 +46,6 @@
     "out_of_scope:cross_city": 5,
     "out_of_scope:not_in_data:arrests": 1,
     "out_of_scope:not_in_data:domestic_aggravated_assault": 5,
-    "out_of_scope:not_in_data:non_domestic_aggravated_assault": 4,
     "out_of_scope:not_in_data:rape": 5
   }
 }

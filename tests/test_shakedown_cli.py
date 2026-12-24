@@ -119,7 +119,9 @@ def test_the_claude_plan_climbs_from_haiku_and_is_apart_from_the_free_runs() -> 
     paid = load_plan(ROOT / "experiments" / "shakedown-claude.toml", **kwargs)
     models = list(dict.fromkeys(r.identity.config.model for r in paid))
     assert models == ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"]
-    assert all(len(r.claim_ids) <= 10 for r in paid if r.identity.config.model != "claude-haiku-5-5")
+    # Above Haiku, a run of more than ten claims is a spending decision: list it here once approved.
+    large = {r.name for r in paid if r.identity.config.model != "claude-haiku-5-5" and len(r.claim_ids) > 10}
+    assert large == {"sonnet-react-dev"}
     free = load_plan(ROOT / "experiments" / "shakedown.toml", **kwargs)
     assert not any(r.identity.config.provider == "anthropic" for r in free)
 

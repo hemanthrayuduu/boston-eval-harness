@@ -58,6 +58,12 @@ name = "sonnet-react-slice10"
 model = "claude-sonnet-5-6"
 claims = "slice10"
 
+# Every dev claim on Sonnet, approved 2026-12-24 at about $4.60 (measured: $0.046 a claim).
+[[run]]
+name = "sonnet-react-dev"
+model = "claude-sonnet-5-6"
+claims = "dev"
+
 [[run]]
 name = "opus-react-slice10"
 model = "claude-opus-5-6"
