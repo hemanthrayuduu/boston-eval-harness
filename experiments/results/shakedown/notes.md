@@ -80,3 +80,9 @@ Guard audit: 12 rejections, all read. 6 `information_schema`, 6 multiple stateme
 
 20 of 20 scorable, $0.455 and $0.748. Not done: Groq and Hugging Face (replaced), a live stop
 at the spending cap (never reached), and a check of our ledger against Anthropic's usage page.
+
+## Follow-up (2026-12-24)
+
+Re-run after telling the agent what each claim is judged on. See `experiments/SHAKEDOWN.md` §10.
+Sonnet's full run stopped at 28 of 100 when the account's own spend limit was reached, which also
+meets the Stage 4 criterion for a quota running out mid-run. Still to show: a resume after it lifts.

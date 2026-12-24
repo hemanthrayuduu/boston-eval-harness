@@ -7,11 +7,12 @@ Finished 2026-12-24. Everything ran on the 100 dev claims or subsets of them; th
 claims were not touched. Raw tables: `experiments/results/shakedown/tables.md`. Working
 notes: `experiments/results/shakedown/notes.md`.
 
-**In short.** The harness works: every claim in every arm ended in a scorable verdict, a
-real `kill -9` lost nothing, and no error is unexplained. It cost $2.01 of the $10 budget.
-The answer key is what needs work before any number is worth publishing: **most claims ask
-the agent about two counts and a percentage, and the label checks only the percentage**
-(section 8).
+**In short.** The harness works: every finished claim in every arm has a scorable verdict, a
+real `kill -9` lost nothing, and no error is unexplained. The shakedown's main finding was in
+the answer key: most claims ask about two counts and a percentage, and the label checks only
+the percentage (section 8). That is now fixed, and section 10 has the re-run: Haiku's agreement
+with the labels went from 52 to 86 of 100. Sections 1 to 9 describe the first runs, on the
+September snapshot.
 
 ## 1. What ran
 
@@ -54,8 +55,8 @@ Stage 3 in detail:
 
 Not met in Stage 4:
 
-- **No quota ran out mid-run**, so a live stop at the spending cap is unproven. Offline tests
-  cover it.
+- **No quota ran out mid-run** in these runs. It happened in the follow-up (section 10), and the
+  run stopped cleanly.
 - **Groq and Hugging Face were not run.** Claude replaced them.
 
 ## 3. Errors
@@ -177,12 +178,15 @@ Citation F1 applied to only 4 of the 100 dev claims, so this run adds no evidenc
 required citations are too broad. The headline metric, `spec_sensitivity_recall`, also rests
 on those 4. The spec space has to widen before either can say anything.
 
-### Two likely label errors
+### Two suspected label errors: one real, one not
 
-- **Non-domestic aggravated assault** (4 claims: 3 dev, 1 test) is labelled "unverifiable".
-  `LIM-EXCLUDED-OFFENSES` says the open data matches BPD's figure (median ratio 1.008).
-- **Larceny from vehicles** flips from −6.8% to +11.3% depending on whether parts and
-  accessories (code 615) count. The spec space always includes them.
+Both were checked against BPD's own published counts.
+
+- **Non-domestic aggravated assault** (4 claims) was labelled "unverifiable" and is computable:
+  1,570 → 1,681 in the open data for 2023 → 2024, against BPD's 1,644 → 1,667. **Fixed.**
+- **Larceny from vehicles** is right as it is. The result flips if parts and accessories (code
+  615) are left out, but BPD's figure plainly includes them: 2,471 with and 1,767 without,
+  against BPD's 2,663. **Not changed.**
 
 ## 9. What a next run would cost
 
@@ -191,3 +195,45 @@ Sonnet 5.6 and $7.50 on Opus 5.6. The Sonnet and Opus figures extrapolate from t
 $7.49 is left under the cap: enough for Haiku and Sonnet in full with Opus on about 30, but
 not for both Sonnet and Opus in full. It should wait until section 8's first item is settled,
 since that changes the prompt and would make earlier runs incomparable.
+
+## 10. Follow-up after the fixes (2026-12-24)
+
+What changed first:
+
+- Each claim now says what it is judged on, for example: *"The claim holds if that change is at
+  least -9% and below -1%. Any counts in the claim are context: do not judge them."* The limits
+  come from the same code as the label, and a test compares the two for every claim.
+- The labels moved to a snapshot pulled on 2026-12-24, and the four assault claims are computed.
+- `value_in_range` allows for rounding, and skips changes from zero (`SCORER_VERSION` 1.1.0).
+- The no-docs arm is no longer asked for limitation IDs. It made up none this time (5 before).
+
+| Haiku 5.5, 100 dev claims | Before | After |
+|---|---|---|
+| Agrees with the label | 52 | 86 |
+| Agrees, "supported" claims whose text gives counts | 6 of 35 | 35 of 38 |
+| Agrees, other "supported" claims | 6 of 9 | 8 of 9 |
+
+The data and three dev labels changed as well as the wording, so not all of the gain is the
+wording. The second row is where the wording matters.
+
+**Sonnet 5.6 stopped at 28 of 100.** Anthropic refused further requests: *"You have reached your
+specified API usage limits. You will regain access on 2027-01-01."* That is the limit set on the
+account, not our cap; our ledger stood at $3.46 of $9.50. The run stopped cleanly, the 28
+claims are saved, and no claim lost an attempt. They cost $0.038 each, so the other 72 would
+come to about $2.75. On those 28, all of them BPD claims, Sonnet agreed with 26 labels and Haiku
+with 25, too few to compare the two.
+
+### What still needs work
+
+1. **The headline metric rewards crying wolf.** `spec_sensitivity_recall` asks whether a model
+   notices that a claim depends on how you count. Haiku scores 5 of 5, but it raises that flag on
+   54 of 100 claims, including 44 of the 81 with one clear answer. Sonnet raised it on 0 of 28 and
+   missed both. It needs a false-alarm rate beside it, as `overclaim_rate` has
+   `over_abstention_rate`.
+2. **Six claims are labelled "unverifiable" only because our engine can't compute them yet**
+   (mostly neighborhood boundaries). A model that manages it is marked wrong: 3 of Haiku's 14
+   remaining disagreements. They should be left out of scoring until the engine covers them.
+3. **14 claims encoded as "flat" get ±1 point, the rest ±5.** The agent is now told which, so it is
+   fair to the agent, but the rule is still uneven.
+4. **Only 5 dev claims are underdetermined.** Nothing about the headline metric can be measured
+   until the spec space widens.

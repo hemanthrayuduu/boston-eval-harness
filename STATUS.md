@@ -14,17 +14,17 @@ Update it at the end of every work session.
 |---|---|
 | Plan in force | `ROADMAP-CLAIMBENCH.md` (the claim-verification benchmark). `roadmap.md` is the fallback. |
 | Code | ~7.4k lines of Python in 6 packages (`env/` 1.5k, `harness/` 0.7k, `specs/` 1.4k, `ingest/` 1.9k, `claims/` 1.4k, `experiments/` 0.5k) plus ~4.4k lines of tests (counted 2026-09-26) |
-| Tests | **650, all passing on macOS** (2026-12-24 in `.venv`, including the 15 kill-and-resume cases). All offline. Linux is covered by CI (B8). |
-| Data | **Rebuilt and sealed 2026-12-23** after a container reset wiped the gitignored data (§4m). Pull: 54 resources, 2,299,195 rows. Build: 12 tables, 1,942,958 rows. `data/raw/` and `data/boston.duckdb` are gitignored; `data/manifest.json` is committed and sealed. Previous snapshot: 2026-09-23, 53 resources / 1,906,360 rows. See §4m, §4a, §4b. |
+| Tests | **960, all passing** on macOS and on Linux in CI (2026-12-24, DuckDB 2.0.0), including the 15 kill-and-resume cases. About 300 are one check repeated per claim. All offline. |
+| Data | **Pulled, built and sealed 2026-12-24** on this Mac (§4n). 54 resources, 2,299,608 rows; build: 12 tables, 1,943,371 rows. `data/raw/` and `data/boston.duckdb` are gitignored; `data/manifest.json` is committed and sealed. Earlier snapshots: 2026-12-23 (§4m), 2026-09-23 (§4a, §4b). |
 | Claims | **Corpus v0.2.0: 151 claims** (unchanged; `specs/curves.jsonl` recomputed on the December snapshot, 8 labels moved — §4m). 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
-| LLM calls | **Shakedown done 2026-12-24 on Claude** (§4n, `experiments/SHAKEDOWN.md`): Haiku 5.5 on all 100 dev claims, Sonnet 5.6 and Opus 5.6 on 10 each. **$2.01 of the $10 budget spent, $7.49 left under the $9.50 cap** (`python -m harness.shakedown budget`). Diagnostics only; no published result yet. The API key is in `.env`. |
+| LLM calls | **Shakedown done 2026-12-24 on Claude** (§4n, `experiments/SHAKEDOWN.md`). **$3.46 of the $10 budget spent** (`python -m harness.shakedown budget`). The full Sonnet run is paused at 28 of 100 by the Anthropic account's own spend limit. Diagnostics only; no published result yet. The API key is in `.env`. |
 | CI | **`.github/workflows/tests.yml`** (2026-11-17): offline suite on ubuntu+macos × py3.12+3.13, `uv sync --locked`, plus a `uv lock --check` job. Eval regression gates (pr_smoke replay, nightly, data_refresh) still to come. |
 
 **In one line:** the parts that need no data and no LLM are built and tested: guard, sandbox, run
 identity, spec-curve engine, trace schema, pure scorer, CKAN ingest, and DB build. Real data is on
 disk, all 151 claims have v0 curves, and the reproducibility audit is written. The runner,
-cache, spending cap and per-claim ground truth are built and proven live on Claude (§4n). **Next: decide
-what the claims ask the agent to judge** (§4n, decision 1), before spending the rest of the budget.
+cache, spending cap and per-claim ground truth are built and proven live on Claude (§4n). **Next:
+finish the Sonnet run once the account's spend limit allows, and fix the headline metric** (§4n).
 
 Hitting the network was blocked in the environment where the code was written. **It works from
 this Mac**, which unblocks Phase 1 (verified 2026-09-22, see §4).
@@ -191,30 +191,28 @@ Other checks:
 
 ## 4n. Shakedown on Claude (2026-12-24)
 
-Full report: `experiments/SHAKEDOWN.md`. **The harness is accepted; the answer key is not ready
-to publish from.** Every claim in every arm was scorable, a real `kill -9` lost nothing, a replay
-was free, and no error is unexplained.
+Full report: `experiments/SHAKEDOWN.md` (section 10 is the latest). **The harness is accepted.**
+Measured cost a claim: Haiku 5.5 $0.003, Sonnet 5.6 $0.04, Opus 5.6 $0.075.
 
-Measured cost a claim: Haiku 5.5 $0.0032, Sonnet 5.6 $0.046, Opus 5.6 $0.075.
+**Main finding, now fixed.** Most claims state two counts and a percentage, and the label tests only
+the percentage. The agent was told neither. Each claim now carries its own rule
+(`claims/judging.py`), built from the range the label accepts. Haiku's agreement went from 52 to 86
+of 100, and from 6 of 35 to 35 of 38 on "supported" claims that quote counts.
 
-**Decisions for you, most important first:**
-1. **What is the agent judging?** About 115 of the 151 claims state two counts and a percentage, and
-   the label tests only the percentage. Where the counts don't reproduce, Haiku says "contradicted"
-   and our label says "supported": it agreed on 6 of 35 such claims, against 6 of 9 others.
-   Recommended: tell the agent which part is judged and how close counts as a match. This changes
-   the prompt, so later runs won't compare with these.
-2. **The tolerance** (§4j, issue 1). New evidence: +1.4% published vs +5% computed is "supported",
-   but +1% vs +4.2% is "contradicted", because 14 claims with a stated percentage are encoded as "flat".
-3. **Two likely label errors:** non-domestic aggravated assault (4 claims, marked not in the data,
-   though it is), and larceny from vehicles (code 615 always included, and it flips the sign).
+**Blocked on you: the Anthropic account's own spend limit.** It stopped the full Sonnet run at 28 of
+100, with our ledger at $3.46 of the $9.50 cap. Raise it in the Console, or wait until 2027-01-01.
+Then resume; finished claims replay free, and the other 72 cost about $2.75:
+`.venv/bin/python -m harness.shakedown run experiments/shakedown-claude.toml --only sonnet-react-dev`
 
-**Open in the harness:**
-- `submit_verdict` asks the no-docs arm for limitation IDs it can't look up; 5 of 20 episodes lost a
-  turn inventing some. Fix along with decision 1, so the arm is re-run once.
-- A live stop at the spending cap is unproven (never reached). Our ledger hasn't been checked
-  against Anthropic's usage page.
-- `spec_sensitivity_recall`, the headline metric, applies to only 4 of the 100 dev claims until the
-  spec space widens.
+**Open, most important first:**
+1. The headline metric rewards crying wolf: Haiku flags 44 of 81 claims that have one clear answer.
+   Add a false-alarm rate next to `spec_sensitivity_recall`.
+2. Leave the 6 `engine_gap` claims out of scoring; "unverifiable" there means "not built yet".
+3. The tolerance is still uneven: ±1 point for the 14 claims encoded as "flat", ±5 for the rest.
+4. Only 5 of the 100 dev claims are underdetermined, so the spec space has to widen (§4j, issue 2).
+
+**Snapshots.** This Mac now holds the 2026-12-24 pull (413 rows more than §4m's, no schema change).
+September's and December's databases are both kept in `runs/snapshots/` (gitignored).
 
 ---
 
@@ -911,7 +909,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] `specs/compute.py`: `(claim, spec) -> float | None`, counting distinct incidents and joining `offense_codes`, plus `space_for(claim)` (§4j). It uses a verified read-only connection rather than `env/sandbox`, which exists to contain *model* SQL
 - [x] CLI: `python -m specs.run` writes `specs/curves.jsonl` and `specs/summary.json` in one step (instead of the roadmap's two)
 - [x] **DoD:** every corpus claim has a curve. Headline, v0: **6 of 119 computable claims (5%) are underdetermined** (§4j). That's provisional: the space is still narrow
-- [ ] **You: decide the change-claim tolerance** (§4j, issue 1). An absolute ±5 points is too tight for small counts and creates knife-edge labels. Options: count-based tolerance, or a tolerance relative to the stated magnitude
+- [ ] **You: decide the change-claim tolerance** (§4j, issue 1; §4n, 3). For now it stays at ±5 points (±1 for "flat") and the agent is told. Options: count-based tolerance, or one relative to the stated magnitude
 - [ ] Widen the spec space (§4j, issue 2): window reading for partial-year vs full-year claims; homicide counting (the open data has no ruling-date field); neighborhood geography (spatial join at build time); population denominators (needs the Census key)
 - [ ] Engine gaps: gun-recovery channels (`firearm_recovery`), neighborhood geography (4 claims)
 
@@ -926,10 +924,13 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] **Phase 4 DoD:** malicious and runaway queries contained at the tool layer; one claim end to end (scripted agent on the real snapshot, traced, replayed, scored)
 - [x] OpenAI-compatible adapter (OpenRouter, Groq, Ollama `/v1`) plus `python -m env.smoke` (§4l)
 - [x] **You: create a free OpenRouter key (no card) at openrouter.ai and add `OPENROUTER_API_KEY=...` to `.env`**. Done; first real runs 2026-09-23 (§4l)
-- [ ] **You: settle what the agent is judging, and the tolerance** (§4n, decisions 1 and 2). Then: change the prompt and the no-docs `submit_verdict`, fix the scorer, re-run Haiku (about $0.32), then Sonnet on all 100 dev claims (about $4.60)
+- [x] Settle what the agent is judging, tell it, and re-run (§4n). Decided 2026-12-24: the percentage, within the label's own tolerance
+- [ ] **You: raise the Anthropic account's spend limit** (or wait until 2027-01-01), then resume the full Sonnet run (§4n)
+- [ ] A false-alarm rate next to `spec_sensitivity_recall`, and `engine_gap` claims out of scoring (§4n, 1 and 2). Bumps `SCORER_VERSION`
 - [x] **Shakedown first** (done 2026-12-24, §4n; history follows) (decided 2026-09-27, $0): spec at `docs/superpowers/specs/2026-09-27-harness-shakedown-design.md`. Implementation plan: `docs/superpowers/plans/2026-09-27-harness-shakedown.md` (19 tasks). It is the acceptance test for the runner, cache and ground-truth items below, and adds R1–R12 (shakedown `purpose`, provider in config, infra failures kept out of `trajectories.jsonl`, cache keyed on full tool specs, deterministic replay, HF preset, Ollama `num_ctx`). **Progress:** M1 (Tasks 1–13) done 2026-09-27. Stage 1 gate (Task 15) passes as of 2026-10-13: 608 tests and `claims.split --check`. Stage 0 (Task 14) partly measured: largest prompt 3,493 tokens, so `context_window` stays 16384; query and `describe_table` output are deterministic on the snapshot. Still to do in Stage 0: the Ollama probes (the `qwen3:4b` pull was interrupted; re-run `ollama pull qwen3:4b`, which resumes) and the Groq and HF steps. **You:** add `GROQ_API_KEY` and `HF_TOKEN` to `.env` (Stage 0 steps 5–6, Stage 4). **Changed 2026-10-26:** HF's pricing page now lists no monthly credit for free accounts (the spec assumed $0.10), so any HF run needs prepaid credit or PRO ($2/month included). HF routes at provider prices with no markup; its live list (`router.huggingface.co/v1/models`) puts Qwen3-4B-Instruct-2507 on nscale at about $0.07 per 100 claims and gpt-oss-120b on deepinfra at about $0.32, at an estimated 40K input and 10K output tokens a claim. Moving the local volume to HF is under discussion. **Free options, surveyed 2026-10-26:** Google Gemini API free tier (per-project limits in AI Studio; third-party figures 10 RPM and 250–500 RPD per Flash model) and NVIDIA NIM at build.nvidia.com (about 40 RPM, no published daily cap, for prototyping) are the two with real volume; Groq free is 1K RPD but 8K TPM and 200K TPD per model; OpenRouter free is 50 a day. No longer free: HF, Cerebras (now a 30-day $5 trial that needs a card), GitHub Models (retired 2026-07-30). Mistral's free mode and Ollama Cloud's free starter usage publish no limits. **Claude API costed 2026-12-02** (live price list): with prompt caching, an estimated ~$0.008 a claim on Haiku 5.5, ~$0.16 on Sonnet 5.5, ~$0.32 on Opus 5.5, ~$0.62 on Fable 5.2 (assumes ~12K output, ~12K cache-write and ~80K cache-read tokens a claim; to be measured on 5 claims first). **Budget set 2026-12-24: $10 in all, Haiku first, then up.** Sonnet and Opus are now 5.6, at the 5.5 prices. Built the same day: `env/claude.py` (official SDK; thinking replayed unchanged, tools never narrowed mid-conversation, no forced `tool_choice`, no `temperature`), `harness/budget.py` (a dollar ledger that reserves each request's worst case and stops at $9.50 across all runs), and the paid plan `experiments/shakedown-claude.toml`. Haiku replaces the local Llama and Qwen volume runs. Publish runs still need a pinning rule that accepts Claude's undated IDs
 - [x] **You: decide how to pay for real runs.** Decided 2026-12-24: $10 on the Claude API (above). That covers the shakedown, not a Phase 6 frontier run over the whole corpus. Background: free tiers are for smoke tests only (§4l). $10 of OpenRouter credit lifts the cap to 1,000 requests a day, and a full 151-claim pass on a paid open-weight model costs about $0.54–1.18. Phase 6's pinned frontier run needs a paid, dated model ID either way
-- [ ] Scorer fixes from §4l: a `value_in_range` tolerance; required citations filtered by the tables a claim touches; a `computed_value` unit contract (percent change vs count for change claims stated in counts); a rule for the 4 claims whose earlier count is zero. Evidence in §4n. Bumps `SCORER_VERSION`
+- [x] Scorer fixes from §4l: rounding tolerance in `value_in_range`, no value for a change from zero, and each claim says which number to report (`SCORER_VERSION` 1.1.0)
+- [ ] Required citations filtered by the tables a claim touches (§4l, issue 2)
 - [x] `harness/ground_truth.py`: build `GroundTruth` for every claim from `specs/curves.jsonl`, replacing the demo's inline version (`66aff99`)
 - [x] `harness/runner.py`: concurrency, backoff, k rollouts, resumable, attempts kept out of the trace, stop rules (`133825a`, `568032f`)
 - [x] `harness/cache.py`: write-through SQLite, keyed on (provider, model, params, `tool_choice`, messages, full tool specs) plus `replicate_index` under bypass (`7979491`, `fd61314`)
@@ -986,6 +987,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-10-13 | — | Stage 1 gate passes (608 tests, split check). Stage 0 partial: largest prompt 3,493 tokens; outputs deterministic. `qwen3:4b` pull interrupted |
 | 2026-12-24 | `3d29ef9` | Claude connection on the official SDK, $9.50 hard cap, `refused` as its own outcome, paid run plan. 649 tests |
 | 2026-12-24 | `bbacdb6`…(this commit) | Shakedown run live on Claude and reported (§4n): $2.01 spent. Fixed the ablation prompt naming a missing tool and a thin worst-case token margin. Found that most claims ask about counts the label ignores. 650 tests |
+| 2026-12-24 | `47f7d51`…(this commit) | Merged the other session's CI, DuckDB 2.0 and December work; dev/test split frozen when labels move; Linux CI green for the first time; claims state what they are judged on; non-domestic assault computed; scorer 1.1.0; fresh snapshot; Haiku re-run (86 of 100), Sonnet 28 of 100 before the account limit. 960 tests |
 
 ---
 
