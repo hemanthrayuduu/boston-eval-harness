@@ -74,9 +74,10 @@ def cost_usd(model: str, usage: Mapping[str, Any]) -> float:
 
 def worst_case_usd(model: str, payload: Mapping[str, Any]) -> float:
     """The most this request could cost: nothing cached, and an answer that runs to
-    ``max_tokens``. Two characters a token is deliberately pessimistic -- JSON and
-    SQL run nearer three -- because an estimate that is too low breaks the cap."""
-    prompt_tokens = len(json.dumps(payload, separators=(",", ":"), default=str)) // 2
+    ``max_tokens``. The first real run measured 2.3 to 2.7 characters a token (tool
+    schemas and results are dense), so 1.5 leaves room: an estimate that is too low
+    breaks the cap, one that is too high only stops a run a few cents early."""
+    prompt_tokens = len(json.dumps(payload, separators=(",", ":"), default=str)) * 2 // 3
     price = _price(model, prompt_tokens)
     return (prompt_tokens * price.cache_write + int(payload["max_tokens"]) * price.output) / 1e6
 

@@ -21,7 +21,7 @@ max_seconds = 900
 max_attempts = 3
 cache = "use"
 replicates = 1
-concurrency = 1
+concurrency = 3         # most of a claim's time is spent waiting on the API; queries stay one thread each
 max_tokens = 8192
 
 # -- Haiku 5.5: the volume. In place of the local Llama runs, which this Mac's 8 GB makes slow.

@@ -36,7 +36,7 @@ def test_a_model_without_a_price_is_refused_since_the_cap_could_not_hold() -> No
 def test_the_worst_case_is_a_full_length_answer_to_an_uncached_prompt() -> None:
     worst = worst_case_usd(OPUS, {"max_tokens": 8192, "messages": [{"role": "user", "content": "x" * 40_000}]})
     likely = cost_usd(OPUS, {"cache_creation_input_tokens": 13_000, "output_tokens": 8192})
-    assert likely < worst < 2 * likely
+    assert likely < worst < 2 * likely  # above any real prompt, without reserving the whole budget
 
 
 def test_a_request_that_could_pass_the_cap_is_never_sent(tmp_path) -> None:
