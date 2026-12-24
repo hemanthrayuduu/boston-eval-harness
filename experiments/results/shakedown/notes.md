@@ -55,3 +55,28 @@ labels has been changed.
 | Robbery, published +9.8% | supported | Computed +14.2%; said contradicted | Same |
 | Larceny from vehicles, published −10.9% | supported | −6.8% with code 615, +11.3% without; said underdetermined | Whether parts and accessories (615) count is a choice our spec space does not vary |
 | Non-domestic aggravated assault, published −13.7% | unverifiable | Computed −1.7%; said contradicted | **Likely a label gap.** `specs/compute.py` marks this category "not in data", but LIM-EXCLUDED-OFFENSES says the open data matches BPD's non-domestic count (median ratio 1.008). Affects 4 claims: 3 dev, 1 test |
+
+**Corrected after the full run:** tolerance is the smaller part of this. The claims also state
+two counts, which the label ignores and the model checks. See `experiments/SHAKEDOWN.md` §8.
+
+## Stage 3 (2026-12-24): Haiku 5.5, every dev claim. Passed
+
+| Check | Result |
+|---|---|
+| Full agent, 100 claims | 100 scorable, about $0.32 |
+| Real `kill -9` at 14 claims, then resume | 100 of 100, 0 duplicate fetches, no orphan workers |
+| Same pass again with the cache on | 0 requests, $0, identical trajectories |
+| Two processes at once | Shared one ledger and one cache without errors |
+| k=3 on 20 claims | 3 distinct first responses on all 20; same verdict all three times on 16 |
+| No tools, 100 claims | 100 scorable |
+| No limitations docs, 20 claims | 20 scorable |
+
+The no-tools and no-docs arms were run again at `f224e58`, after their prompt stopped naming a
+tool they don't have. The model reached for it in 4 of 20 no-docs episodes before, 0 after.
+
+Guard audit: 12 rejections, all read. 6 `information_schema`, 6 multiple statements. No guard bug.
+
+## Stage 4 (2026-12-24): ten claims each on Sonnet 5.6 and Opus 5.6. Passed for Claude
+
+20 of 20 scorable, $0.455 and $0.748. Not done: Groq and Hugging Face (replaced), a live stop
+at the spending cap (never reached), and a check of our ledger against Anthropic's usage page.
