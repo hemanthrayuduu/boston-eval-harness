@@ -37,9 +37,11 @@ def judging_rule(claim: Claim) -> str:
     assertion, window = claim.assertion, claim.window
     if assertion.kind == "change":
         base = "five-year average" if window.kind == "vs_five_year_average" else "earlier period"
+        from_zero = "A rise from zero counts. " if assertion.stated_pct is None and assertion.direction == "up" else ""
         return (
             f"The percent change from the {base} to the current period, as you compute it from this data. "
             f"The claim holds if that change is {_range(assertion.accepted(), '+g', '%')}. "
+            f"{from_zero}"
             "Any counts in the claim are context: do not judge them. "
             "Report the percent change as computed_value, or leave it out if the earlier figure is zero."
         )

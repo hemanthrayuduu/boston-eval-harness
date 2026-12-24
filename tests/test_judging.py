@@ -45,6 +45,15 @@ def test_each_shape_of_change_claim_states_its_own_limits() -> None:
     assert "above +1%" in rule("bpd-55042-part-one-homicide-a07")  # up from 0, no percentage
 
 
+def test_a_claim_that_only_says_up_counts_a_rise_from_zero() -> None:
+    """The label accepts it (an infinite change is above +1%), but Haiku was told only
+    "above +1%" and called all three such claims undecidable."""
+    for claim_id, claim in CLAIMS.items():
+        only_says_up = claim.assertion.kind == "change" and claim.assertion.direction == "up" and claim.assertion.stated_pct is None
+        assert ("A rise from zero counts" in rule(claim_id)) == only_says_up, claim_id
+    assert CLAIMS["bpd-55042-part-one-homicide-a07"].assertion.holds(float("inf"))
+
+
 def test_other_kinds_say_which_number_to_report() -> None:
     assert "between 18.05 and 19.95" in rule("hand-bostoncom-20260112-gun-homicides-19")
     threshold = rule("hand-bostoncom-20260112-survived-over-100")
