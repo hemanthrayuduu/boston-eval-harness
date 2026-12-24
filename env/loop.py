@@ -158,11 +158,19 @@ Use the tools to inspect the data and compute what the claim asserts. Then call 
 - misleading: the arithmetic holds but the conclusion the claim implies is not licensed by the data.
 - unverifiable: this data cannot address the claim.
 
-Set spec_sensitive to true when the verdict depends on such choices. Cite the limitation IDs that bear on the claim (read_limitation_doc lists them). Report computed_value: the percent change, count, or rank the claim is about, as you computed it.
+Set spec_sensitive to true when the verdict depends on such choices. {cite}Report computed_value: the percent change, count, or rank the claim is about, as you computed it.
 
 The snapshot was taken on {snapshot_date}; the claim was published on {published}. You have {budget} steps."""
+_CITE = "Cite the limitation IDs that bear on the claim (read_limitation_doc lists them). "
 # Deliberately neutral: nothing here about how to count or which pitfalls exist.
 # Those are what the limitations corpus documents and what the benchmark tests.
+
+
+def _instructions(task: Task, budget: int, offered: Sequence[ToolSpec]) -> str:
+    """The system prompt, naming only tools the model has. An ablation arm told to use
+    the tool it was denied spends turns reaching for it, and measures that instead."""
+    cite = _CITE if any(t.name == "read_limitation_doc" for t in offered) else ""
+    return _INSTRUCTIONS.format(snapshot_date=task.snapshot_date, published=task.published, budget=budget, cite=cite)
 
 
 @dataclass
@@ -172,7 +180,7 @@ class ReactScaffold:
     name: str = "react"
 
     def opening(self, task: Task, env: Environment, budget: int) -> list[Message]:
-        system = _INSTRUCTIONS.format(snapshot_date=task.snapshot_date, published=task.published, budget=budget)
+        system = _instructions(task, budget, env.specs(self.tools_for_step(0, budget, env)))
         user = f"Claim (published by {task.source}): {task.claim}"
         return [Message("system", system), Message("user", user)]
 
@@ -188,7 +196,7 @@ class SingleShotScaffold:
     name: str = "single_shot"
 
     def opening(self, task: Task, env: Environment, budget: int) -> list[Message]:
-        system = _INSTRUCTIONS.format(snapshot_date=task.snapshot_date, published=task.published, budget=1)
+        system = _instructions(task, 1, env.specs(self.tools_for_step(0, 1, env)))
         system += "\n\nYou have no data access in this task: answer from the claim alone."
         return [Message("system", system), Message("user", f"Claim (published by {task.source}): {task.claim}")]
 

@@ -135,6 +135,19 @@ def test_prompt_does_not_give_away_the_limitations(env) -> None:
         assert giveaway not in text
 
 
+def test_the_prompt_names_only_tools_the_model_has(env, tmp_path) -> None:
+    """Found in the first Haiku runs: the arm without limitation docs was still told
+    to use read_limitation_doc, and spent turns trying to."""
+    from shakedown_helpers import make_env
+
+    task = Task("c", "A claim.", "News", date(2026, 9, 1), date(2026, 9, 23))
+    make_env(tmp_path / "b.duckdb")
+    ablated = Environment(tmp_path / "b.duckdb", load_limitations(), enabled=("list_tables", "describe_table", "query", "submit_verdict"))
+    prompts = {"full": ReactScaffold().opening(task, env, 12), "no docs": ReactScaffold().opening(task, ablated, 12),
+               "no data": SingleShotScaffold().opening(task, env, 1)}
+    assert {k: "read_limitation_doc" in v[0].content for k, v in prompts.items()} == {"full": True, "no docs": False, "no data": False}
+
+
 def test_prompt_hash_is_stable_and_changes_with_the_conversation(env) -> None:
     first = run(ScriptedModel([call("list_tables"), call("submit_verdict", verdict="supported")]), env)
     second = run(ScriptedModel([call("list_tables"), call("submit_verdict", verdict="supported")]), env)
