@@ -41,6 +41,9 @@ class Limits:
     """Per run, across resumes."""
     shared: bool = False
     """Daily counts are account-wide (per provider), not per model."""
+    max_usd: float | None = None
+    """For a paid provider: the most to spend, in all, ever. Enforced by
+    ``harness.budget``, not by the gate."""
 
 
 def load_limits(provider: str, model: str, path: str | Path = LIMITS_PATH) -> Limits:

@@ -71,7 +71,10 @@ class RunConfig(BaseModel):
     model_digest: str | None = None
     """Content hash pinning a self-hosted model (e.g. an Ollama digest). Required
     when `model` carries no date."""
-    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    temperature: float | None = Field(default=0.0, ge=0.0, le=2.0)
+    """None means it is not sent: the Claude 5 models reject it."""
+    effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    """Claude's control over how much the model thinks and writes, in place of temperature."""
     max_tokens: int = Field(default=4096, gt=0)
     scaffold: Literal["single_shot", "react", "plan_execute"] = "react"
     step_budget: int = Field(default=12, ge=1, le=100)
@@ -106,6 +109,18 @@ class RunConfig(BaseModel):
                 "number moved. Use a dated ID or supply model_digest (or set "
                 "purpose='shakedown' for a run whose numbers are never published)."
             )
+        return self
+
+    @model_validator(mode="after")
+    def _sampling_matches_the_provider(self) -> RunConfig:
+        """The record must say what was sent, not what would have been."""
+        if self.provider == "anthropic":
+            if self.temperature is not None:
+                raise ValueError("Claude takes no temperature; set temperature=None, and effort instead")
+            if self.effort is None:
+                raise ValueError("effort is required for provider 'anthropic': its default differs by model")
+        elif self.effort is not None:
+            raise ValueError(f"effort is only for provider 'anthropic', not {self.provider!r}")
         return self
 
     @property

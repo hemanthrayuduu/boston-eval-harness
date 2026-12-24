@@ -43,6 +43,9 @@ class Termination(StrEnum):
     """The agent called submit_verdict. The only clean ending."""
     STEP_BUDGET = "step_budget_exhausted"
     TIMEOUT = "timeout"
+    REFUSED = "refused"
+    """The provider's safety system declined the claim. Scorable: it is how that
+    model behaves on that claim, so it counts as a miss and is reported by name."""
     FATAL_ERROR = "fatal_error"
 
 

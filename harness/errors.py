@@ -29,14 +29,16 @@ __all__ = ["INFRA_KINDS", "ProviderError", "classify_provider_failure", "classif
 INFRA_KINDS = ("transient", "quota_exhausted", "request_rejected", "provider_malformed")
 
 _QUOTA = re.compile(
-    r"per[- ]day|\bRPD\b|\bTPD\b|exceeded your monthly|included credits|insufficient credits|payment required",
+    r"per[- ]day|\bRPD\b|\bTPD\b|exceeded your monthly|included credits|insufficient credits|payment required"
+    # Claude: prepaid credit gone, and a spend limit set in the Console. Both arrive as a plain 400.
+    r"|credit balance is too low|reached your specified (?:workspace )?API usage limits",
     re.IGNORECASE,
 )
 _TOO_LARGE = re.compile(
     r"request too large|reduce (?:the length|your message)|context length|maximum context|too many tokens|prompt is too long",
     re.IGNORECASE,
 )
-_RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
+_RETRYABLE_STATUS = frozenset({408, 409, 429, 500, 502, 503, 504, 529})  # 529: Claude is overloaded
 
 
 def classify_provider_failure(status: int | None, message: str, transient: bool = False) -> str:
@@ -63,12 +65,16 @@ class ProviderError(Exception):
         retry_after: float | None = None,
         transient: bool = False,
         kind: str | None = None,
+        may_be_billed: bool = True,
     ):
         super().__init__(message)
         self.status = status
         self.retry_after = retry_after
         self.transient = transient
         """A transport failure (timeout, dropped connection): worth retrying."""
+        self.may_be_billed = may_be_billed
+        """Whether the provider may have done, and charged for, the work anyway: a
+        dropped connection says nothing about that. Only the dollar cap reads this."""
         self.kind = kind or classify_provider_failure(status, message, transient)
         if self.kind not in INFRA_KINDS:
             raise ValueError(f"unknown kind {self.kind!r}; have {INFRA_KINDS}")

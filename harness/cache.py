@@ -64,6 +64,7 @@ def _dump(response: ModelResponse) -> str:
 def _load(text: str) -> ModelResponse:
     payload = json.loads(text)
     payload["tool_calls"] = tuple(ToolRequest(**call) for call in payload["tool_calls"])
+    payload["provider_content"] = tuple(payload.get("provider_content") or ())
     return ModelResponse(**payload, cached=True)
 
 

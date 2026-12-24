@@ -1,0 +1,64 @@
+# The paid shakedown runs, on Claude. A file of their own so that running the free
+# plan (shakedown.toml) can never spend money.
+#
+# Budget: $10 in all. harness/provider_limits.toml stops every run at $9.50, counted
+# across runs and resumes. See where it stands:  .venv/bin/python -m harness.shakedown budget
+#
+# Climb in this order; --limit N takes the first N claims, and a later, larger N
+# continues the same run without paying again for the claims already done:
+#
+#   .venv/bin/python -m harness.shakedown run experiments/shakedown-claude.toml --only haiku-react-dev --limit 1
+#
+# Same rules as shakedown.toml: purpose = "shakedown", dev claims only, never results.
+# effort = "medium" is the default of all three models; it is written out because it
+# is part of what is being tested.
+
+[defaults]
+provider = "anthropic"
+effort = "medium"
+step_budget = 12
+max_seconds = 900
+max_attempts = 3
+cache = "use"
+replicates = 1
+concurrency = 1
+max_tokens = 8192
+
+# -- Haiku 5.5: the volume. In place of the local Llama runs, which this Mac's 8 GB makes slow.
+
+[[run]]
+name = "haiku-react-dev"
+model = "claude-haiku-5-5"
+claims = "dev"
+
+[[run]]
+name = "haiku-single-shot-dev"
+model = "claude-haiku-5-5"
+scaffold = "single_shot"
+step_budget = 1
+claims = "dev"
+
+[[run]]
+name = "haiku-no-limitations-subset20"
+model = "claude-haiku-5-5"
+tools = ["list_tables", "describe_table", "query", "submit_verdict"]
+claims = "subset20"
+
+[[run]]
+name = "haiku-k3-subset20"
+model = "claude-haiku-5-5"
+claims = "subset20"
+replicates = 3
+cache = "bypass"
+
+# -- The step up: ten claims each, only after Haiku's trajectories have been read.
+
+[[run]]
+name = "sonnet-react-slice10"
+model = "claude-sonnet-5-6"
+claims = "slice10"
+
+[[run]]
+name = "opus-react-slice10"
+model = "claude-opus-5-6"
+claims = "slice10"

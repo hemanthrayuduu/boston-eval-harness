@@ -9,6 +9,8 @@
   ``/v1``) share. One adapter, no SDK: ``PROVIDERS`` holds the presets, and API
   keys come from the environment or a gitignored ``.env``.
 
+Claude has its own adapter, on the official SDK: ``env.claude``.
+
 Every adapter returns :class:`env.loop.ModelResponse` and never interprets the
 answer: turning tool calls into actions is the loop's job.
 """
@@ -27,7 +29,7 @@ from env.loop import Message, ModelResponse, ToolRequest
 from env.tools import ToolSpec
 from harness.errors import ProviderError
 
-__all__ = ["ScriptedModel", "OllamaModel", "OpenAICompatibleModel", "PROVIDERS", "ProviderError", "estimate_tokens"]
+__all__ = ["ScriptedModel", "OllamaModel", "OpenAICompatibleModel", "PROVIDERS", "ProviderError", "estimate_tokens", "with_retries"]
 
 
 def estimate_tokens(payload: Mapping[str, Any]) -> int:
@@ -35,6 +37,19 @@ def estimate_tokens(payload: Mapping[str, Any]) -> int:
     included, since they are sent every turn. Rough: used to refuse requests that
     cannot fit, never for billing. Each caller picks its own margin."""
     return len(json.dumps(payload, separators=(",", ":"), default=str)) // 4
+
+
+def with_retries(send: Callable[[], dict[str, Any]], *, max_retries: int, sleep: Callable[[float], None]) -> dict[str, Any]:
+    """Retry a transient failure a bounded number of times, waiting as long as the
+    provider asks, else backing off. Anything else raises at once."""
+    for attempt in range(max_retries + 1):
+        try:
+            return send()
+        except ProviderError as err:
+            if not err.retryable or attempt == max_retries:
+                raise
+            sleep(err.retry_after if err.retry_after is not None else min(60.0, 2.0 ** (attempt + 1)))
+    raise AssertionError("unreachable")
 
 
 @dataclass
@@ -255,20 +270,17 @@ class OpenAICompatibleModel:
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
 
-        for attempt in range(self.max_retries + 1):
-            try:
-                data = self.post_chat(f"{self.base_url}/chat/completions", payload, headers, self.timeout_s)
-                if data.get("error"):
-                    # OpenRouter can return an upstream failure inside a 200 body;
-                    # its code says whether it is worth retrying.
-                    error = data["error"]
-                    code = error.get("code") if isinstance(error, dict) else None
-                    raise ProviderError(f"provider error: {error}", status=code if isinstance(code, int) else None)
-                break
-            except ProviderError as err:
-                if not err.retryable or attempt == self.max_retries:
-                    raise
-                self.sleep(err.retry_after if err.retry_after is not None else min(60.0, 2.0 ** (attempt + 1)))
+        def send() -> dict[str, Any]:
+            data = self.post_chat(f"{self.base_url}/chat/completions", payload, headers, self.timeout_s)
+            if data.get("error"):
+                # OpenRouter can return an upstream failure inside a 200 body;
+                # its code says whether it is worth retrying.
+                error = data["error"]
+                code = error.get("code") if isinstance(error, dict) else None
+                raise ProviderError(f"provider error: {error}", status=code if isinstance(code, int) else None)
+            return data
+
+        data = with_retries(send, max_retries=self.max_retries, sleep=self.sleep)
 
         choices = data.get("choices")
         if not choices:

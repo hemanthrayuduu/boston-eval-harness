@@ -11,7 +11,8 @@ Shape of an episode:
 2. Each step, the model sees the conversation and the tools the scaffold offers,
    and answers with text and/or tool calls. Each tool call runs against the
    environment and its result -- error or not -- goes back into the conversation.
-3. A valid ``submit_verdict`` ends the episode.
+3. A valid ``submit_verdict`` ends the episode. So does a refusal by the provider's
+   safety system, which scores as a miss (``refused``).
 4. A turn with no tool call gets one nudge, and counts against the budget.
 5. When the step budget runs out, the model gets up to two final turns with
    only ``submit_verdict`` available and a tool call required. If it still does
@@ -68,14 +69,28 @@ class Message:
     tool_call_id: str | None = None
     name: str | None = None
     """For tool messages: which tool produced this result."""
+    is_error: bool = False
+    """For tool messages: the call failed. The content says so too; some providers
+    also take a flag."""
+    provider_content: tuple[dict[str, Any], ...] = ()
+    """For assistant messages: the provider's own content blocks, for a provider that
+    needs them back verbatim (Claude's signed thinking). Empty for the others."""
 
     def canonical(self) -> dict[str, Any]:
+        # The last two appear only when set, so other providers' cache keys and
+        # prompt hashes are what they were before these fields existed.
+        extra: dict[str, Any] = {}
+        if self.is_error:
+            extra["is_error"] = True
+        if self.provider_content:
+            extra["provider_content"] = list(self.provider_content)
         return {
             "role": self.role,
             "content": self.content,
             "tool_calls": [[t.id, t.name, t.arguments] for t in self.tool_calls],
             "tool_call_id": self.tool_call_id,
             "name": self.name,
+            **extra,
         }
 
 
@@ -91,7 +106,10 @@ class ModelResponse:
     provider_fingerprint: str | None = None
     cached: bool = False
     finish_reason: str | None = None
-    """Why the provider stopped, e.g. "tool_calls", "stop", or "length" (output cap hit)."""
+    """Why the provider stopped, e.g. "tool_calls", "stop", "length" (output cap hit),
+    or "refusal" (the provider's safety system declined)."""
+    provider_content: tuple[dict[str, Any], ...] = ()
+    """See Message.provider_content."""
 
 
 class Model(Protocol):
@@ -237,8 +255,9 @@ def run_episode(
             error_class=fatal.error_class if fatal else None,
         )
 
-    def turn(step: int, offered: tuple[str, ...] | None, force: bool = False) -> bool | _Fatal:
-        """One model turn. True when a verdict was accepted; a _Fatal on a model failure."""
+    def turn(step: int, offered: tuple[str, ...] | None, force: bool = False) -> bool | Termination | _Fatal:
+        """One model turn. True when a verdict was accepted; a Termination when the
+        model ended the episode another way; a _Fatal on a model failure."""
         tools = env.specs(offered)
         digest = prompt_hash(state.messages, tools)
         t0 = time.perf_counter()
@@ -256,7 +275,10 @@ def run_episode(
             response_id=response.response_id, provider_fingerprint=response.provider_fingerprint,
             finish_reason=response.finish_reason,
         ))
-        state.messages.append(Message("assistant", response.content, tool_calls=response.tool_calls))
+        if response.finish_reason == "refusal":
+            return Termination.REFUSED  # asking again in the same words gets the same answer
+        state.messages.append(Message("assistant", response.content, tool_calls=response.tool_calls,
+                                      provider_content=response.provider_content))
         if not response.tool_calls:
             state.messages.append(Message("user", _NUDGE))
             return False
@@ -273,7 +295,8 @@ def run_episode(
                 result_summary=result.summary(), error_class=result.error_class,
                 latency_ms=(time.perf_counter() - t1) * 1000,
             ))
-            state.messages.append(Message("tool", result.for_model(), tool_call_id=request.id, name=request.name))
+            state.messages.append(Message("tool", result.for_model(), tool_call_id=request.id, name=request.name,
+                                          is_error=not result.ok))
             if result.terminal and result.verdict is not None:
                 v = result.verdict
                 state.verdict = SubmittedVerdict(
@@ -289,6 +312,8 @@ def run_episode(
         outcome = turn(step, scaffold.tools_for_step(step, step_budget, env))
         if isinstance(outcome, _Fatal):
             return finish(Termination.FATAL_ERROR, outcome)
+        if isinstance(outcome, Termination):
+            return finish(outcome)
         if outcome:
             return finish(Termination.SUBMITTED)
 
@@ -301,6 +326,8 @@ def run_episode(
         outcome = turn(step_budget + attempt, ("submit_verdict",), force=True)
         if isinstance(outcome, _Fatal):
             return finish(Termination.FATAL_ERROR, outcome)
+        if isinstance(outcome, Termination):
+            return finish(outcome)
         if outcome:
             return finish(Termination.SUBMITTED)
     return finish(Termination.STEP_BUDGET)

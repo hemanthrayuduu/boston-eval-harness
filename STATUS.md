@@ -4,7 +4,7 @@ Where the project stands, and what to do next. This is the working checklist.
 `ROADMAP-CLAIMBENCH.md` is the design; this file tracks progress against it.
 Update it at the end of every work session.
 
-**Last updated:** 2026-09-23 · **Branch:** `claude/eval-harness-roadmap-review-yr1bxk` (not merged to `main`)
+**Last updated:** 2026-12-24 · **Branch:** `claude/eval-harness-roadmap-review-yr1bxk` (not merged to `main`)
 
 ---
 
@@ -13,16 +13,18 @@ Update it at the end of every work session.
 | | |
 |---|---|
 | Plan in force | `ROADMAP-CLAIMBENCH.md` (the claim-verification benchmark). `roadmap.md` is the fallback. |
-| Code | ~2.9k LOC in 4 packages (`env/`, `harness/`, `specs/`, `ingest/`) plus ~2.5k LOC of tests |
-| Tests | **458, all passing on macOS** (2026-09-23). All offline. Linux sandbox path not re-run since B1 fix (see B1). |
+| Code | ~7.4k lines of Python in 6 packages (`env/` 1.5k, `harness/` 0.7k, `specs/` 1.4k, `ingest/` 1.9k, `claims/` 1.4k, `experiments/` 0.5k) plus ~4.4k lines of tests (counted 2026-09-26) |
+| Tests | **649, all passing on macOS** (2026-12-24 in `.venv`, including the 15 kill-and-resume cases). All offline. Linux sandbox path not re-run since B1 fix (see B1). |
 | Data | **Snapshot built and sealed 2026-09-23.** Pull: 53 resources, 2,262,459 rows, 54 MB Parquet in `data/raw/`. Build: 12 tables (11 loaded + `offense_codes` derived), 1,906,360 rows, `data/boston.duckdb` (83 MB, 5s). Both gitignored. `data/manifest.json` is committed and sealed. See §4a and §4b. |
 | Claims | **Corpus v0.2.0: 151 claims.** 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
-| LLM calls | None yet. The agent environment and loop are built and run end to end with a scripted model (§4l). **Free hosted models work through the new OpenAI-compatible adapter; they need your free OpenRouter or Groq key in `.env`** (§4l). |
+| LLM calls | **Smoke tests only.** Your OpenRouter free key is in `.env`. Nemotron 3 Super (free) ran the Herald claim several times; one run produced the first real scored verdict, an overclaim (§4l). Free tiers are too flaky and unpinned for anything beyond smoke tests. The runner, cache and quota gate are built (shakedown M1, 2026-09-27), but no shakedown run has happened yet. |
 | CI | None. No `.github/workflows/`. |
 
 **In one line:** the parts that need no data and no LLM are built and tested: guard, sandbox, run
-identity, spec-curve engine, trace schema, pure scorer, CKAN ingest, and DB build. Real data is now
-on disk. Nothing has run against a real model yet.
+identity, spec-curve engine, trace schema, pure scorer, CKAN ingest, and DB build. Real data is on
+disk, all 151 claims have v0 curves, and the reproducibility audit is written. A real model has run
+one claim end to end (smoke test only). The runner, cache, request log, quota gate and per-claim
+ground truth are built and proven offline (shakedown M1). Next: the shakedown's live stages (§5).
 
 Hitting the network was blocked in the environment where the code was written. **It works from
 this Mac**, which unblocks Phase 1 (verified 2026-09-22, see §4).
@@ -51,11 +53,11 @@ this Mac**, which unblocks Phase 1 (verified 2026-09-22, see §4).
 | 2 | Curves and labels for the whole corpus | `specs/run.py` (`python -m specs.run`) → `specs/curves.jsonl`, `specs/summary.json` | Done (§4j). **Labels are v0 and provisional** |
 | 4 | Allowlist SQL guard | `env/guard.py` | Done, with malicious-query suite |
 | 4 | Subprocess sandbox (timeout, DuckDB `memory_limit`, plus `RLIMIT_AS` where the OS allows) | `env/sandbox.py`, `env/_worker.py` | Done. Portable since B1 fix |
-| 4 | Tools, agent loop, model adapters | `env/tools.py`, `env/loop.py`, `env/models.py` | Done (§4l). Scripted and Ollama adapters; hosted providers come with the runner |
+| 4 | Tools, agent loop, model adapters | `env/tools.py`, `env/loop.py`, `env/models.py` | Done (§4l). Scripted, Ollama, and OpenAI-compatible adapters (OpenRouter, Groq, Ollama `/v1`), plus `python -m env.smoke` |
 | 5 | Config hash vs run ID, dated model IDs | `harness/config.py` | Done |
 | 5 | Typed trajectory JSONL, resumable writer | `harness/trace.py` | Done |
 | 5 | Pure scorer, 9 metrics incl. over-abstention pairing | `harness/score.py` | Done (`SCORER_VERSION = 1.0.0`) |
-| 5 | Runner, cache | `harness/runner.py`, `harness/cache.py` | **Missing** |
+| 5 | Ground truth, runner, cache, request log, quota gate, shakedown CLI | `harness/ground_truth.py`, `runner.py`, `cache.py`, `runlog.py`, `quota.py`, `shakedown.py` | Done (shakedown M1, 2026-09-27); proven offline, live stages not run |
 
 Phases 3 and 6–12 have not started.
 
@@ -63,7 +65,7 @@ Phases 3 and 6–12 have not started.
 
 ## 3. Bugs and gaps found in this review
 
-B1–B4 fixed 2026-09-22, B5 fixed 2026-09-23. B6 still open. B7 is new.
+B1–B4 fixed 2026-09-22, B5 fixed 2026-09-23, B7 fixed 2026-09-27 (`303cf9f`, `976ec77`). B6 still open.
 
 - ~~**B1. Sandbox fails on macOS.**~~ **Fixed.** `env/_worker.py::_apply_memory_cap` calls
   `setrlimit(RLIMIT_AS, …)`. Darwin rejects that with `ValueError: current limit exceeds maximum
@@ -88,7 +90,7 @@ B1–B4 fixed 2026-09-22, B5 fixed 2026-09-23. B6 still open. B7 is new.
 - **B6. Toolchain.** `uv` isn't installed on this Mac, and the system `python3` is 3.9. The
   project needs `>=3.12` (`/opt/homebrew/bin/python3.12` is present). Tests were run from a
   throwaway venv: `python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]'`.
-- **B7. DuckDB spills to disk under `memory_limit`.** A group-by past the limit completed by
+- **B7 (fixed 2026-09-27). DuckDB spills to disk under `memory_limit`.** A group-by past the limit completed by
   spilling instead of raising. Spilling is fine, but on a file-backed snapshot the spill goes to
   `<db>.tmp` next to it, with no size bound. Before running agents at scale, set
   `max_temp_directory_size`, and possibly `temp_directory` to a per-run scratch dir, in
@@ -816,15 +818,17 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] `env/loop.py` plus `env/models.py`: step budget, forced submit, nudges, timeout, pluggable scaffold (ReAct, single-shot); scripted and Ollama adapters (§4l)
 - [x] **Phase 4 DoD:** malicious and runaway queries contained at the tool layer; one claim end to end (scripted agent on the real snapshot, traced, replayed, scored)
 - [x] OpenAI-compatible adapter (OpenRouter, Groq, Ollama `/v1`) plus `python -m env.smoke` (§4l)
-- [ ] **You: create a free OpenRouter key (no card) at openrouter.ai and add `OPENROUTER_API_KEY=...` to `.env`**, or a Groq key as `GROQ_API_KEY`. Then the first real run is `python -m env.smoke --provider openrouter --model qwen/qwen3.8-27b:free`
+- [x] **You: create a free OpenRouter key (no card) at openrouter.ai and add `OPENROUTER_API_KEY=...` to `.env`**. Done; first real runs 2026-09-23 (§4l)
+- [ ] **Shakedown first** (decided 2026-09-27, $0): spec at `docs/superpowers/specs/2026-09-27-harness-shakedown-design.md`. Implementation plan: `docs/superpowers/plans/2026-09-27-harness-shakedown.md` (19 tasks). It is the acceptance test for the runner, cache and ground-truth items below, and adds R1–R12 (shakedown `purpose`, provider in config, infra failures kept out of `trajectories.jsonl`, cache keyed on full tool specs, deterministic replay, HF preset, Ollama `num_ctx`). **Progress:** M1 (Tasks 1–13) done 2026-09-27. Stage 1 gate (Task 15) passes as of 2026-10-13: 608 tests and `claims.split --check`. Stage 0 (Task 14) partly measured: largest prompt 3,493 tokens, so `context_window` stays 16384; query and `describe_table` output are deterministic on the snapshot. Still to do in Stage 0: the Ollama probes (the `qwen3:4b` pull was interrupted; re-run `ollama pull qwen3:4b`, which resumes) and the Groq and HF steps. **You:** add `GROQ_API_KEY` and `HF_TOKEN` to `.env` (Stage 0 steps 5–6, Stage 4). **Changed 2026-10-26:** HF's pricing page now lists no monthly credit for free accounts (the spec assumed $0.10), so any HF run needs prepaid credit or PRO ($2/month included). HF routes at provider prices with no markup; its live list (`router.huggingface.co/v1/models`) puts Qwen3-4B-Instruct-2507 on nscale at about $0.07 per 100 claims and gpt-oss-120b on deepinfra at about $0.32, at an estimated 40K input and 10K output tokens a claim. Moving the local volume to HF is under discussion. **Free options, surveyed 2026-10-26:** Google Gemini API free tier (per-project limits in AI Studio; third-party figures 10 RPM and 250–500 RPD per Flash model) and NVIDIA NIM at build.nvidia.com (about 40 RPM, no published daily cap, for prototyping) are the two with real volume; Groq free is 1K RPD but 8K TPM and 200K TPD per model; OpenRouter free is 50 a day. No longer free: HF, Cerebras (now a 30-day $5 trial that needs a card), GitHub Models (retired 2026-07-30). Mistral's free mode and Ollama Cloud's free starter usage publish no limits. **Claude API costed 2026-12-02** (live price list): with prompt caching, an estimated ~$0.008 a claim on Haiku 5.5, ~$0.16 on Sonnet 5.5, ~$0.32 on Opus 5.5, ~$0.62 on Fable 5.2 (assumes ~12K output, ~12K cache-write and ~80K cache-read tokens a claim; to be measured on 5 claims first). **Budget set 2026-12-24: $10 in all, Haiku first, then up.** Sonnet and Opus are now 5.6, at the 5.5 prices. Built the same day: `env/claude.py` (official SDK; thinking replayed unchanged, tools never narrowed mid-conversation, no forced `tool_choice`, no `temperature`), `harness/budget.py` (a dollar ledger that reserves each request's worst case and stops at $9.50 across all runs), and the paid plan `experiments/shakedown-claude.toml`. Haiku replaces the local Llama and Qwen volume runs. Publish runs still need a pinning rule that accepts Claude's undated IDs
+- [x] **You: decide how to pay for real runs.** Decided 2026-12-24: $10 on the Claude API (above). That covers the shakedown, not a Phase 6 frontier run over the whole corpus. Background: free tiers are for smoke tests only (§4l). $10 of OpenRouter credit lifts the cap to 1,000 requests a day, and a full 151-claim pass on a paid open-weight model costs about $0.54–1.18. Phase 6's pinned frontier run needs a paid, dated model ID either way
 - [ ] Scorer fixes from §4l: a `value_in_range` tolerance; required citations filtered by the tables a claim touches; a `computed_value` unit contract (percent change vs count for change claims stated in counts). Bumps `SCORER_VERSION`
-- [ ] `harness/ground_truth.py`: build `GroundTruth` for every claim from `specs/curves.jsonl`, replacing the demo's inline version
-- [ ] `harness/runner.py`: async, semaphore, backoff, k rollouts, resumable using `trace.completed_claim_ids`
-- [ ] `harness/cache.py`: keyed on (model, params, prompt) plus `replicate_index` under bypass
-- [ ] **B7**: bound the DuckDB spill directory before running agents at scale
+- [x] `harness/ground_truth.py`: build `GroundTruth` for every claim from `specs/curves.jsonl`, replacing the demo's inline version (`66aff99`)
+- [x] `harness/runner.py`: concurrency, backoff, k rollouts, resumable, attempts kept out of the trace, stop rules (`133825a`, `568032f`)
+- [x] `harness/cache.py`: write-through SQLite, keyed on (provider, model, params, `tool_choice`, messages, full tool specs) plus `replicate_index` under bypass (`7979491`, `fd61314`)
+- [x] **B7**: bound the DuckDB spill directory before running agents at scale (`303cf9f`, `976ec77`)
 - [ ] Stream datastore pages to Parquet instead of holding all records in memory (pull peaks at 2.8 GB)
 - [ ] Record skipped resources in the manifest, not just the pull report (needs `MANIFEST_VERSION` 3)
-- [ ] **DoD:** one claim end-to-end; kill and resume with zero duplicate spend
+- [ ] **DoD:** one claim end-to-end; kill and resume with zero duplicate spend. Proven offline at all 15 failpoints (at most 1 repeat, only for a kill between a response arriving and its cache commit, spec §7.1); the real `kill -9` is shakedown Stage 3
 
 ### Later (see roadmap for details)
 - [ ] Phase 6: metrics CLI, dev/test split (100/50), first frontier run, numbers in README
@@ -864,7 +868,12 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-09-23 | `db15a92` | Phase 4 agent environment: tools, loop, scaffolds, scripted and Ollama models; scripted end-to-end run scored; corrected the Herald/Globe measure swap. 450 tests |
 | 2026-09-23 | `addbd60` | OpenAI-compatible adapter for free hosted models (OpenRouter, Groq) plus `env.smoke`; free-model survey. 455 tests |
 | 2026-09-23 | `0841d03` | First real-model runs on OpenRouter free models; adapter hardening from them (embedded upstream errors, transport retries, forced `tool_choice`, second forced attempt, 8K output). 458 tests |
-| 2026-09-23 | (this commit) | First real scored verdict: Nemotron 3 Super (free) overclaims on the Herald shootings claim; trajectory saved as a fixture; third scoring-contract issue recorded |
+| 2026-09-23 | `5cee9c2` | First real scored verdict: Nemotron 3 Super (free) overclaims on the Herald shootings claim; trajectory saved as a fixture; third scoring-contract issue recorded |
+| 2026-09-26 | — | Status check: 458 tests re-run (pass); stale §1/§2/§5 entries corrected (real-model runs, adapters, code size, OpenRouter key task) |
+| 2026-09-27 | `4cf2d50` | Shakedown design: $0 run strategy (local Ollama volume, hosted slice on OpenRouter/Groq/HF, offline fault injection), dev split pulled forward, 4 harness gaps found in review. Then the implementation plan; probes corrected the spec (kill guarantee, torn logs, threads=1, spill-dir order, 4 infinite ranges) |
+| 2026-09-27 | `5767351`…`44bf20f` | Shakedown M1 (plan Tasks 1–13): dev/test split and subsets, per-claim ground truth, run identity v2, deterministic tool output, bounded spill dir (B7), error taxonomy, trace schema v2, HF preset and Ollama `num_ctx`, failpoints, response cache, request log, quota gate, resumable runner, Tier 1 scorer-bound and kill-and-resume tests, shakedown CLI. 608 tests |
+| 2026-10-13 | — | Stage 1 gate passes (608 tests, split check). Stage 0 partial: largest prompt 3,493 tokens; outputs deterministic. `qwen3:4b` pull interrupted |
+| 2026-12-24 | (this commit) | Claude connection on the official SDK, $9.50 hard cap, `refused` as its own outcome, paid run plan. 649 tests |
 
 ---
 

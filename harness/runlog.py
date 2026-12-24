@@ -21,6 +21,7 @@ from typing import Any
 
 from env.models import estimate_tokens
 from harness import failpoints
+from harness.budget import SpendMeter
 from harness.cache import CURRENT_KEY
 from harness.errors import ProviderError, classify_exception, classify_provider_failure
 from harness.quota import QuotaGate
@@ -72,6 +73,18 @@ def _ms(started: float) -> float:
     return round((time.perf_counter() - started) * 1000, 1)
 
 
+def _tokens(data: dict[str, Any]) -> dict[str, int]:
+    """Prompt and output tokens from any of the three response shapes. Claude reports
+    cached prompt tokens apart from ``input_tokens``; the prompt is all of them."""
+    usage = data.get("usage") or {}
+    if "input_tokens" in usage:
+        read, written = (int(usage.get(f"cache_{k}_input_tokens") or 0) for k in ("read", "creation"))
+        return {"tokens_in": int(usage["input_tokens"] or 0) + read + written, "tokens_out": int(usage.get("output_tokens") or 0),
+                "cache_read_tokens": read, "cache_write_tokens": written}
+    return {"tokens_in": int(usage.get("prompt_tokens") or data.get("prompt_eval_count") or 0),
+            "tokens_out": int(usage.get("completion_tokens") or data.get("eval_count") or 0)}
+
+
 def instrument(
     post: Callable[..., dict[str, Any]],
     *,
@@ -79,35 +92,43 @@ def instrument(
     provider: str,
     model: str,
     gate: QuotaGate | None = None,
+    spend: SpendMeter | None = None,
 ) -> Callable[..., dict[str, Any]]:
-    """Wrap an adapter's HTTP function so every request is gated, logged, and a
-    failpoint. Works for ``post_chat(url, payload, headers, timeout)`` and
-    ``post_json(url, payload, timeout)``: the payload is the second argument of both."""
+    """Wrap an adapter's HTTP function so every request is gated, charged, logged,
+    and a failpoint. Works for ``post_chat(url, payload, headers, timeout)``,
+    ``post_json(url, payload, timeout)`` and Claude's ``post_message``: the payload is
+    the second argument of all three."""
 
     def wrapped(url: str, payload: dict[str, Any], *rest: Any) -> dict[str, Any]:
         base = {"ts": round(time.time(), 3), "provider": provider, "model": model,
                 "cache_key": CURRENT_KEY.get(), "est_tokens": estimate_tokens(payload)}
         empty = {"tokens_in": 0, "tokens_out": 0}
-        reserved = 0
-        if gate is not None:
-            try:
+        reserved, hold = 0, None
+        try:
+            if spend is not None:
+                hold = spend.reserve(payload)
+            if gate is not None:
                 reserved = gate.before_request(base["est_tokens"])
-            except ProviderError as err:
-                log.write({**base, **empty, "outcome": "not_sent", "status": None,
-                           "error_class": f"infra:{err.kind}", "body_head": str(err)[:500], "latency_ms": 0.0})
-                raise
+        except ProviderError as err:
+            if spend is not None and hold is not None:
+                spend.ledger.release(hold)
+            log.write({**base, **empty, "outcome": "not_sent", "status": None,
+                       "error_class": f"infra:{err.kind}", "body_head": str(err)[:500], "latency_ms": 0.0})
+            raise
         started = time.perf_counter()
         try:
             data = post(url, payload, *rest)
         except Exception as err:
             if gate is not None:
                 gate.record(0, reserved)
+            if spend is not None and hold is not None:
+                spend.failed(hold, err)
             log.write({**base, **empty, "outcome": "error", "status": getattr(err, "status", None),
                        "error_class": classify_exception(err), "body_head": str(err)[:500], "latency_ms": _ms(started)})
             raise
-        usage = data.get("usage") or {}
-        tokens = {"tokens_in": int(usage.get("prompt_tokens") or data.get("prompt_eval_count") or 0),
-                  "tokens_out": int(usage.get("completion_tokens") or data.get("eval_count") or 0)}
+        tokens: dict[str, Any] = _tokens(data)
+        if spend is not None and hold is not None:
+            tokens["cost_usd"] = spend.settle(hold, data.get("usage") or {})
         if gate is not None:
             gate.record(tokens["tokens_in"] + tokens["tokens_out"], reserved)
         error = data.get("error")
@@ -118,7 +139,7 @@ def instrument(
                        "error_class": "infra:" + classify_provider_failure(status, str(error)),
                        "body_head": json.dumps(error, default=str)[:500], "latency_ms": _ms(started)})
             return data
-        if not data.get("choices") and "message" not in data:
+        if not data.get("choices") and "message" not in data and "stop_reason" not in data:
             log.write({**base, **tokens, "outcome": "error", "status": 200, "error_class": "infra:provider_malformed",
                        "body_head": json.dumps(data, default=str)[:500], "latency_ms": _ms(started)})
             return data

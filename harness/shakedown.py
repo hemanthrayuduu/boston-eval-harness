@@ -4,11 +4,14 @@
     python -m harness.shakedown score [RUN_DIR ...]
     python -m harness.shakedown show RUN_DIR [--claim ID]
     python -m harness.shakedown report [--out PATH]
+    python -m harness.shakedown budget
 
 Every run here is ``purpose = "shakedown"``: its numbers are harness diagnostics,
 never results (spec §1). A run lands in ``runs/shakedown/<name>/<run_id[:16]>/``;
 the response cache is shared across runs in ``runs/cache/responses.sqlite``, and
-daily quota counts live in ``runs/quota/``.
+daily quota counts live in ``runs/quota/``. Paid runs (``experiments/shakedown-claude.toml``)
+also share one dollar ledger, ``runs/budget/``, and stop before passing the cap in
+``provider_limits.toml``.
 
 ``run`` exits 0 when every run is complete, 3 when a run stopped early (a quota
 ran out or the provider looks down: run the same command again later), and 1
@@ -23,7 +26,7 @@ import subprocess
 import sys
 import tomllib
 from collections import Counter, defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -31,12 +34,14 @@ from typing import Any
 
 from claims.corpus import CORPUS_VERSION, load_corpus
 from claims.split import claims_in, load_split
+from env.claude import ClaudeModel
 from env.limitations import LimitationDoc, load_limitations
 from env.loop import ReactScaffold, SingleShotScaffold, Task
 from env.models import OllamaModel, OpenAICompatibleModel
-from env.tools import Environment
+from env.tools import Environment, ToolSpec
+from harness.budget import SpendLedger, SpendMeter
 from harness.cache import CachedModel, ResponseCache
-from harness.config import RunConfig, RunIdentity
+from harness.config import RunConfig, RunIdentity, canonical_json, sha256_of
 from harness.ground_truth import load_ground_truth
 from harness.quota import QuotaGate, load_limits
 from harness.runlog import JsonlLog, duplicate_fetches, instrument
@@ -50,7 +55,7 @@ ROOT = Path("runs")
 SCAFFOLDS = {"react": ReactScaffold, "single_shot": SingleShotScaffold}
 _KEYS = frozenset({"name", "provider", "model", "model_digest", "context_window", "scaffold", "step_budget",
                    "claims", "take", "tools", "replicates", "cache", "concurrency", "max_seconds",
-                   "max_attempts", "max_tokens"})
+                   "max_attempts", "max_tokens", "effort"})
 
 
 @dataclass(frozen=True)
@@ -118,8 +123,10 @@ def load_plan(
         fields: dict[str, Any] = dict(
             model=entry["model"], model_digest=digest, provider=provider, context_window=entry.get("context_window"),
             scaffold=scaffold, step_budget=int(entry.get("step_budget", 12)),
-            max_tokens=int(entry.get("max_tokens", 8192)), purpose="shakedown",
+            max_tokens=int(entry.get("max_tokens", 8192)), purpose="shakedown", effort=entry.get("effort"),
         )
+        if provider == "anthropic":
+            fields["temperature"] = None  # Claude rejects it
         if "tools" in entry:
             fields["tools_enabled"] = tuple(entry["tools"])
         config = RunConfig(**fields)
@@ -165,9 +172,28 @@ def _quota_file(provider: str, model: str, shared: bool) -> Path:
     return ROOT / "quota" / (name.replace("/", "_").replace(":", "_") + ".json")
 
 
-def build_model(planned: PlannedRun, cache: ResponseCache) -> CachedModel:
+def open_ledger(provider: str, model: str) -> SpendLedger | None:
+    """The dollar ledger of a paid provider; None for one that costs nothing."""
+    cap = load_limits(provider, model).max_usd
+    return SpendLedger(ROOT / "budget" / f"{provider}.sqlite", cap_usd=cap) if cap is not None else None
+
+
+def build_model(planned: PlannedRun, cache: ResponseCache, toolset: Sequence[ToolSpec] = ()) -> CachedModel:
+    """``toolset`` is every tool the scaffold can offer: Claude declares all of them on
+    every request, even when the loop narrows the offer (see ``env.claude``)."""
     config = planned.identity.config
     log = JsonlLog(planned.out_dir / "requests.jsonl")
+    replicate = planned.identity.replicate_index if planned.cache_mode == "bypass" else None
+    if config.provider == "anthropic":
+        ledger = open_ledger(config.provider, config.model)
+        if ledger is None:
+            raise ValueError("no max_usd for anthropic in provider_limits.toml: a paid provider needs a cap")
+        claude = ClaudeModel(config.model, effort=config.effort or "", max_tokens=config.max_tokens, toolset=tuple(toolset))
+        claude.post_message = instrument(claude.post_message, log=log, provider="anthropic", model=config.model,
+                                         spend=SpendMeter(ledger, config.model, f"{planned.name}/{planned.identity.short_run_id}"))
+        key = {"provider": "anthropic", "model": config.model, "effort": config.effort, "max_tokens": config.max_tokens,
+               "toolset": sha256_of(canonical_json([t.as_function() for t in toolset]))}
+        return CachedModel(claude, cache, key, replicate_index=replicate)
     if config.provider == "ollama":
         adapter: Any = OllamaModel(config.model, temperature=config.temperature, num_ctx=config.context_window)
         adapter.post_json = instrument(adapter.post_json, log=log, provider="ollama", model=config.model)
@@ -181,7 +207,6 @@ def build_model(planned: PlannedRun, cache: ResponseCache) -> CachedModel:
     identity = {"provider": config.provider, "model": config.model, "model_digest": config.model_digest,
                 "temperature": config.temperature, "max_tokens": config.max_tokens,
                 "context_window": config.context_window, "seed": 0}
-    replicate = planned.identity.replicate_index if planned.cache_mode == "bypass" else None
     return CachedModel(adapter, cache, identity, replicate_index=replicate)
 
 
@@ -189,7 +214,33 @@ def _outcome_line(planned: PlannedRun, n: int, outcome: RunOutcome, model: Cache
     line = (f"{planned.name} r{planned.identity.replicate_index}: {outcome.scorable}/{n} scorable, "
             f"{len(outcome.incomplete)} incomplete, {len(outcome.gave_up)} given up; "
             f"cache {model.hits} hits, {model.misses} misses -> {planned.out_dir}")
+    ledger = open_ledger(planned.identity.config.provider or "", planned.identity.config.model)
+    if ledger is not None:
+        line += f"\n  cost: ${_cost(JsonlLog(planned.out_dir / 'requests.jsonl').read()):.4f} for this run; " + _budget_line(ledger)
+        ledger.close()
     return line + (f"\n  STOPPED: {outcome.stopped}" if outcome.stopped else "")
+
+
+def _cost(requests: Iterable[Mapping[str, Any]]) -> float:
+    return sum(r.get("cost_usd") or 0.0 for r in requests)
+
+
+def _budget_line(ledger: SpendLedger) -> str:
+    spent = ledger.spent()
+    return f"${spent:.4f} of ${ledger.cap_usd:.2f} spent in all, ${ledger.cap_usd - spent:.4f} left"
+
+
+def cmd_budget(args: argparse.Namespace) -> int:
+    ledger = open_ledger("anthropic", "")
+    if ledger is None:
+        print("anthropic has no max_usd in provider_limits.toml")
+        return 1
+    print("anthropic: " + _budget_line(ledger))
+    for model, (n, settled, held) in ledger.by_model().items():
+        unsettled = f", plus ${held:.4f} held for requests that never reported back" if held else ""
+        print(f"  {model}: {n} requests, ${settled:.4f}{unsettled}")
+    ledger.close()
+    return 0
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -212,8 +263,10 @@ def cmd_run(args: argparse.Namespace) -> int:
             ids = p.claim_ids[: args.limit] if args.limit else p.claim_ids
             tasks = [Task.from_claim(corpus[i], snapshot_date) for i in ids]
             env = Environment(args.db, docs, enabled=p.identity.config.tools_enabled)
-            model = build_model(p, cache)
-            outcome = run(p.identity, tasks, model=model, env=env, scaffold=SCAFFOLDS[p.identity.config.scaffold](),
+            scaffold = SCAFFOLDS[p.identity.config.scaffold]()
+            toolset = env.specs(scaffold.tools_for_step(0, p.identity.config.step_budget, env))
+            model = build_model(p, cache, toolset)
+            outcome = run(p.identity, tasks, model=model, env=env, scaffold=scaffold,
                           out_dir=p.out_dir, concurrency=p.concurrency, max_attempts=p.max_attempts,
                           max_seconds=p.max_seconds)
             print(_outcome_line(p, len(ids), outcome, model), flush=True)
@@ -280,7 +333,7 @@ def cmd_show(args: argparse.Namespace) -> int:
         if args.claim and t.claim_id != args.claim:
             continue
         print(f"== {t.claim_id}  {t.termination.value}  steps={t.n_steps}  tokens={t.total_tokens:,}  "
-              f"seconds={t.total_latency_ms / 1000:.0f}")
+              f"cost=${t.total_cost_usd:.4f}  seconds={t.total_latency_ms / 1000:.0f}")
         for c in t.tool_calls:
             print(f"  {c.step:>2} {c.tool:<20} {'ok ' if c.ok else 'ERR'} {json.dumps(c.args)[:140]}")
             if not c.ok:
@@ -321,8 +374,8 @@ def report(dirs: Sequence[Path], *, truths: Mapping[str, GroundTruth], docs: Map
            "deliberately no accuracy tables here._", ""]
 
     out += ["## Runs", "",
-            "| run | provider / model | scorable | attempts | cache hit rate | requests sent | tokens in / out | duplicate fetches |",
-            "|---|---|---|---|---|---|---|---|"]
+            "| run | provider / model | scorable | attempts | cache hit rate | requests sent | tokens in / out | cost | duplicate fetches |",
+            "|---|---|---|---|---|---|---|---|---|"]
     for r in runs:
         config = r["run"]["identity"]["config"]
         calls = [c for t in r["trajectories"] for c in t.llm_calls]
@@ -333,7 +386,7 @@ def report(dirs: Sequence[Path], *, truths: Mapping[str, GroundTruth], docs: Map
         dups = sum(n - 1 for n in duplicate_fetches(r["dir"] / "requests.jsonl").values())
         tokens = f"{sum(q['tokens_in'] for q in sent):,} / {sum(q['tokens_out'] for q in sent):,}"
         out.append(f"| {_label(r)} | {config['provider']} / {config['model']} | {len(r['trajectories'])} | {attempts} "
-                   f"| {hit_rate} | {len(sent)} | {tokens} | {dups} |")
+                   f"| {hit_rate} | {len(sent)} | {tokens} | ${_cost(sent):.4f} | {dups} |")
 
     classes: Counter[tuple[str, str, str]] = Counter()
     for r in runs:
@@ -432,8 +485,9 @@ def main(argv: list[str] | None = None) -> int:
     p_report.add_argument("--out", type=Path)
     p_report.add_argument("--all", action="store_true",
                           help="every run directory ever written, not just each run's latest")
+    sub.add_parser("budget", help="what the paid runs have cost, against the cap")
     args = parser.parse_args(argv)
-    return {"run": cmd_run, "score": cmd_score, "show": cmd_show, "report": cmd_report}[args.command](args)
+    return {"run": cmd_run, "score": cmd_score, "show": cmd_show, "report": cmd_report, "budget": cmd_budget}[args.command](args)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,9 @@ from env.loop import ReactScaffold, Task
 from harness.errors import ProviderError
 from harness.runner import run
 from harness.score import GroundTruth
-from harness.shakedown import load_plan, ollama_digest, report, run_dirs
+from harness.cache import ResponseCache
+from harness.quota import load_limits
+from harness.shakedown import build_model, load_plan, ollama_digest, report, run_dirs
 from shakedown_helpers import ScriptPoster, http_stack, identity, make_env, tasks
 from specs.labels import Label, LabelDecision
 
@@ -91,6 +93,51 @@ def test_the_committed_plan_parses() -> None:
     names = {r.name for r in runs}
     assert {"llama-react-dev", "llama-single-shot-dev", "groq-gptoss20b-slice10"} <= names
     assert sum(r.name == "llama-k3-subset20" for r in runs) == 3
+
+
+CLAUDE_PLAN = """
+[[run]]
+name = "haiku"
+provider = "anthropic"
+model = "claude-haiku-5-5"
+effort = "low"
+claims = "slice10"
+"""
+
+
+def test_a_claude_run_records_its_effort_and_that_no_temperature_is_sent(tmp_path) -> None:
+    config = plan(tmp_path, CLAUDE_PLAN)[0].identity.config
+    assert (config.provider, config.effort, config.temperature) == ("anthropic", "low", None)
+    with pytest.raises(ValueError, match="effort is required"):
+        plan(tmp_path, CLAUDE_PLAN.replace('effort = "low"\n', ""))
+    with pytest.raises(ValueError, match="only for provider"):
+        plan(tmp_path, CLAUDE_PLAN.replace("anthropic", "openrouter"))
+
+
+def test_the_claude_plan_climbs_from_haiku_and_is_apart_from_the_free_runs() -> None:
+    kwargs = dict(split=load_split(), snapshot_sha256="s" * 64, git_sha="abc", git_dirty=False, digest_for=lambda m: DIGEST)
+    paid = load_plan(ROOT / "experiments" / "shakedown-claude.toml", **kwargs)
+    models = list(dict.fromkeys(r.identity.config.model for r in paid))
+    assert models == ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"]
+    assert all(len(r.claim_ids) <= 10 for r in paid if r.identity.config.model != "claude-haiku-5-5")
+    free = load_plan(ROOT / "experiments" / "shakedown.toml", **kwargs)
+    assert not any(r.identity.config.provider == "anthropic" for r in free)
+
+
+def test_claude_is_capped_below_the_ten_dollar_budget() -> None:
+    assert 0 < load_limits("anthropic", "claude-opus-5-6").max_usd < 10
+
+
+def test_a_built_claude_model_declares_its_tools_and_shares_one_ledger(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr("harness.shakedown.ROOT", tmp_path)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    env = make_env(tmp_path / "boston.duckdb")
+    planned = plan(tmp_path, CLAUDE_PLAN)[0]
+    model = build_model(planned, ResponseCache(tmp_path / "c.sqlite"), env.specs())
+    assert [t.name for t in model.inner.toolset] == [t.name for t in env.specs()]
+    fewer = build_model(planned, ResponseCache(tmp_path / "c.sqlite"), env.specs(("submit_verdict",)))
+    assert model.identity != fewer.identity  # the forced turn is a different request with different tools
+    assert (tmp_path / "budget" / "anthropic.sqlite").exists()
 
 
 def test_ollama_digest_lookup() -> None:

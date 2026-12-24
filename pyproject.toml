@@ -4,6 +4,8 @@ version = "0.0.1"
 description = "Eval harness for statistical claim verification over Boston open data"
 requires-python = ">=3.12"
 dependencies = [
+    # Claude (env/claude.py). 2.x sends API version 2026-10-21.
+    "anthropic>=2.25,<3",
     "duckdb>=1.1",
     # XLSX data dictionaries and the offense-code table. Reads into Polars via the
     # Arrow C stream interface, so no pyarrow.
