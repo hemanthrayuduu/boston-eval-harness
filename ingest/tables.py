@@ -173,4 +173,7 @@ UNUSED_RESOURCES: dict[str, str] = {
     "ee4f1175-54b6-4d06-bceb-26d349118e25": _FIO_DEFERRED,  # 8,708 rows, 25 cols
     "f18a0632-46ea-4032-9749-f5b50cf7b865": _FIO_DEFERRED,  # 15,017 rows, 11 cols
     "f2d08479-878b-4cb9-8ddc-2c8173155123": _FIO_DEFERRED,  # 4,582 rows, 22 cols
+    # Published between the 2026-09-23 and 2026-12-23 pulls: a fire incident
+    # classification lookup (category / description / detail, 7 categories).
+    "f81b291e-bbf2-41b6-aff1-87b695d08c3f": _DICTIONARY,  # 138 rows, 3 cols
 }

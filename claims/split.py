@@ -1,7 +1,7 @@
 """The dev/test split, and the named claim subsets the shakedown runs on.
 
     python -m claims.split            # write claims/split.json (refuses to overwrite)
-    python -m claims.split --check    # recompute and compare with the committed file
+    python -m claims.split --check    # the split still fits the claims, and has not been edited
 
 Test claims are touched once, in Phase 12. Everything before that -- the
 shakedown included -- develops against dev only, because reading trajectories and
@@ -9,8 +9,11 @@ fixing what they show is tuning, and tuning on test claims leaks them.
 
 Stratified by derived label and source kind, so both sides see the same mix.
 Seeded, and it records the curves it was made from, so it can be recomputed and
-checked. It is committed and never regenerated silently: a split that moves
-after models have run on it is not a held-out set.
+checked. It is committed and never regenerated: a split that moves after models
+have run on it is not a held-out set. Labels do move (new data, a label fix), so
+once the curves differ from the ones it was made from, ``--check`` asks only that
+it still covers exactly the same claims. Its strata then describe the labels at
+the time it was made.
 
 Claims already inspected by hand are forced into dev, with the reason recorded.
 
@@ -157,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Make, or check, the committed dev/test split.")
     parser.add_argument("--curves", type=Path, default=CURVES_PATH)
     parser.add_argument("--out", type=Path, default=SPLIT_PATH)
-    parser.add_argument("--check", action="store_true", help="recompute and compare with --out; exit 1 on any difference")
+    parser.add_argument("--check", action="store_true", help="exit 1 if --out no longer fits the claims, or was edited")
     parser.add_argument("--force", action="store_true", help="overwrite an existing split (only before any model has run on it)")
     args = parser.parse_args(argv)
 
@@ -171,10 +174,18 @@ def main(argv: list[str] | None = None) -> int:
         if not args.out.exists():
             print(f"{args.out} does not exist", file=sys.stderr)
             return 1
-        if args.out.read_text(encoding="utf-8") != text:
-            print(f"{args.out} differs from a split recomputed from {args.curves}", file=sys.stderr)
+        committed = load_split(args.out)
+        if committed["curves_sha256"] == split["curves_sha256"]:
+            if args.out.read_text(encoding="utf-8") != text:
+                print(f"{args.out} differs from a split recomputed from {args.curves}", file=sys.stderr)
+                return 1
+            print(f"{args.out} matches {args.curves}")
+            return 0
+        changed = sorted(set(committed["assignments"]) ^ set(split["assignments"]))
+        if changed:
+            print(f"{args.out} and {args.curves} cover different claims: {changed}", file=sys.stderr)
             return 1
-        print(f"{args.out} matches {args.curves}")
+        print(f"{args.out} covers {args.curves}; labels have moved since it was made, the split has not")
         return 0
     if args.out.exists() and not args.force:
         print(f"{args.out} exists, and a split is fixed once made. Use --check, or --force "

@@ -14,17 +14,17 @@ Update it at the end of every work session.
 |---|---|
 | Plan in force | `ROADMAP-CLAIMBENCH.md` (the claim-verification benchmark). `roadmap.md` is the fallback. |
 | Code | ~7.4k lines of Python in 6 packages (`env/` 1.5k, `harness/` 0.7k, `specs/` 1.4k, `ingest/` 1.9k, `claims/` 1.4k, `experiments/` 0.5k) plus ~4.4k lines of tests (counted 2026-09-26) |
-| Tests | **650, all passing on macOS** (2026-12-24 in `.venv`, including the 15 kill-and-resume cases). All offline. Linux sandbox path not re-run since B1 fix (see B1). |
-| Data | **Snapshot built and sealed 2026-09-23.** Pull: 53 resources, 2,262,459 rows, 54 MB Parquet in `data/raw/`. Build: 12 tables (11 loaded + `offense_codes` derived), 1,906,360 rows, `data/boston.duckdb` (83 MB, 5s). Both gitignored. `data/manifest.json` is committed and sealed. See §4a and §4b. |
-| Claims | **Corpus v0.2.0: 151 claims.** 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
-| LLM calls | **Shakedown done 2026-12-24 on Claude** (§4m, `experiments/SHAKEDOWN.md`): Haiku 5.5 on all 100 dev claims, Sonnet 5.6 and Opus 5.6 on 10 each. **$2.01 of the $10 budget spent, $7.49 left under the $9.50 cap** (`python -m harness.shakedown budget`). Diagnostics only; no published result yet. The API key is in `.env`. |
-| CI | None. No `.github/workflows/`. |
+| Tests | **650, all passing on macOS** (2026-12-24 in `.venv`, including the 15 kill-and-resume cases). All offline. Linux is covered by CI (B8). |
+| Data | **Rebuilt and sealed 2026-12-23** after a container reset wiped the gitignored data (§4m). Pull: 54 resources, 2,299,195 rows. Build: 12 tables, 1,942,958 rows. `data/raw/` and `data/boston.duckdb` are gitignored; `data/manifest.json` is committed and sealed. Previous snapshot: 2026-09-23, 53 resources / 1,906,360 rows. See §4m, §4a, §4b. |
+| Claims | **Corpus v0.2.0: 151 claims** (unchanged; `specs/curves.jsonl` recomputed on the December snapshot, 8 labels moved — §4m). 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
+| LLM calls | **Shakedown done 2026-12-24 on Claude** (§4n, `experiments/SHAKEDOWN.md`): Haiku 5.5 on all 100 dev claims, Sonnet 5.6 and Opus 5.6 on 10 each. **$2.01 of the $10 budget spent, $7.49 left under the $9.50 cap** (`python -m harness.shakedown budget`). Diagnostics only; no published result yet. The API key is in `.env`. |
+| CI | **`.github/workflows/tests.yml`** (2026-11-17): offline suite on ubuntu+macos × py3.12+3.13, `uv sync --locked`, plus a `uv lock --check` job. Eval regression gates (pr_smoke replay, nightly, data_refresh) still to come. |
 
 **In one line:** the parts that need no data and no LLM are built and tested: guard, sandbox, run
 identity, spec-curve engine, trace schema, pure scorer, CKAN ingest, and DB build. Real data is on
 disk, all 151 claims have v0 curves, and the reproducibility audit is written. The runner,
-cache, spending cap and per-claim ground truth are built and proven live on Claude (§4m). **Next: decide
-what the claims ask the agent to judge** (§4m, decision 1), before spending the rest of the budget.
+cache, spending cap and per-claim ground truth are built and proven live on Claude (§4n). **Next: decide
+what the claims ask the agent to judge** (§4n, decision 1), before spending the rest of the budget.
 
 Hitting the network was blocked in the environment where the code was written. **It works from
 this Mac**, which unblocks Phase 1 (verified 2026-09-22, see §4).
@@ -57,8 +57,8 @@ this Mac**, which unblocks Phase 1 (verified 2026-09-22, see §4).
 | 5 | Config hash vs run ID, dated model IDs | `harness/config.py` | Done |
 | 5 | Typed trajectory JSONL, resumable writer | `harness/trace.py` | Done |
 | 5 | Pure scorer, 9 metrics incl. over-abstention pairing | `harness/score.py` | Done (`SCORER_VERSION = 1.0.0`) |
-| 5 | Ground truth, runner, cache, request log, quota gate, shakedown CLI | `harness/ground_truth.py`, `runner.py`, `cache.py`, `runlog.py`, `quota.py`, `shakedown.py` | Done (shakedown M1, 2026-09-27); proven live 2026-12-24 (§4m) |
-| 5 | Claude adapter, dollar cap | `env/claude.py`, `harness/budget.py`, `experiments/shakedown-claude.toml` | Done 2026-12-24 (§4m) |
+| 5 | Ground truth, runner, cache, request log, quota gate, shakedown CLI | `harness/ground_truth.py`, `runner.py`, `cache.py`, `runlog.py`, `quota.py`, `shakedown.py` | Done (shakedown M1, 2026-09-27); proven live 2026-12-24 (§4n) |
+| 5 | Claude adapter, dollar cap | `env/claude.py`, `harness/budget.py`, `experiments/shakedown-claude.toml` | Done 2026-12-24 (§4n) |
 
 Phases 3 and 6–12 have not started.
 
@@ -77,10 +77,11 @@ B1–B4 fixed 2026-09-22, B5 fixed 2026-09-23, B7 fixed 2026-09-27 (`303cf9f`, `
   `RLIMIT_AS` as defense-in-depth on Linux. Record which cap was applied in `ExecutionResult`.
   *Done:* the worker always sets DuckDB `memory_limit` to 75% of the cap and tries `RLIMIT_AS`
   (it's skipped on macOS). `ExecutionResult.rlimit_applied` reports which happened, and
-  `OutOfMemoryException` now maps to `memory_exceeded`. There are 2 new tests. **Not yet re-run
-  on Linux:** Docker is installed but the daemon wasn't running. Run
-  `docker run --rm -v $PWD:/w -w /w python:3.12 sh -c "pip install -q -e '.[dev]' && pytest"`
-  once to confirm.
+  `OutOfMemoryException` now maps to `memory_exceeded`. There are 2 new tests.
+  *Linux re-run 2026-11-17: it failed.* `RLIMIT_AS` kills the worker with SIGSEGV on connect
+  under DuckDB 2.x at 256MB/512MB/1GB (2GB is the first survivable value), because DuckDB
+  reserves a large virtual arena and `RLIMIT_AS` bounds virtual address space. Now
+  `RLIMIT_DATA`, which bounds the data segment and behaves. See B8.
 - ~~**B2. `pyproject.toml` only packages `env` and `harness`.** `specs/` and `ingest/` are left out
   of the wheel. Tests pass only because they run from the repo root. Add both to
   `[tool.hatch.build.targets.wheel] packages`.~~ **Fixed.** The wheel now builds with all 4 packages plus `catalog.txt`.
@@ -88,9 +89,15 @@ B1–B4 fixed 2026-09-22, B5 fixed 2026-09-23, B7 fixed 2026-09-27 (`303cf9f`, `
 - ~~**B4. README is stale.**~~ **Fixed.** It says "169 tests" and doesn't list ingest as done. It should say 249
   tests and add the ingest line.
 - ~~**B5. No `build_db` or `verify_snapshot` CLI.**~~ **Fixed.** Both exist (see §4b).
-- **B6. Toolchain.** `uv` isn't installed on this Mac, and the system `python3` is 3.9. The
-  project needs `>=3.12` (`/opt/homebrew/bin/python3.12` is present). Tests were run from a
-  throwaway venv: `python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]'`.
+- ~~**B6. Toolchain.**~~ **Partly fixed.** `uv run pytest` is now the single entry point, and
+  `uv.lock` is committed (it was gitignored), so every machine and CI resolve identically. `uv` is
+  now installed on the Mac too.
+- ~~**B8. Unpinned deps let DuckDB 2.0 in silently.**~~ **Fixed 2026-11-17.** A fresh install
+  resolved py3.13 + DuckDB 2.0.0 and broke 4 tests that were green on macOS in September: the
+  sandbox segfault above, and byte-identity of the built database (2.0 writes a random
+  per-database header). The byte-identity assertions are gone rather than inverted — that
+  behaviour has moved twice now, and only `content_sha256` is depended on. `duckdb` is
+  upper-bounded at `<3`, `uv.lock` is committed, `experiments` added to the wheel packages.
 - **B7 (fixed 2026-09-27). DuckDB spills to disk under `memory_limit`.** A group-by past the limit completed by
   spilling instead of raising. Spilling is fine, but on a file-backed snapshot the spill goes to
   `<db>.tmp` next to it, with no size bound. Before running agents at scale, set
@@ -182,7 +189,7 @@ Other checks:
 
 ---
 
-## 4m. Shakedown on Claude (2026-12-24)
+## 4n. Shakedown on Claude (2026-12-24)
 
 Full report: `experiments/SHAKEDOWN.md`. **The harness is accepted; the answer key is not ready
 to publish from.** Every claim in every arm was scorable, a real `kill -9` lost nothing, a replay
@@ -208,6 +215,75 @@ Measured cost a claim: Haiku 5.5 $0.0032, Sonnet 5.6 $0.046, Opus 5.6 $0.075.
   against Anthropic's usage page.
 - `spec_sensitivity_recall`, the headline metric, applies to only 4 of the 100 dev claims until the
   spec space widens.
+
+---
+
+## 4m. Snapshot rebuilt on a December pull; three months of drift (2026-12-23)
+
+A new container wiped everything gitignored: `data/raw/`, `data/boston.duckdb`, the 420 scraped
+BPD PDFs, `figures.jsonl`, and `claims/candidates/`. The committed artifacts survived (code,
+`data/manifest.json`, the 151-claim corpus, `specs/curves.jsonl`, `REPRODUCIBILITY.md`), and the
+committed `uv.lock` rebuilt the environment exactly: **458 tests passed on a machine that had
+never seen the project**.
+
+The September manifest was kept aside before re-pulling, so the refresh could be diffed rather
+than silently overwritten. This is the first time the drift machinery has run on real drift.
+
+**Data drift, 2026-09-23 → 2026-12-23**
+
+- Pull: **54 resources** (+1), **2,299,195 rows** (+36,736), 0 failures, 9 alternate renderings
+  skipped. Build: 12 tables, **1,942,958 rows** (+36,598).
+- `Manifest.diff`: 1 added, 0 removed, 6 changed, 2 schema changes, **`is_breaking: True`**.
+- Growth is concentrated where it should be: `crime_incidents` +21,122, `fire_incidents`
+  +15,372, `firearm_recovery` +90, `shootings` +14. 47 resources unchanged byte for byte.
+- **A new resource appeared** and `build_db`'s coverage check refused to build until it was
+  classified — a fire incident classification lookup (138 rows, 7 categories), now recorded as a
+  data dictionary in `ingest/tables.py`. The guard worked: a new resource cannot be silently
+  ignored.
+- **`police-districts` renamed every column**, UPPERCASE to lowercase (`DISTRICT` → `district`,
+  `ID` → `id`, and three more), in both the CSV and GeoJSON resources. Same 12 rows, same values,
+  different schema. Harmless here only because DuckDB identifiers are case-insensitive — in a
+  stricter engine it would have broken every query against `districts`. `is_breaking` flagged it
+  correctly, which is the whole point of separating schema change from row growth.
+
+**Label drift: 8 of 151 labels changed (5.3%), with no change to the claims or the code.**
+
+Distribution: supported 67→66, contradicted 46→49, unverifiable 32→28, underdetermined 6→8.
+Underdetermined share of computable claims: **5.0% → 6.5%**. All eight moved claims come from one
+BPD report (`bpd-63955`), through two cleanly separable mechanisms.
+
+*1. Coverage caught up (4 claims).* In September the shootings table ended 2026-09-05, so the
+claim window ran past the data and the curve returned
+`unverifiable: coverage:after_data_end`. December covers it: 2 now supported, 2 contradicted.
+
+*2. Preliminary data matured (4 claims).* The prior-year counts are **identical** across both
+runs; only the current-year counts grew, by backfill:
+
+| Claim | prior | current (Sep → Dec) | value | label |
+|---|---|---|---|---|
+| homicide, citywide | 19 | 17 → 20 | −10.53% → **+5.26%** | supported → **contradicted** |
+| auto theft, citywide | 914 | 911 → 924 | −0.33% → +1.09% | contradicted → underdetermined |
+| Part One totals, C06 | 925 | 1081 → 1099 | +16.9% → +18.8% | supported → contradicted |
+| Part One totals, E05 | 335 | 366 → 370 | +9.3% → +10.5% | supported → underdetermined |
+
+The homicide row is the one to quote: the same claim, scored by the same code over the same
+window, says homicides were **down 10.5%** on September's data and **up 5.3%** on December's.
+Only the data matured.
+
+This is direct, quantified evidence for `LIM-PRELIMINARY-DATA`, and it turns the proposed
+`data_vintage` spec dimension (compare against data as of the claim's date, or as of now) from a
+good idea into a measured one. It is also the clearest demonstration so far of why the harness
+distinguishes model regression from ground-truth drift.
+
+September's curves remain in git at `9ceb842:specs/curves.jsonl` for comparison; `curves.jsonl`
+and `summary.json` carry `snapshot_content_sha256`, so labels stay keyed to the snapshot that
+produced them.
+
+**Not restored:** the BPD PDF scrape and `claims/candidates/`, so
+`experiments.reproducibility_audit` cannot run (it needs `--candidates`). Its committed write-up
+and tables still describe the September run. Re-running it needs
+`claims.bpd_scrape` → `bpd_extract` → `bpd_claims` (police.boston.gov is now allowed), and
+`REPRODUCIBILITY.md` would need updating alongside so prose and tables stay in step.
 
 ---
 
@@ -802,11 +878,12 @@ Work top-down. Tick boxes and move items to §6 as they land.
 
 ### Now: unblock and clean up (about half a day)
 - [x] **B1**: make the sandbox portable (DuckDB `memory_limit` plus a guarded rlimit). 251/251 on macOS.
-- [ ] Re-run the suite on Linux (Docker one-liner in B1)
+- [x] Re-run the suite on Linux — found and fixed the `RLIMIT_AS`/DuckDB 2.0 segfault (B8)
 - [x] **B2**: add `specs` and `ingest` to wheel packages
 - [x] **B3**: fix the two catalog slugs. Remove the UNVERIFIED banner from `catalog.txt`.
 - [x] **B4**: update the README test count and status list
-- [ ] **B6**: install `uv`, then `uv sync --extra dev`. Commit to `uv run pytest` as the single entry point.
+- [x] **B6**: `uv run pytest` is the single entry point; `uv.lock` committed. (Still install `uv` on the Mac.)
+- [x] **CI**: `.github/workflows/tests.yml` — ubuntu+macos × py3.12+3.13, locked installs, lockfile freshness job
 
 ### Phase 1: data and claims (the risky track, so start it first)
 - [x] First live pull: `python -m ingest.pull` into `data/raw/` (§4a)
@@ -849,24 +926,24 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] **Phase 4 DoD:** malicious and runaway queries contained at the tool layer; one claim end to end (scripted agent on the real snapshot, traced, replayed, scored)
 - [x] OpenAI-compatible adapter (OpenRouter, Groq, Ollama `/v1`) plus `python -m env.smoke` (§4l)
 - [x] **You: create a free OpenRouter key (no card) at openrouter.ai and add `OPENROUTER_API_KEY=...` to `.env`**. Done; first real runs 2026-09-23 (§4l)
-- [ ] **You: settle what the agent is judging, and the tolerance** (§4m, decisions 1 and 2). Then: change the prompt and the no-docs `submit_verdict`, fix the scorer, re-run Haiku (about $0.32), then Sonnet on all 100 dev claims (about $4.60)
-- [x] **Shakedown first** (done 2026-12-24, §4m; history follows) (decided 2026-09-27, $0): spec at `docs/superpowers/specs/2026-09-27-harness-shakedown-design.md`. Implementation plan: `docs/superpowers/plans/2026-09-27-harness-shakedown.md` (19 tasks). It is the acceptance test for the runner, cache and ground-truth items below, and adds R1–R12 (shakedown `purpose`, provider in config, infra failures kept out of `trajectories.jsonl`, cache keyed on full tool specs, deterministic replay, HF preset, Ollama `num_ctx`). **Progress:** M1 (Tasks 1–13) done 2026-09-27. Stage 1 gate (Task 15) passes as of 2026-10-13: 608 tests and `claims.split --check`. Stage 0 (Task 14) partly measured: largest prompt 3,493 tokens, so `context_window` stays 16384; query and `describe_table` output are deterministic on the snapshot. Still to do in Stage 0: the Ollama probes (the `qwen3:4b` pull was interrupted; re-run `ollama pull qwen3:4b`, which resumes) and the Groq and HF steps. **You:** add `GROQ_API_KEY` and `HF_TOKEN` to `.env` (Stage 0 steps 5–6, Stage 4). **Changed 2026-10-26:** HF's pricing page now lists no monthly credit for free accounts (the spec assumed $0.10), so any HF run needs prepaid credit or PRO ($2/month included). HF routes at provider prices with no markup; its live list (`router.huggingface.co/v1/models`) puts Qwen3-4B-Instruct-2507 on nscale at about $0.07 per 100 claims and gpt-oss-120b on deepinfra at about $0.32, at an estimated 40K input and 10K output tokens a claim. Moving the local volume to HF is under discussion. **Free options, surveyed 2026-10-26:** Google Gemini API free tier (per-project limits in AI Studio; third-party figures 10 RPM and 250–500 RPD per Flash model) and NVIDIA NIM at build.nvidia.com (about 40 RPM, no published daily cap, for prototyping) are the two with real volume; Groq free is 1K RPD but 8K TPM and 200K TPD per model; OpenRouter free is 50 a day. No longer free: HF, Cerebras (now a 30-day $5 trial that needs a card), GitHub Models (retired 2026-07-30). Mistral's free mode and Ollama Cloud's free starter usage publish no limits. **Claude API costed 2026-12-02** (live price list): with prompt caching, an estimated ~$0.008 a claim on Haiku 5.5, ~$0.16 on Sonnet 5.5, ~$0.32 on Opus 5.5, ~$0.62 on Fable 5.2 (assumes ~12K output, ~12K cache-write and ~80K cache-read tokens a claim; to be measured on 5 claims first). **Budget set 2026-12-24: $10 in all, Haiku first, then up.** Sonnet and Opus are now 5.6, at the 5.5 prices. Built the same day: `env/claude.py` (official SDK; thinking replayed unchanged, tools never narrowed mid-conversation, no forced `tool_choice`, no `temperature`), `harness/budget.py` (a dollar ledger that reserves each request's worst case and stops at $9.50 across all runs), and the paid plan `experiments/shakedown-claude.toml`. Haiku replaces the local Llama and Qwen volume runs. Publish runs still need a pinning rule that accepts Claude's undated IDs
+- [ ] **You: settle what the agent is judging, and the tolerance** (§4n, decisions 1 and 2). Then: change the prompt and the no-docs `submit_verdict`, fix the scorer, re-run Haiku (about $0.32), then Sonnet on all 100 dev claims (about $4.60)
+- [x] **Shakedown first** (done 2026-12-24, §4n; history follows) (decided 2026-09-27, $0): spec at `docs/superpowers/specs/2026-09-27-harness-shakedown-design.md`. Implementation plan: `docs/superpowers/plans/2026-09-27-harness-shakedown.md` (19 tasks). It is the acceptance test for the runner, cache and ground-truth items below, and adds R1–R12 (shakedown `purpose`, provider in config, infra failures kept out of `trajectories.jsonl`, cache keyed on full tool specs, deterministic replay, HF preset, Ollama `num_ctx`). **Progress:** M1 (Tasks 1–13) done 2026-09-27. Stage 1 gate (Task 15) passes as of 2026-10-13: 608 tests and `claims.split --check`. Stage 0 (Task 14) partly measured: largest prompt 3,493 tokens, so `context_window` stays 16384; query and `describe_table` output are deterministic on the snapshot. Still to do in Stage 0: the Ollama probes (the `qwen3:4b` pull was interrupted; re-run `ollama pull qwen3:4b`, which resumes) and the Groq and HF steps. **You:** add `GROQ_API_KEY` and `HF_TOKEN` to `.env` (Stage 0 steps 5–6, Stage 4). **Changed 2026-10-26:** HF's pricing page now lists no monthly credit for free accounts (the spec assumed $0.10), so any HF run needs prepaid credit or PRO ($2/month included). HF routes at provider prices with no markup; its live list (`router.huggingface.co/v1/models`) puts Qwen3-4B-Instruct-2507 on nscale at about $0.07 per 100 claims and gpt-oss-120b on deepinfra at about $0.32, at an estimated 40K input and 10K output tokens a claim. Moving the local volume to HF is under discussion. **Free options, surveyed 2026-10-26:** Google Gemini API free tier (per-project limits in AI Studio; third-party figures 10 RPM and 250–500 RPD per Flash model) and NVIDIA NIM at build.nvidia.com (about 40 RPM, no published daily cap, for prototyping) are the two with real volume; Groq free is 1K RPD but 8K TPM and 200K TPD per model; OpenRouter free is 50 a day. No longer free: HF, Cerebras (now a 30-day $5 trial that needs a card), GitHub Models (retired 2026-07-30). Mistral's free mode and Ollama Cloud's free starter usage publish no limits. **Claude API costed 2026-12-02** (live price list): with prompt caching, an estimated ~$0.008 a claim on Haiku 5.5, ~$0.16 on Sonnet 5.5, ~$0.32 on Opus 5.5, ~$0.62 on Fable 5.2 (assumes ~12K output, ~12K cache-write and ~80K cache-read tokens a claim; to be measured on 5 claims first). **Budget set 2026-12-24: $10 in all, Haiku first, then up.** Sonnet and Opus are now 5.6, at the 5.5 prices. Built the same day: `env/claude.py` (official SDK; thinking replayed unchanged, tools never narrowed mid-conversation, no forced `tool_choice`, no `temperature`), `harness/budget.py` (a dollar ledger that reserves each request's worst case and stops at $9.50 across all runs), and the paid plan `experiments/shakedown-claude.toml`. Haiku replaces the local Llama and Qwen volume runs. Publish runs still need a pinning rule that accepts Claude's undated IDs
 - [x] **You: decide how to pay for real runs.** Decided 2026-12-24: $10 on the Claude API (above). That covers the shakedown, not a Phase 6 frontier run over the whole corpus. Background: free tiers are for smoke tests only (§4l). $10 of OpenRouter credit lifts the cap to 1,000 requests a day, and a full 151-claim pass on a paid open-weight model costs about $0.54–1.18. Phase 6's pinned frontier run needs a paid, dated model ID either way
-- [ ] Scorer fixes from §4l: a `value_in_range` tolerance; required citations filtered by the tables a claim touches; a `computed_value` unit contract (percent change vs count for change claims stated in counts); a rule for the 4 claims whose earlier count is zero. Evidence in §4m. Bumps `SCORER_VERSION`
+- [ ] Scorer fixes from §4l: a `value_in_range` tolerance; required citations filtered by the tables a claim touches; a `computed_value` unit contract (percent change vs count for change claims stated in counts); a rule for the 4 claims whose earlier count is zero. Evidence in §4n. Bumps `SCORER_VERSION`
 - [x] `harness/ground_truth.py`: build `GroundTruth` for every claim from `specs/curves.jsonl`, replacing the demo's inline version (`66aff99`)
 - [x] `harness/runner.py`: concurrency, backoff, k rollouts, resumable, attempts kept out of the trace, stop rules (`133825a`, `568032f`)
 - [x] `harness/cache.py`: write-through SQLite, keyed on (provider, model, params, `tool_choice`, messages, full tool specs) plus `replicate_index` under bypass (`7979491`, `fd61314`)
 - [x] **B7**: bound the DuckDB spill directory before running agents at scale (`303cf9f`, `976ec77`)
 - [ ] Stream datastore pages to Parquet instead of holding all records in memory (pull peaks at 2.8 GB)
 - [ ] Record skipped resources in the manifest, not just the pull report (needs `MANIFEST_VERSION` 3)
-- [x] **DoD:** one claim end-to-end; kill and resume with zero duplicate spend. Proven offline at all 15 failpoints (at most 1 repeat, only for a kill between a response arriving and its cache commit, spec §7.1); proven live 2026-12-24 with a real `kill -9` at 14 of 100 claims: 0 duplicate fetches (§4m)
+- [x] **DoD:** one claim end-to-end; kill and resume with zero duplicate spend. Proven offline at all 15 failpoints (at most 1 repeat, only for a kill between a response arriving and its cache commit, spec §7.1); proven live 2026-12-24 with a real `kill -9` at 14 of 100 claims: 0 duplicate fetches (§4n)
 
 ### Later (see roadmap for details)
 - [ ] Phase 6: metrics CLI, dev/test split (100/50), first frontier run, numbers in README
 - [ ] Phase 7: corpus to 250, hand labels, second labeler on 40, MDE
 - [ ] Phase 8: experiment battery (model compare, tool ablation incl. oracle and anti-oracle, scaffolds, step budget, prompt ceiling, memorization)
 - [ ] Phase 9: clustered bootstrap, variance, `sql_faithfulness` judge validation (AC1 + κ)
-- [ ] Phase 10: GitHub Actions (pr_smoke replay, nightly, data_refresh), `analysis/drift.py`, `diff_runs.py`, suppression-boundary test
+- [ ] Phase 10: eval regression gates (pr_smoke replay, nightly, data_refresh) — the test CI landed 2026-11-17; `analysis/drift.py`, `diff_runs.py`, suppression-boundary test
 - [ ] Phase 11: leaderboard static site, claim explorer, datasheet, one-command reproduction
 - [ ] Phase 12: run the test split once, writeup, Inspect AI port
 
@@ -888,6 +965,9 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-09-23 | `cde858c` | Snapshot build: `build_db`/`verify_snapshot` CLIs, `ingest/tables.py` (11 tables), coverage check, GeoJSON geometry kept. Sealed manifest. 274 tests |
 | 2026-09-23 | `3ec16cb` | Offense-code lookup: `offense_codes` derived table, 85 draft hand labels, derived-table support in `build_db`, failed builds leave no file. 300 tests |
 | 2026-09-23 | `ae8d93d` | Counting-grain decision: distinct incidents always, `multi_offense` dimension added (§4d). 300 tests |
+| 2026-12-23 | — | Snapshot rebuilt on a December pull after a container reset; 3 months of data and label drift measured (§4m) |
+| 2026-11-17 | `d7350c8` | CI: offline suite on Linux+macOS × py3.12+3.13, locked installs, lockfile-freshness job |
+| 2026-11-17 | `6adf19c` | Linux re-run found 4 failures: sandbox SIGSEGV under `RLIMIT_AS`+DuckDB 2.0 (now `RLIMIT_DATA`), and byte-identity assertions dropped. `uv.lock` committed, `duckdb<3`. 458 tests on Linux |
 | 2026-09-23 | `38f56de` | Population denominators investigated (§4e): Census API needs a key (blocked); city estimates correct a census undercount, so they're a third option, not a substitute |
 | 2026-09-23 | `9514fd1` | Limitations corpus: 15 docs, validating loader, 6 new findings, 2 of my earlier claims corrected. 319 tests |
 | 2026-09-23 | `552a1ad` | BPD archive scraper: 639 posts indexed, 420 PDFs, 12 lost to link rot (§4g). 329 tests |
@@ -905,7 +985,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-09-27 | `5767351`…`44bf20f` | Shakedown M1 (plan Tasks 1–13): dev/test split and subsets, per-claim ground truth, run identity v2, deterministic tool output, bounded spill dir (B7), error taxonomy, trace schema v2, HF preset and Ollama `num_ctx`, failpoints, response cache, request log, quota gate, resumable runner, Tier 1 scorer-bound and kill-and-resume tests, shakedown CLI. 608 tests |
 | 2026-10-13 | — | Stage 1 gate passes (608 tests, split check). Stage 0 partial: largest prompt 3,493 tokens; outputs deterministic. `qwen3:4b` pull interrupted |
 | 2026-12-24 | `3d29ef9` | Claude connection on the official SDK, $9.50 hard cap, `refused` as its own outcome, paid run plan. 649 tests |
-| 2026-12-24 | `bbacdb6`…(this commit) | Shakedown run live on Claude and reported (§4m): $2.01 spent. Fixed the ablation prompt naming a missing tool and a thin worst-case token margin. Found that most claims ask about counts the label ignores. 650 tests |
+| 2026-12-24 | `bbacdb6`…(this commit) | Shakedown run live on Claude and reported (§4n): $2.01 spent. Fixed the ablation prompt naming a missing tool and a thin worst-case token margin. Found that most claims ask about counts the label ignores. 650 tests |
 
 ---
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from collections import Counter
 from pathlib import Path
@@ -81,10 +83,56 @@ def test_the_split_is_never_overwritten_by_accident(tmp_path) -> None:
     assert out.read_text() == before
 
 
+def _write_curves(path: Path, records: list[dict]) -> str:
+    path.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+    return str(path)
+
+
+@pytest.fixture
+def made(tmp_path) -> tuple[list[dict], str, str]:
+    """Curves for the forced-dev claims plus synthetic ones, and a split made from them."""
+    records = synthetic() + [rec(i, "supported", "news") for i in FORCED_DEV]
+    curves, out = _write_curves(tmp_path / "curves.jsonl", records), str(tmp_path / "split.json")
+    assert main(["--curves", curves, "--out", out]) == 0
+    return records, curves, out
+
+
+def test_labels_may_move_after_the_split_is_fixed(made) -> None:
+    """New data or a label fix changes the curves. The split must not follow: redrawing
+    it would move held-out claims into dev."""
+    records, curves, out = made
+    before = Path(out).read_text()
+    records[0]["label"] = "contradicted"
+    _write_curves(Path(curves), records)
+    assert main(["--curves", curves, "--out", out, "--check"]) == 0
+    assert Path(out).read_text() == before
+
+
+def test_a_claim_the_split_does_not_know_fails_the_check(made) -> None:
+    records, curves, out = made
+    _write_curves(Path(curves), records + [rec("new-claim", "supported", "news")])
+    assert main(["--curves", curves, "--out", out, "--check"]) == 1
+
+
+def test_an_edited_split_fails_the_check_while_its_curves_are_current(made) -> None:
+    _, curves, out = made
+    split = json.loads(Path(out).read_text())
+    moved = next(i for i, side in split["assignments"].items() if side == "test")
+    split["assignments"][moved] = "dev"
+    Path(out).write_text(json.dumps(split, indent=2, sort_keys=True) + "\n")
+    assert main(["--curves", curves, "--out", out, "--check"]) == 1
+
+
 # -- the committed artifacts ------------------------------------------------
 
 
-def test_the_committed_split_matches_the_committed_curves() -> None:
+def test_the_committed_split_has_not_moved_since_models_first_ran_on_it() -> None:
+    split = load_split()
+    fixed = json.dumps([split["assignments"], split["subsets"]], sort_keys=True).encode()
+    assert hashlib.sha256(fixed).hexdigest() == "59f072501f5adc800aa44791a2918ffc9c0f72d3204ef0fe8155b0cc2a30668d"
+
+
+def test_the_committed_split_covers_the_committed_curves() -> None:
     assert main(["--check"]) == 0
 
 
