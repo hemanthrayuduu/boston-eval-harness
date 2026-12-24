@@ -121,6 +121,15 @@ class TestCounting:
         assert result.counts == {"prior": 3.0, "current": 4.0}
         assert result.value == pytest.approx(33.333, abs=1e-3)
 
+    def test_non_domestic_aggravated_assault_is_what_the_open_data_holds(self, conn) -> None:
+        """The domestic ones are withheld, so the published count is BPD's
+        non-domestic row (LIM-EXCLUDED-OFFENSES: median ratio 1.008)."""
+        conn.executemany("INSERT INTO crime_incidents VALUES (?, 423, 'ASSAULT - AGGRAVATED', ?, 'B2', NULL)",
+                         [("A1", datetime(2024, 2, 1)), ("A2", datetime(2025, 2, 1)), ("A3", datetime(2025, 2, 2))])
+        result = evaluate(conn, claim(name="Non-Domestic Aggravated Assault"), **CRIME)
+        assert (result.value, result.reason) == (100.0, None)
+        assert "offense_mapping" in space_for(claim(name="Non-Domestic Aggravated Assault")).varying_dimensions
+
     def test_citywide_missing_geo(self, conn) -> None:
         """Drop counts only incidents in a district; allocation also counts the
         ones with no district, but never the External one."""

@@ -120,9 +120,7 @@ class RequestsTransport:
 
     def __init__(self, timeout_s: float = 30.0, user_agent: str | None = None) -> None:
         self.timeout_s = timeout_s
-        self.user_agent = user_agent or (
-            "boston-eval-harness/0.1 (research; contact via repository)"
-        )
+        self.user_agent = user_agent or "open-data-client/0.1"
 
     def get(self, url: str, params: dict[str, Any] | None = None) -> HttpResponse:
         import requests

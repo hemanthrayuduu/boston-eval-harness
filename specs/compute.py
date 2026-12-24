@@ -20,7 +20,7 @@ one of three kinds of reason, because they mean different things and the
 headline numbers must not blur them:
 
 * ``out_of_scope:`` -- the data cannot address the claim: other cities, arrests,
-  offenses the open data omits (rape, the domestic split of aggravated assault).
+  offenses the open data omits (rape, domestic aggravated assault).
 * ``coverage:`` -- the data does not cover the window: history before the series
   starts, or dates after the published data ends (shootings run a week behind).
 * ``engine_gap:`` -- computable in principle, not built yet: neighborhood
@@ -117,8 +117,7 @@ _PROPERTY = (
 
 NOT_IN_DATA = {
     "rape": "the open data contains no rape records (LIM-EXCLUDED-OFFENSES)",
-    "domestic_aggravated_assault": "the open data does not separate domestic from non-domestic aggravated assault",
-    "non_domestic_aggravated_assault": "the open data does not separate domestic from non-domestic aggravated assault",
+    "domestic_aggravated_assault": "the open data withholds domestic aggravated assaults (LIM-EXCLUDED-OFFENSES)",
 }
 
 _NAMES = {
@@ -129,7 +128,9 @@ _NAMES = {
     "robbery": "robbery",
     "aggravated assault": "aggravated_assault",
     "domestic aggravated assault": "domestic_aggravated_assault",
-    "non-domestic aggravated assault": "non_domestic_aggravated_assault",
+    # Domestic ones are withheld, so what the open data holds is the non-domestic
+    # count: median ratio 1.008 to BPD's own (LIM-EXCLUDED-OFFENSES).
+    "non-domestic aggravated assault": "aggravated_assault",
     "commercial burglary": "commercial_burglary",
     "residential burglary": "residential_burglary",
     "larceny from mv": "larceny_from_mv",

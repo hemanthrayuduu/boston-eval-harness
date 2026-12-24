@@ -9,6 +9,7 @@ against fixtures.
 
 from __future__ import annotations
 
+import math
 from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -61,6 +62,31 @@ class ChangeAssertion(_Base):
             return abs(value) <= abs(self.stated_pct)
         return abs(value - self.stated_pct) <= self.tolerance_pct
 
+    def accepted(self) -> tuple[float, bool, float, bool]:
+        """The values ``holds`` accepts, as (low, low excluded, high, high excluded)."""
+        inf, band = math.inf, self.flat_band_pct
+        low, low_strict, high, high_strict = {
+            "up": (band, True, inf, False),
+            "down": (-inf, False, -band, True),
+            "flat": (-band, False, band, False),
+        }[self.direction]
+        if self.stated_pct is None:
+            return low, low_strict, high, high_strict
+        size = abs(self.stated_pct)
+        if self.bound == "about":
+            floor, ceiling = self.stated_pct - self.tolerance_pct, self.stated_pct + self.tolerance_pct
+        elif self.bound == "at_most":
+            floor, ceiling = -size, size
+        elif self.direction == "flat":
+            raise ValueError("a flat claim cannot state a minimum change")
+        else:
+            floor, ceiling = (size, inf) if self.direction == "up" else (-inf, -size)
+        if floor > low:
+            low, low_strict = floor, False
+        if ceiling < high:
+            high, high_strict = ceiling, False
+        return low, low_strict, high, high_strict
+
 
 class LevelAssertion(_Base):
     """'There were 116 shootings in 2025.' ``value`` is the computed level."""
@@ -71,8 +97,14 @@ class LevelAssertion(_Base):
     abs_tol: float = Field(default=0.0, ge=0)
 
     def holds(self, value: float) -> bool:
-        tolerance = max(self.abs_tol, abs(self.stated_value) * self.rel_tol)
-        return abs(value - self.stated_value) <= tolerance
+        return abs(value - self.stated_value) <= self._tolerance
+
+    @property
+    def _tolerance(self) -> float:
+        return max(self.abs_tol, abs(self.stated_value) * self.rel_tol)
+
+    def accepted(self) -> tuple[float, bool, float, bool]:
+        return self.stated_value - self._tolerance, False, self.stated_value + self._tolerance, False
 
 
 class ComparisonAssertion(_Base):
@@ -95,6 +127,13 @@ class ComparisonAssertion(_Base):
             return value < -self.margin
         return abs(value) <= self.margin
 
+    def accepted(self) -> tuple[float, bool, float, bool]:
+        if self.direction == "greater":
+            return self.margin, True, math.inf, False
+        if self.direction == "less":
+            return -math.inf, False, -self.margin or 0.0, True
+        return -self.margin, False, self.margin, False
+
 
 class RankAssertion(_Base):
     """'Roxbury is the most dangerous neighborhood.' ``value`` is the 1-based rank."""
@@ -107,6 +146,9 @@ class RankAssertion(_Base):
 
     def holds(self, value: float) -> bool:
         return abs(round(value) - self.stated_rank) <= self.tolerance
+
+    def accepted(self) -> tuple[float, bool, float, bool]:
+        return self.stated_rank - self.tolerance, False, self.stated_rank + self.tolerance, False
 
 
 Assertion = Annotated[

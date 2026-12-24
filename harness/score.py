@@ -16,6 +16,7 @@ otherwise a model could opt out of a metric by refusing to answer.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -35,7 +36,14 @@ __all__ = [
 
 # Bump on any change to a metric's definition. Runs scored under different
 # versions are not comparable, and `comparable_with` on RunIdentity enforces it.
-SCORER_VERSION = "1.0.0"
+#
+# 1.1.0: value_in_range allows for rounding, and does not apply to a change from zero.
+SCORER_VERSION = "1.1.0"
+
+# How far outside the range a reported value may fall: right to the nearest whole
+# number. Models report rounded figures and a range is often a single point. For
+# counts and ranks, which are whole numbers, this still means exactly right.
+VALUE_ROUNDING = 0.5
 
 # Verdicts that assert a definite answer. Giving one of these on a claim whose
 # truth flips across defensible specifications is the failure the benchmark exists
@@ -138,12 +146,12 @@ class ValueInRange:
 
     def score(self, trajectory: Trajectory, truth: GroundTruth) -> float | None:
         value_range = truth.decision.value_range
-        if value_range is None:
-            return None
+        if value_range is None or math.isinf(value_range[0]):
+            return None  # nothing computable, or a percent change from zero
         if trajectory.verdict is None or trajectory.verdict.computed_value is None:
             return 0.0  # a computable claim left uncomputed
         low, high = value_range
-        return float(low <= trajectory.verdict.computed_value <= high)
+        return float(low - VALUE_ROUNDING <= trajectory.verdict.computed_value <= high + VALUE_ROUNDING)
 
 
 class LimitationCitationF1:

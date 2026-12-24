@@ -74,10 +74,9 @@ def test_the_oracle_scores_perfectly_wherever_a_metric_applies(truths, env) -> N
             assert record.metrics["value_in_range"] == (1.0 if record.claim_id in finite else 0.0)
 
 
-def test_infinite_value_ranges_cannot_be_scored_today(truths) -> None:
-    """A percent change from a zero base: the range is (inf, inf) and no finite
-    report lands in it. Evidence for the value-contract fix (STATUS §4l). Pinned so
-    that fix shows up here as a deliberate change."""
+def test_only_changes_from_zero_have_no_value_to_score(truths) -> None:
+    """The range is (inf, inf), so value_in_range does not apply. Pinned so another
+    claim joining them is noticed."""
     infinite = sorted(cid for cid, t in truths.items() if t.decision.value_range and finite_value(t) is None)
     assert infinite == ["bpd-55042-part-one-homicide-a07", "bpd-55042-part-one-homicide-a15",
                         "bpd-55042-part-one-homicide-d14", "hand-globe-20250815-d14-homicides"]

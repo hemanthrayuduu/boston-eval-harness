@@ -18,8 +18,8 @@ actually use. Under ``RLIMIT_AS`` at 256MB, 512MB or 1GB the process dies with
 SIGSEGV before running a query (verified on DuckDB 2.0.0 / glibc 2.39); 2GB is
 the first value that survives. That trades a clean, catchable
 ``OutOfMemoryException`` for a signal the worker cannot report, which is strictly
-worse than no rlimit at all. ``RLIMIT_DATA`` bounds the data segment instead and
-behaves.
+worse than no rlimit at all. ``RLIMIT_DATA`` behaves, given headroom for what the
+engine maps for itself (``_ENGINE_RESERVE``).
 """
 
 from __future__ import annotations
@@ -34,6 +34,12 @@ from typing import Any
 # allocations it does not track, so the clean engine error fires before the rlimit.
 _ENGINE_SHARE = 0.75
 
+# What DuckDB 2.x maps for itself before running anything. RLIMIT_DATA counts
+# private writable mappings too, so a cap near the engine limit kills the worker
+# with SIGSEGV at connect (seen in Linux CI at 256 MB and 80 MB) instead of
+# letting the engine raise its clean error.
+_ENGINE_RESERVE = 1024**3
+
 
 def _apply_memory_cap(max_bytes: int) -> bool:
     """Cap the heap. Returns whether the OS accepted it.
@@ -43,7 +49,9 @@ def _apply_memory_cap(max_bytes: int) -> bool:
     """
     try:
         soft, hard = resource.getrlimit(resource.RLIMIT_DATA)
-        limit = max_bytes if hard == resource.RLIM_INFINITY else min(max_bytes, hard)
+        limit = max_bytes + _ENGINE_RESERVE
+        if hard != resource.RLIM_INFINITY:
+            limit = min(limit, hard)
         resource.setrlimit(resource.RLIMIT_DATA, (limit, hard))
     except (ValueError, OSError):
         return False

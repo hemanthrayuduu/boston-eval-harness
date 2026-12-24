@@ -148,6 +148,21 @@ def test_the_prompt_names_only_tools_the_model_has(env, tmp_path) -> None:
     assert {k: "read_limitation_doc" in v[0].content for k, v in prompts.items()} == {"full": True, "no docs": False, "no data": False}
 
 
+def test_an_arm_without_limitation_docs_is_not_asked_to_cite_them(tmp_path) -> None:
+    """Found in the first Haiku runs: 5 of 20 episodes made up limitation IDs to fill
+    the field, were rejected, and lost a turn."""
+    from shakedown_helpers import make_env
+
+    path = tmp_path / "b.duckdb"
+    submit = {spec.name: spec for spec in make_env(path).specs()}["submit_verdict"]
+    assert "limitation_ids" in submit.parameters["properties"]
+    ablated = Environment(path, load_limitations(), enabled=("list_tables", "describe_table", "query"))
+    submit = {spec.name: spec for spec in ablated.specs()}["submit_verdict"]
+    assert "limitation_ids" not in submit.parameters["properties"]
+    assert "limitation" not in submit.description.lower()
+    assert ablated.call("submit_verdict", {"verdict": "supported"}).terminal
+
+
 def test_prompt_hash_is_stable_and_changes_with_the_conversation(env) -> None:
     first = run(ScriptedModel([call("list_tables"), call("submit_verdict", verdict="supported")]), env)
     second = run(ScriptedModel([call("list_tables"), call("submit_verdict", verdict="supported")]), env)

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -157,6 +157,12 @@ class Environment:
             if unknown:
                 raise ValueError(f"unknown tools enabled: {sorted(unknown)}")
             tools = {k: v for k, v in tools.items() if k in self.enabled or k == "submit_verdict"}
+            if "read_limitation_doc" not in tools:
+                # Asked for IDs it cannot look up, a model makes some up and loses a turn.
+                submit = tools["submit_verdict"]
+                schema = dict(submit.spec.parameters)
+                schema["properties"] = {k: v for k, v in schema["properties"].items() if k != "limitation_ids"}
+                tools["submit_verdict"] = replace(submit, spec=replace(submit.spec, parameters=schema))
         self._tools = tools
 
     # -- public -------------------------------------------------------------

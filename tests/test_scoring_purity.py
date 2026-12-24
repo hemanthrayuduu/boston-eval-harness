@@ -221,6 +221,21 @@ class TestMetrics:
         )[0]
         assert record.metrics["value_in_range"] == expected
 
+    @pytest.mark.parametrize("value,expected", [(-5.5, 1.0), (-6.0, 1.0), (-5.0, 0.0), (-6.1, 0.0)])
+    def test_a_value_right_to_the_nearest_whole_number_is_in_range(self, value: float, expected: float) -> None:
+        """Models report rounded figures, and a range is often a single point: -5.5
+        used to fail against -5.5118."""
+        record = score(
+            [trajectory(computed_value=value)], {"c1": truth(value_range=(-5.5118, -5.5118))}
+        )[0]
+        assert record.metrics["value_in_range"] == expected
+
+    def test_a_change_from_zero_has_no_value_to_score(self) -> None:
+        """The percent change is infinite and cannot be reported."""
+        inf = float("inf")
+        record = score([trajectory(computed_value=None)], {"c1": truth(value_range=(inf, inf))})[0]
+        assert record.metrics["value_in_range"] is None
+
     def test_value_not_applicable_without_a_range(self) -> None:
         record = score([trajectory(computed_value=3.0)], {"c1": truth(value_range=None)})[0]
         assert record.metrics["value_in_range"] is None

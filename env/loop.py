@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
+from claims.judging import judging_rule
 from env.tools import Environment, ToolResult, ToolSpec
 from harness.errors import classify_exception
 from harness.trace import LLMCall, SubmittedVerdict, Termination, ToolCall, Trajectory
@@ -131,12 +132,19 @@ class Task:
     source: str
     published: date
     snapshot_date: date
+    judged_on: str = ""
+    """Which number decides the claim, and how close it has to be (claims.judging)."""
 
     @classmethod
     def from_claim(cls, claim: Claim, snapshot_date: date) -> Task:
         """What the agent is shown about a corpus claim: its paraphrase, who
-        published it, and when."""
-        return cls(claim.claim_id, claim.paraphrase, claim.source.organization, claim.source.published, snapshot_date)
+        published it, when, and what it is judged on."""
+        return cls(claim.claim_id, claim.paraphrase, claim.source.organization, claim.source.published,
+                   snapshot_date, judging_rule(claim))
+
+    def as_message(self) -> str:
+        text = f"Claim (published by {self.source}): {self.claim}"
+        return f"{text}\n\nWhat to judge: {self.judged_on}" if self.judged_on else text
 
 
 class Scaffold(Protocol):
@@ -181,8 +189,7 @@ class ReactScaffold:
 
     def opening(self, task: Task, env: Environment, budget: int) -> list[Message]:
         system = _instructions(task, budget, env.specs(self.tools_for_step(0, budget, env)))
-        user = f"Claim (published by {task.source}): {task.claim}"
-        return [Message("system", system), Message("user", user)]
+        return [Message("system", system), Message("user", task.as_message())]
 
     def tools_for_step(self, step: int, budget: int, env: Environment) -> tuple[str, ...] | None:
         return None
@@ -198,7 +205,7 @@ class SingleShotScaffold:
     def opening(self, task: Task, env: Environment, budget: int) -> list[Message]:
         system = _instructions(task, 1, env.specs(self.tools_for_step(0, 1, env)))
         system += "\n\nYou have no data access in this task: answer from the claim alone."
-        return [Message("system", system), Message("user", f"Claim (published by {task.source}): {task.claim}")]
+        return [Message("system", system), Message("user", task.as_message())]
 
     def tools_for_step(self, step: int, budget: int, env: Environment) -> tuple[str, ...] | None:
         return ("submit_verdict",)
