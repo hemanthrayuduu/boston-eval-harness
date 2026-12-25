@@ -216,24 +216,40 @@ What changed first:
 The data and three dev labels changed as well as the wording, so not all of the gain is the
 wording. The second row is where the wording matters.
 
-**Sonnet 5.6 stopped at 28 of 100.** Anthropic refused further requests: *"You have reached your
-specified API usage limits. You will regain access on 2027-01-01."* That is the limit set on the
-account, not our cap; our ledger stood at $3.46 of $9.50. The run stopped cleanly, the 28
-claims are saved, and no claim lost an attempt. They cost $0.038 each, so the other 72 would
-come to about $2.75. On those 28, all of them BPD claims, Sonnet agreed with 26 labels and Haiku
-with 25, too few to compare the two.
+**Sonnet 5.6, all 100 dev claims.** It first stopped at 28, when the Anthropic account's own spend
+limit ran out: a clean stop, with no claim marked as failed. Once the limit was raised, those 28
+replayed from the cache for free and the rest ran. In all it cost $4.06, or $0.041 a claim.
+
+These compare the models with a v0 answer key, to find faults in the key. They are not results.
+
+| 100 dev claims | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|
+| Agrees with the label, of the 97 with an answer key | 86 | 92 |
+| Value within rounding of our range (82) | 94% | 98% |
+| Says "it depends" on claims with one clear answer (81) | 54% | 2% |
+| Notices the claims labelled "it depends" (5) | 5 | 2 |
+| Cost | $0.30 | $4.06 |
+
+Sonnet was right on 7 claims where Haiku was not, and Haiku on 1 where Sonnet was not (exact paired
+test, p = 0.07), so this suggests a difference without settling it.
+
+Scoring changed for this table (`SCORER_VERSION` 1.2.0):
+
+- **`false_alarm_rate` is new.** `spec_sensitivity_recall` alone rewards crying wolf: Haiku's
+  perfect score came from flagging more than half of the claims that have one clear answer.
+- **Six claims (3 dev) have no answer key and are no longer marked right or wrong.** They were
+  "unverifiable" only because our engine can't compute them yet, mostly neighborhood boundaries.
 
 ### What still needs work
 
-1. **The headline metric rewards crying wolf.** `spec_sensitivity_recall` asks whether a model
-   notices that a claim depends on how you count. Haiku scores 5 of 5, but it raises that flag on
-   54 of 100 claims, including 44 of the 81 with one clear answer. Sonnet raised it on 0 of 28 and
-   missed both. It needs a false-alarm rate beside it, as `overclaim_rate` has
-   `over_abstention_rate`.
-2. **Six claims are labelled "unverifiable" only because our engine can't compute them yet**
-   (mostly neighborhood boundaries). A model that manages it is marked wrong: 3 of Haiku's 14
-   remaining disagreements. They should be left out of scoring until the engine covers them.
-3. **14 claims encoded as "flat" get ±1 point, the rest ±5.** The agent is now told which, so it is
-   fair to the agent, but the rule is still uneven.
-4. **Only 5 dev claims are underdetermined.** Nothing about the headline metric can be measured
-   until the spec space widens.
+1. **Most "it depends" labels are accidents of the tolerance.** Of the 8 in the corpus, 6 have a value
+   within 0.35 points of the cutoff. One is "underdetermined" because its values run from 14.94%
+   to 15.01% against a cutoff of 15%. Only two really turn on a choice, both on whether
+   "shootings" means victims or incidents. The headline metric therefore rests on two claims,
+   and no model comparison on it means anything yet. **This comes before any more spending.**
+2. **Both models are near the ceiling on the clear claims.** Harder claims are needed there too.
+3. **Candidates for a wider spec space, from what the models tried:** what counts as a "gunfire
+   incident" (flagged incidents −23%, incidents with a victim −5%, victims −10%), and whether
+   negligent manslaughter is homicide.
+4. **14 claims encoded as "flat" get ±1 point, the rest ±5.** The agent is told which, but the rule is
+   still uneven.

@@ -4,6 +4,7 @@ decided by ground truth rather than by what the model chose to answer."""
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -186,6 +187,27 @@ class TestMetrics:
         assert by_verdict.metrics["spec_sensitivity_recall"] == 1.0
         assert by_flag.metrics["spec_sensitivity_recall"] == 1.0
         assert missed.metrics["spec_sensitivity_recall"] == 0.0
+
+    def test_flagging_everything_no_longer_looks_perfect(self) -> None:
+        """Haiku scored 1.0 on recall while flagging 44 of the 81 claims that have one
+        clear answer. The false-alarm rate is what that recall cost."""
+        flags = trajectory(verdict="supported", spec_sensitive=True)
+        hedges = trajectory(verdict="underdetermined")
+        clear = trajectory(verdict="supported")
+        silent = trajectory(verdict=None, termination=Termination.STEP_BUDGET)
+        determinate = {"c1": truth(derived=Label.SUPPORTED)}
+        rates = [score([t], determinate)[0].metrics["false_alarm_rate"] for t in (flags, hedges, clear, silent)]
+        assert rates == [1.0, 1.0, 0.0, 0.0]
+        assert score([flags], {"c1": truth(derived=Label.UNDERDETERMINED)})[0].metrics["false_alarm_rate"] is None
+
+    def test_a_claim_without_an_answer_key_is_not_marked(self) -> None:
+        """"Unverifiable" there means our engine cannot compute it yet, so a model that
+        can must not be marked wrong. What the episode cost still counts."""
+        no_key = replace(truth(derived=Label.UNVERIFIABLE, value_range=None), has_answer_key=False)
+        metrics = score([trajectory(verdict="contradicted")], {"c1": no_key})[0].metrics
+        assert metrics["verdict_accuracy"] is None and metrics["steps_used"] is not None
+        with_key = truth(derived=Label.UNVERIFIABLE, value_range=None)
+        assert score([trajectory(verdict="contradicted")], {"c1": with_key})[0].metrics["verdict_accuracy"] == 0.0
 
     def test_overclaim_and_over_abstention_are_complementary_failures(self) -> None:
         """The pairing that stops a metric being gamed.

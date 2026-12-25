@@ -15,7 +15,7 @@ _Harness diagnostics from unpinned and small models. They are not results, and t
 | opus-forced-turn r0 4ba80396@bbacdb6 | anthropic / claude-opus-5-6 | 1 | none | 0.00 | 2 | 4,713 / 860 | $0.0324 | 0 |
 | opus-react-slice10 r0 639d6e5a@4952477 | anthropic / claude-opus-5-6 | 10 | none | 0.00 | 39 | 190,843 / 15,309 | $0.7484 | 0 |
 | sonnet-forced-turn r0 60152b9a@bbacdb6 | anthropic / claude-sonnet-5-6 | 1 | none | 0.00 | 3 | 11,697 / 978 | $0.0280 | 0 |
-| sonnet-react-dev r0 c5763d9c@fe768e3 | anthropic / claude-sonnet-5-6 | 28 | infra:quota_exhausted x2 | 0.00 | 123 | 582,264 / 51,369 | $1.0905 | 0 |
+| sonnet-react-dev r0 47905509@8920567 | anthropic / claude-sonnet-5-6 | 100 | none | 0.28 | 310 | 1,600,811 / 142,797 | $2.9682 | 0 |
 | sonnet-react-slice10 r0 fc04f4ef@4952477 | anthropic / claude-sonnet-5-6 | 10 | none | 0.00 | 48 | 261,649 / 22,743 | $0.4553 | 0 |
 
 ## Error classes
@@ -23,13 +23,12 @@ _Harness diagnostics from unpinned and small models. They are not results, and t
 | provider | where | class | count |
 |---|---|---|---|
 | anthropic | agent | bad_arguments | 1 |
+| anthropic | agent | catalog_error | 1 |
 | anthropic | agent | guard:disallowed_qualifier | 5 |
 | anthropic | agent | guard:multiple_statements | 4 |
-| anthropic | agent | sql_error | 54 |
+| anthropic | agent | sql_error | 56 |
 | anthropic | agent | syntax_error | 2 |
 | anthropic | agent | unknown_table | 6 |
-| anthropic | episode | infra:quota_exhausted | 2 |
-| anthropic | request | infra:quota_exhausted | 2 |
 
 **Unexplained (unknown or harness classes): 0.** The exit bar is 0.
 
@@ -37,19 +36,19 @@ _Harness diagnostics from unpinned and small models. They are not results, and t
 
 How many claims each metric applied to. Means are left out on purpose.
 
-| run | verdict_accuracy | spec_sensitivity_recall | overclaim_rate | over_abstention_rate | value_in_range | limitation_citation_f1 | steps_used | tool_error_rate | cost_usd |
-|---|---|---|---|---|---|---|---|---|---|
-| haiku-k3-subset20 r0 125a31bf@4952477 | 20 | 4 | 4 | 13 | 17 | 4 | 20 | 20 | 20 |
-| haiku-k3-subset20 r2 4e8d160b@4952477 | 20 | 4 | 4 | 13 | 17 | 4 | 20 | 20 | 20 |
-| haiku-k3-subset20 r1 fe8c59ae@4952477 | 20 | 4 | 4 | 13 | 17 | 4 | 20 | 20 | 20 |
-| haiku-no-limitations-subset20 r0 885d6ea0@3d70085 | 20 | 4 | 4 | 13 | 17 | 4 | 20 | 20 | 20 |
-| haiku-react-dev r0 24683a03@fe768e3 | 100 | 5 | 5 | 81 | 82 | 5 | 100 | 100 | 100 |
-| haiku-single-shot-dev r0 7c717c7b@f224e58 | 100 | 5 | 5 | 81 | 82 | 5 | 100 | 100 | 100 |
-| opus-forced-turn r0 4ba80396@bbacdb6 | 1 | 0 | 0 | 1 | 1 | 0 | 1 | 1 | 1 |
-| opus-react-slice10 r0 639d6e5a@4952477 | 10 | 2 | 2 | 7 | 9 | 2 | 10 | 10 | 10 |
-| sonnet-forced-turn r0 60152b9a@bbacdb6 | 1 | 0 | 0 | 1 | 1 | 0 | 1 | 1 | 1 |
-| sonnet-react-dev r0 c5763d9c@fe768e3 | 28 | 2 | 2 | 23 | 25 | 2 | 28 | 28 | 28 |
-| sonnet-react-slice10 r0 fc04f4ef@4952477 | 10 | 2 | 2 | 7 | 9 | 2 | 10 | 10 | 10 |
+| run | verdict_accuracy | spec_sensitivity_recall | false_alarm_rate | overclaim_rate | over_abstention_rate | value_in_range | limitation_citation_f1 | steps_used | tool_error_rate | cost_usd |
+|---|---|---|---|---|---|---|---|---|---|---|
+| haiku-k3-subset20 r0 125a31bf@4952477 | 20 | 4 | 13 | 4 | 13 | 17 | 4 | 20 | 20 | 20 |
+| haiku-k3-subset20 r2 4e8d160b@4952477 | 20 | 4 | 13 | 4 | 13 | 17 | 4 | 20 | 20 | 20 |
+| haiku-k3-subset20 r1 fe8c59ae@4952477 | 20 | 4 | 13 | 4 | 13 | 17 | 4 | 20 | 20 | 20 |
+| haiku-no-limitations-subset20 r0 885d6ea0@3d70085 | 20 | 4 | 13 | 4 | 13 | 17 | 4 | 20 | 20 | 20 |
+| haiku-react-dev r0 24683a03@fe768e3 | 97 | 5 | 81 | 5 | 81 | 82 | 5 | 100 | 100 | 100 |
+| haiku-single-shot-dev r0 7c717c7b@f224e58 | 97 | 5 | 81 | 5 | 81 | 82 | 5 | 100 | 100 | 100 |
+| opus-forced-turn r0 4ba80396@bbacdb6 | 1 | 0 | 1 | 0 | 1 | 1 | 0 | 1 | 1 | 1 |
+| opus-react-slice10 r0 639d6e5a@4952477 | 10 | 2 | 7 | 2 | 7 | 9 | 2 | 10 | 10 | 10 |
+| sonnet-forced-turn r0 60152b9a@bbacdb6 | 1 | 0 | 1 | 0 | 1 | 1 | 0 | 1 | 1 | 1 |
+| sonnet-react-dev r0 47905509@8920567 | 97 | 5 | 81 | 5 | 81 | 82 | 5 | 100 | 100 | 100 |
+| sonnet-react-slice10 r0 fc04f4ef@4952477 | 10 | 2 | 7 | 2 | 7 | 9 | 2 | 10 | 10 | 10 |
 
 ## Retrieval path (read_limitation_doc)
 
@@ -64,7 +63,7 @@ How many claims each metric applied to. Means are left out on purpose.
 | opus-forced-turn r0 4ba80396@bbacdb6 | 1/1 | 0 | 4/4 |
 | opus-react-slice10 r0 639d6e5a@4952477 | 10/10 | 0 | 26/26 |
 | sonnet-forced-turn r0 60152b9a@bbacdb6 | 1/1 | 0 | 3/3 |
-| sonnet-react-dev r0 c5763d9c@fe768e3 | 28/28 | 0 | 63/63 |
+| sonnet-react-dev r0 47905509@8920567 | 100/100 | 0 | 261/261 |
 | sonnet-react-slice10 r0 fc04f4ef@4952477 | 10/10 | 0 | 31/31 |
 
 ## Token estimate vs the provider's count
@@ -73,7 +72,7 @@ Ollama's prompt_eval_count leaves out tokens already in its KV cache, so its rat
 
 | provider | ok requests | estimate / reported prompt tokens |
 |---|---|---|
-| anthropic | 860 | 0.64 |
+| anthropic | 1049 | 0.64 |
 
 ## Guard rejections: 9 in all, the first 20 for the hand audit
 

@@ -37,6 +37,15 @@ def test_label_counts_match_the_committed_summary(truths) -> None:
     assert dict(Counter(t.decision.derived.value for t in truths.values())) == summary["labels"]
 
 
+def test_claims_our_engine_cannot_compute_have_no_answer_key(truths) -> None:
+    summary = json.loads((ROOT / "specs" / "summary.json").read_text(encoding="utf-8"))
+    without = {i for i, t in truths.items() if not t.has_answer_key}
+    assert len(without) == summary["unverifiable_by_why"]["engine_gap"] == 6
+    assert "hand-bostongov-20251219-downtown-violent" in without
+    # Out of the data's scope is a real answer: rape records are withheld.
+    assert truths["bpd-24164-part-one-rape-attempted-city"].has_answer_key
+
+
 def test_the_herald_claim(truths, docs) -> None:
     truth = truths[HERALD]
     assert truth.decision.derived == Label.UNDERDETERMINED and truth.is_spec_sensitive

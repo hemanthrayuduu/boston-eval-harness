@@ -76,7 +76,11 @@ def load_ground_truth(
         if claim_id in truths:
             raise ValueError(f"{path}:{number}: duplicate claim_id {claim_id!r}")
         decision = decision_from_record(record)
+        engine_gap = any(reason.startswith("engine_gap") for reason in record.get("not_computable", ()))
         truths[claim_id] = GroundTruth(
-            claim_id, decision, required_limitations(decision.dominant_driver, limitations)
+            claim_id,
+            decision,
+            required_limitations(decision.dominant_driver, limitations),
+            has_answer_key=not (decision.derived == Label.UNVERIFIABLE and engine_gap),
         )
     return truths

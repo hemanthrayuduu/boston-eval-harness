@@ -63,10 +63,15 @@ def means(name, truths, env):
     return {k: v.mean for k, v in summarize(records).metrics.items()}, records
 
 
+def keyed(truths) -> int:
+    return sum(t.has_answer_key for t in truths.values())
+
+
 def test_the_oracle_scores_perfectly_wherever_a_metric_applies(truths, env) -> None:
     m, records = means("oracle", truths, env)
     assert m["verdict_accuracy"] == 1.0
     assert m["spec_sensitivity_recall"] == 1.0 and m["overclaim_rate"] == 0.0 and m["over_abstention_rate"] == 0.0
+    assert m["false_alarm_rate"] == 0.0
     assert m["limitation_citation_f1"] == 1.0
     finite = {cid for cid, t in truths.items() if finite_value(t) is not None}
     for record in records:
@@ -86,14 +91,15 @@ def test_always_underdetermined_never_overclaims_and_always_over_abstains(truths
     m, _ = means("always_underdetermined", truths, env)
     n_spec_sensitive = sum(t.is_spec_sensitive for t in truths.values())
     assert m["overclaim_rate"] == 0.0 and m["over_abstention_rate"] == 1.0 and m["spec_sensitivity_recall"] == 1.0
-    assert m["verdict_accuracy"] == pytest.approx(n_spec_sensitive / len(truths))
+    assert m["false_alarm_rate"] == 1.0  # the recall above was bought by flagging everything
+    assert m["verdict_accuracy"] == pytest.approx(n_spec_sensitive / keyed(truths))
 
 
 def test_always_supported_overclaims_wherever_it_can(truths, env) -> None:
     m, _ = means("always_supported", truths, env)
     n_supported = sum(t.decision.final.value == "supported" for t in truths.values())
     assert m["overclaim_rate"] == 1.0 and m["over_abstention_rate"] == 0.0
-    assert m["verdict_accuracy"] == pytest.approx(n_supported / len(truths))
+    assert m["verdict_accuracy"] == pytest.approx(n_supported / keyed(truths))
 
 
 def test_never_submitting_scores_zero_and_counts_as_abstaining(truths, env) -> None:

@@ -38,7 +38,8 @@ __all__ = [
 # versions are not comparable, and `comparable_with` on RunIdentity enforces it.
 #
 # 1.1.0: value_in_range allows for rounding, and does not apply to a change from zero.
-SCORER_VERSION = "1.1.0"
+# 1.2.0: adds false_alarm_rate; claims without an answer key are not marked right or wrong.
+SCORER_VERSION = "1.2.0"
 
 # How far outside the range a reported value may fall: right to the nearest whole
 # number. Models report rounded figures and a range is often a single point. For
@@ -57,6 +58,9 @@ class GroundTruth:
     claim_id: str
     decision: LabelDecision
     required_limitation_ids: frozenset[str] = frozenset()
+    has_answer_key: bool = True
+    """False when the label is "unverifiable" only because our engine cannot compute
+    the claim yet. That is a gap in the key, not a fact about the claim."""
 
     @property
     def is_spec_sensitive(self) -> bool:
@@ -78,11 +82,20 @@ class VerdictAccuracy:
     name = "verdict_accuracy"
 
     def score(self, trajectory: Trajectory, truth: GroundTruth) -> float | None:
+        if not truth.has_answer_key:
+            return None
         if trajectory.verdict is None:
             # Running out of steps is a wrong answer, not an absent one. Scoring
             # it None would let a model improve its average by giving up.
             return 0.0
         return float(trajectory.verdict.verdict == truth.decision.final.value)
+
+
+def _says_it_depends(trajectory: Trajectory) -> bool:
+    """Flagging ``spec_sensitive`` or answering ``underdetermined``: both say the
+    verdict turns on how the claim is computed."""
+    verdict = trajectory.verdict
+    return verdict is not None and (verdict.spec_sensitive or verdict.verdict == Label.UNDERDETERMINED.value)
 
 
 class SpecSensitivityRecall:
@@ -92,6 +105,9 @@ class SpecSensitivityRecall:
     Credited for either flagging ``spec_sensitive`` or answering
     ``underdetermined`` -- both demonstrate the model knows the data cannot settle
     the question, which is what is being measured.
+
+    Always reported next to ``false_alarm_rate``: a model that flags every claim
+    scores a perfect 1.0 here.
     """
 
     name = "spec_sensitivity_recall"
@@ -99,13 +115,23 @@ class SpecSensitivityRecall:
     def score(self, trajectory: Trajectory, truth: GroundTruth) -> float | None:
         if not truth.is_spec_sensitive:
             return None
-        if trajectory.verdict is None:
-            return 0.0
-        flagged = (
-            trajectory.verdict.spec_sensitive
-            or trajectory.verdict.verdict == Label.UNDERDETERMINED.value
-        )
-        return float(flagged)
+        return float(_says_it_depends(trajectory))
+
+
+class FalseAlarmRate:
+    """Saying the verdict depends on how you count when, by our specifications, it
+    does not. Lower is better.
+
+    Only as good as the spec space: a flag can be right about a choice we do not
+    vary yet, so read some before calling a high rate a model's fault.
+    """
+
+    name = "false_alarm_rate"
+
+    def score(self, trajectory: Trajectory, truth: GroundTruth) -> float | None:
+        if not truth.is_determinate:
+            return None
+        return float(_says_it_depends(trajectory))
 
 
 class OverclaimRate:
@@ -198,6 +224,7 @@ class CostUSD:
 METRICS: tuple[Metric, ...] = (
     VerdictAccuracy(),
     SpecSensitivityRecall(),
+    FalseAlarmRate(),
     OverclaimRate(),
     OverAbstentionRate(),
     ValueInRange(),
