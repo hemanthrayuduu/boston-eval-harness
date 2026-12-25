@@ -63,14 +63,10 @@ been run yet.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    data[("City open data,<br/>frozen copy")] --> key["Answer key,<br/>worked out by code"]
-    claims["151 real claims"] --> key
-    claims --> agent["AI agent with<br/>read-only SQL"]
-    data --> agent
-    key --> score["Score"]
-    agent --> score
+```text
+City's open data, frozen ─┐     ┌─> Answer key, worked out by code ─┐
+                          ├─────┤                                   ├─> Score
+151 real claims ──────────┘     └─> AI agent with read-only SQL ────┘
 ```
 
 1. **Freeze the data.** 54 files from [Analyze Boston](https://data.boston.gov), 2.3 million rows,
@@ -121,14 +117,15 @@ With the data built, you can run an agent on one practice claim. It costs less t
 Claude Haiku 5.5. Copy `.env.example` to `.env`, add your Anthropic API key, then:
 
 ```bash
-uv run python -m harness.shakedown run experiments/shakedown-claude.toml --only haiku-react-dev --limit 1
+uv run python -m harness.shakedown run experiments/shakedown-claude.toml \
+    --only haiku-react-dev --limit 1
 ```
 
 ## Where things are
 
 | Folder | What's in it |
 |---|---|
-| `claims/` | The 151 claims with their sources, and the code that read them out of 305 police reports |
+| `claims/` | The 151 claims with their sources, and the code that reads the police reports |
 | `specs/` | Works out the answer key |
 | `ingest/` | Downloads the city's data and builds the database |
 | `env/` | The agent: its tools, SQL checks, sandbox and model connections |
