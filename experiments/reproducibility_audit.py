@@ -20,9 +20,10 @@ No model is involved. The audit writes, under
 * ``summary.json`` and ``tables.md`` -- the aggregates the write-up
   (``experiments/REPRODUCIBILITY.md``) cites.
 
-Two derived comparisons isolate known causes. **Rape**: BPD's Part One total
-includes rape and the open data has none, so the total is also compared with
-rape subtracted. **Revision**: BPD restates each year's figures a year later as
+Two derived comparisons isolate known causes. **Exclusions**: BPD's Part One
+total includes rape and domestic aggravated assault and the open data has
+neither, so the total is also compared with rape, then both, subtracted.
+**Revision**: BPD restates each year's figures a year later as
 the "prior" column, over a window one day shorter (weeks end on Sundays, which
 shift a day a year); adding back the open data's count for the dropped day gives
 an estimate of how much BPD revised its own figure.
@@ -376,12 +377,15 @@ def summarize(records: list[dict[str, Any]], snapshot: date | None = None) -> di
         "revision_pct_by_measure": {m: _quantiles([r["revision_pct"] for r in revisions if r["measure"] == m])
                                     for m in sorted({r["measure"] for r in revisions})},
         "pct_gap_by_report_age": _by_age(city, snapshot) if snapshot else {},
-        "totals_direction_bpd_vs_open": {
-            f"{b}->{o}": n for (b, o), n in sorted(
-                defaultdict_count((r["bpd_direction"], r["open_direction"]) for r in city if r["measure"] == "Totals").items()
-            )
-        },
+        "totals_direction_bpd_vs_open": _directions(city, "Totals"),
+        "totals_direction_same_crimes": _directions(city, "Totals excluding rape and domestic aggravated assault"),
     }
+
+
+def _directions(city: list[dict[str, Any]], measure: str) -> dict[str, int]:
+    """How many reports fall in each (BPD's direction, the open data's direction) pair."""
+    pairs = defaultdict_count((r["bpd_direction"], r["open_direction"]) for r in city if r["measure"] == measure)
+    return {f"{b}->{o}": n for (b, o), n in sorted(pairs.items())}
 
 
 def defaultdict_count(items) -> dict:
@@ -428,8 +432,12 @@ def _age_table(block: dict[str, dict[str, Any]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _direction_table(title: str, block: dict[str, int]) -> str:
+    lines = [f"### {title}", "", "| BPD -> open | reports |", "|---|---|", *[f"| {k} | {n} |" for k, n in block.items()]]
+    return "\n".join(lines) + "\n"
+
+
 def render(summary: dict[str, Any]) -> str:
-    crosstab = summary.get("totals_direction_bpd_vs_open", {})
     return "\n".join([
         "# Reproducibility audit: generated tables",
         "",
@@ -448,12 +456,11 @@ def render(summary: dict[str, Any]) -> str:
         ),
         _quantile_table("BPD's own revisions a year later, % of first-published figure", summary["revision_pct_by_measure"], "measure", "revision %"),
         _age_table(summary.get("pct_gap_by_report_age", {})),
-        "### Citywide Part One total: BPD's direction vs the open data's",
-        "",
-        "| BPD -> open | reports |",
-        "|---|---|",
-        *[f"| {k} | {n} |" for k, n in crosstab.items()],
-        "",
+        _direction_table("Citywide Part One total: BPD's direction vs the open data's", summary.get("totals_direction_bpd_vs_open", {})),
+        _direction_table(
+            "The same, on the crimes both include: BPD's total without rape and domestic aggravated assault",
+            summary.get("totals_direction_same_crimes", {}),
+        ),
     ])
 
 

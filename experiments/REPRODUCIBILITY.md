@@ -63,10 +63,14 @@ Robbery's is noisier. Shootings don't show it at all (gap about 0), consistent w
 
 The consequence for the direction of change is large. **For the citywide Part One total, BPD
 reported a decline or no change in 73 of 152 weekly reports where the open data now shows an
-increase** (39 "down → up", 34 "flat → up"). The two agree on direction in 38% of reports. None of
-this requires anyone to have done anything wrong. It is what comparing a preliminary figure with
-a revised one produces. But a reader of the weekly posts sees a systematically rosier trend than
-the final data supports.
+increase** (39 "down → up", 34 "flat → up"). The two agree on direction in 38% of reports.
+
+Part of BPD's total is not in the open data at all, so the fairer count leaves it out. **On the
+crimes both include (BPD's total without rape and domestic aggravated assault), it is 69 of 152**,
+and the two agree in 43%. Either way, every disagreement on direction runs the same way, with
+BPD's trend looking better than the open data's. None of this requires anyone to have done
+anything wrong. It is what comparing a preliminary figure with a revised one produces. But a
+reader of the weekly posts sees a systematically rosier trend than the final data supports.
 
 The oldest reports, from 2023, show an extra few points of gap. Their prior column, 2022, sits
 in a separately published yearly file whose counts are relatively low against BPD's restated

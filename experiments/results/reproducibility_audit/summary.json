@@ -959,5 +959,13 @@
     "flat->flat": 5,
     "flat->up": 34,
     "up->up": 25
+  },
+  "totals_direction_same_crimes": {
+    "down->down": 27,
+    "down->flat": 18,
+    "down->up": 36,
+    "flat->flat": 9,
+    "flat->up": 33,
+    "up->up": 29
   }
 }

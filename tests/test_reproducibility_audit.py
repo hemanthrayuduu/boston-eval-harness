@@ -10,7 +10,7 @@ from datetime import date, datetime
 import duckdb
 import pytest
 
-from experiments.reproducibility_audit import _geo_count, audit, summarize, window_counts
+from experiments.reproducibility_audit import _geo_count, audit, render, summarize, window_counts
 from ingest.manifest import Manifest, file_sha256
 
 
@@ -131,3 +131,19 @@ def test_summary_counts_direction_agreement_and_age(snapshot, tmp_path) -> None:
     robbery = summary["citywide_by_measure"]["Robbery & Attempted"]
     assert robbery["direction_agrees"] == 1.0 and robbery["reports"] == 1
     assert summary["totals_direction_bpd_vs_open"]
+
+
+def test_direction_is_also_compared_on_the_crimes_both_sources_include(snapshot, tmp_path) -> None:
+    """BPD's total rises only through rape and domestic assaults, which the open data
+    leaves out. On the crimes both include, neither side moves."""
+    db, manifest = snapshot
+    figures = [
+        bpd(2, "Domestic Aggravated Assault", 1, 6),
+        bpd(2, "Non-Domestic Aggravated Assault", 0, 1),
+        bpd(2, "Rape & Attempted", 5, 6),
+        bpd(2, "Totals", 10, 16),
+    ]
+    summary = summarize(audit(write(tmp_path, figures), db, manifest))
+    assert summary["totals_direction_bpd_vs_open"] == {"up->flat": 1}
+    assert summary["totals_direction_same_crimes"] == {"flat->flat": 1}
+    assert "| flat->flat | 1 |" in render(summary)
