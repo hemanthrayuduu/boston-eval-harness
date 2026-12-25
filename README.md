@@ -100,7 +100,7 @@ uv sync --locked --extra dev
 uv run pytest
 ```
 
-The 964 tests take about a minute and need no API key, data or network access.
+The 965 tests take about a minute and need no API key, data or network access.
 
 To download the city's data and rebuild the answer key:
 

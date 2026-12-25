@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import signal
+import threading
 from collections import Counter
 
 __all__ = ["POINTS", "hit"]
@@ -30,3 +31,6 @@ def hit(name: str) -> None:
     _hits[name] += 1
     if _hits[name] == int(count or 1):
         os.kill(os.getpid(), signal.SIGKILL)
+        # The signal may land a moment later when a worker thread sends it (macOS), and
+        # the caller must not do any more work in the meantime.
+        threading.Event().wait()
