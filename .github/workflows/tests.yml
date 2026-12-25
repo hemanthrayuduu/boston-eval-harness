@@ -24,14 +24,18 @@ jobs:
       # this workflow was Linux-only while macOS stayed green for two months.
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macOS runs only when started by hand (Actions > tests > Run workflow).
+        # GitHub's Mac machines are sometimes all busy, and a job that never starts
+        # marks the commit as failed. Development happens on a Mac, so the suite
+        # already runs there before every push; Linux is what this gate has to cover.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
         python: ["3.12", "3.13"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -58,8 +62,8 @@ jobs:
     name: lockfile is current
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Check uv.lock matches pyproject.toml
         # Catches a dependency edited without re-locking, which would put CI and
         # every developer on different versions.
