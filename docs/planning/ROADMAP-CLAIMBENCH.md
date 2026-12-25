@@ -642,7 +642,7 @@ publishable result — which is not true of v2, where nothing lands before week 
 
 **If you need to compress:** cut Phase 8 to `tool_ablation` + `model_compare` only, and cut the
 Inspect port. Do not cut Phase 2 (the method), Phase 5 (the harness), or Phase 9 (the statistics)
-— those three *are* the portfolio.
+— those three *are* the project.
 
 ---
 

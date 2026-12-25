@@ -1,10 +1,11 @@
 # STATUS — BostonClaimBench
 
 Where the project stands, and what to do next. This is the working checklist.
-`ROADMAP-CLAIMBENCH.md` is the design; this file tracks progress against it.
+`docs/planning/ROADMAP-CLAIMBENCH.md` is the original design; this file tracks progress.
 Update it at the end of every work session.
 
-**Last updated:** 2026-12-24 · **Branch:** `claude/eval-harness-roadmap-review-yr1bxk` (not merged to `main`)
+**Last updated:** 2026-12-25 · **Branch:** `main`, since 2026-12-25. Everything before that was built on
+`claude/eval-harness-roadmap-review-yr1bxk`.
 
 ---
 
@@ -12,19 +13,18 @@ Update it at the end of every work session.
 
 | | |
 |---|---|
-| Plan in force | `ROADMAP-CLAIMBENCH.md` (the claim-verification benchmark). `roadmap.md` is the fallback. |
-| Code | ~7.4k lines of Python in 6 packages (`env/` 1.5k, `harness/` 0.7k, `specs/` 1.4k, `ingest/` 1.9k, `claims/` 1.4k, `experiments/` 0.5k) plus ~4.4k lines of tests (counted 2026-09-26) |
-| Tests | **963, all passing on macOS** (2026-12-24, DuckDB 2.0.0), including the 15 kill-and-resume cases. Linux passes in CI. About 300 are one check repeated per claim. All offline. |
+| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. Being planned: nothing is designed, run or spent yet (§5). |
+| Original design | `docs/planning/ROADMAP-CLAIMBENCH.md`, the claim-verification benchmark. Built through its Phase 5. Its later phases wait on the OpenContext work. |
+| Code | ~9.6k lines of Python in 6 packages (`env/` 1.9k, `harness/` 2.3k, `specs/` 1.5k, `ingest/` 1.9k, `claims/` 1.6k, `experiments/` 0.5k) plus ~6.7k lines of tests (counted 2026-12-25) |
+| Tests | **964, all passing on macOS** (2026-12-25, DuckDB 2.0.0), including the 15 kill-and-resume cases. Linux passes in CI. About 300 are one check repeated per claim. All offline. |
 | Data | **Pulled, built and sealed 2026-12-24** on this Mac (§4n). 54 resources, 2,299,608 rows; build: 12 tables, 1,943,371 rows. `data/raw/` and `data/boston.duckdb` are gitignored; `data/manifest.json` is committed and sealed. Earlier snapshots: 2026-12-23 (§4m), 2026-09-23 (§4a, §4b). |
 | Claims | **Corpus v0.2.0: 151 claims** (unchanged; `specs/curves.jsonl` recomputed on the December snapshot, 8 labels moved — §4m). 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
 | LLM calls | **Shakedown done 2026-12-24 on Claude** (§4n, `experiments/SHAKEDOWN.md`): Haiku 5.5 and Sonnet 5.6 on all 100 dev claims, Opus 5.6 on 10. **$6.43 of the $10 budget spent, $3.07 left under the $9.50 cap** (`python -m harness.shakedown budget`). Diagnostics only; no published result yet. The API key is in `.env`. |
-| CI | **`.github/workflows/tests.yml`** (2026-11-17): offline suite on ubuntu+macos × py3.12+3.13, `uv sync --locked`, plus a `uv lock --check` job. Eval regression gates (pr_smoke replay, nightly, data_refresh) still to come. |
+| CI | **`.github/workflows/tests.yml`**: offline suite on ubuntu × py3.12+3.13 on every push, `uv sync --locked`, plus a `uv lock --check` job. **macOS runs only when started by hand** (since 2026-12-25): GitHub had no Mac machine free for the last two pushes, which marked them as failed. Eval regression gates (pr_smoke replay, nightly, data_refresh) still to come. |
 
-**In one line:** the parts that need no data and no LLM are built and tested: guard, sandbox, run
-identity, spec-curve engine, trace schema, pure scorer, CKAN ingest, and DB build. Real data is on
-disk, all 151 claims have v0 curves, and the reproducibility audit is written. The runner,
-cache, spending cap and per-claim ground truth are built and proven live on Claude (§4n). **Next:
-make the "underdetermined" labels real before spending more on models** (§4n, 1).
+**In one line:** the benchmark and its harness are built, tested, and proven live on Claude (§4n), and
+the reproducibility audit is written. **Next: design the OpenContext evaluation** (§5). The
+"underdetermined" labels still need work before any score on them is published (§4n, 1).
 
 Hitting the network was blocked in the environment where the code was written. **It works from
 this Mac**, which unblocks Phase 1 (verified 2026-09-22, see §4).
@@ -35,7 +35,7 @@ this Mac**, which unblocks Phase 1 (verified 2026-09-22, see §4).
 
 | Phase | Item | File(s) | State |
 |---|---|---|---|
-| 0 | Project setup | `pyproject.toml` | Partial. Deps pinned. No `uv.lock` (gitignored on purpose), no `.env`, no LiteLLM or Ollama. |
+| 0 | Project setup | `pyproject.toml` | Done. Locked by `uv.lock`; key names are in `.env.example`. LiteLLM turned out not to be needed. |
 | 1 | CKAN client, datastore plus direct-download fallback | `ingest/ckan_client.py`, `ingest/http.py` | Done, tested offline against fakes |
 | 1 | Pull to Parquet, seal manifest | `ingest/pull.py` (`python -m ingest.pull`), `ingest/manifest.py` | Done. **Run live** 2026-09-23: 0 failures, 9 alternate renderings skipped and listed |
 | 1 | XLSX parsing (all sheets), fallback when the datastore is empty | `ingest/ckan_client.py` | Done. Needed for the offense-code table and field dictionaries |
@@ -66,7 +66,7 @@ Phases 3 and 6–12 have not started.
 
 ## 3. Bugs and gaps found in this review
 
-B1–B4 fixed 2026-09-22, B5 fixed 2026-09-23, B7 fixed 2026-09-27 (`303cf9f`, `976ec77`). B6 still open.
+B1–B4 fixed 2026-09-22, B5 fixed 2026-09-23, B7 fixed 2026-09-27 (`303cf9f`, `976ec77`), B6 and B8 closed 2026-11-17.
 
 - ~~**B1. Sandbox fails on macOS.**~~ **Fixed.** `env/_worker.py::_apply_memory_cap` calls
   `setrlimit(RLIMIT_AS, …)`. Darwin rejects that with `ValueError: current limit exceeds maximum
@@ -873,7 +873,13 @@ schemas need harmonising), 3 data dictionaries, and the 2 boundary CSVs (no geom
 
 Work top-down. Tick boxes and move items to §6 as they land.
 
-### Now: unblock and clean up (about half a day)
+### Now: evaluate OpenContext
+- [x] Choose an official project to evaluate: OpenContext (2026-12-25). The City runs it from `CityOfBoston/OpenContext`; active development is at `sgarcese/OpenContext`, which welcomes issues and pull requests
+- [ ] **You: pick how to evaluate it** from the approaches on offer
+- [ ] Design doc in `docs/superpowers/specs/`, then **your approval**. No building or spending before that
+- [ ] Implementation plan, then build and run
+
+### Done: unblock and clean up
 - [x] **B1**: make the sandbox portable (DuckDB `memory_limit` plus a guarded rlimit). 251/251 on macOS.
 - [x] Re-run the suite on Linux — found and fixed the `RLIMIT_AS`/DuckDB 2.0 segfault (B8)
 - [x] **B2**: add `specs` and `ingest` to wheel packages
@@ -939,7 +945,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [ ] Record skipped resources in the manifest, not just the pull report (needs `MANIFEST_VERSION` 3)
 - [x] **DoD:** one claim end-to-end; kill and resume with zero duplicate spend. Proven offline at all 15 failpoints (at most 1 repeat, only for a kill between a response arriving and its cache commit, spec §7.1); proven live 2026-12-24 with a real `kill -9` at 14 of 100 claims: 0 duplicate fetches (§4n)
 
-### Later (see roadmap for details)
+### Later (see `docs/planning/ROADMAP-CLAIMBENCH.md` for details)
 - [ ] Phase 6: metrics CLI, dev/test split (100/50), first frontier run, numbers in README
 - [ ] Phase 7: corpus to 250, hand labels, second labeler on 40, MDE
 - [ ] Phase 8: experiment battery (model compare, tool ablation incl. oracle and anti-oracle, scaffolds, step budget, prompt ceiling, memorization)
@@ -986,9 +992,10 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-09-27 | `5767351`…`44bf20f` | Shakedown M1 (plan Tasks 1–13): dev/test split and subsets, per-claim ground truth, run identity v2, deterministic tool output, bounded spill dir (B7), error taxonomy, trace schema v2, HF preset and Ollama `num_ctx`, failpoints, response cache, request log, quota gate, resumable runner, Tier 1 scorer-bound and kill-and-resume tests, shakedown CLI. 608 tests |
 | 2026-10-13 | — | Stage 1 gate passes (608 tests, split check). Stage 0 partial: largest prompt 3,493 tokens; outputs deterministic. `qwen3:4b` pull interrupted |
 | 2026-12-24 | `3d29ef9` | Claude connection on the official SDK, $9.50 hard cap, `refused` as its own outcome, paid run plan. 649 tests |
-| 2026-12-24 | `bbacdb6`…(this commit) | Shakedown run live on Claude and reported (§4n): $2.01 spent. Fixed the ablation prompt naming a missing tool and a thin worst-case token margin. Found that most claims ask about counts the label ignores. 650 tests |
+| 2026-12-24 | `bbacdb6`…`a1e4a9d` | Shakedown run live on Claude and reported (§4n): $2.01 spent. Fixed the ablation prompt naming a missing tool and a thin worst-case token margin. Found that most claims ask about counts the label ignores. 650 tests |
 | 2026-12-24 | `47f7d51`…`8920567` | Merged the other session's CI, DuckDB 2.0 and December work; dev/test split frozen when labels move; Linux CI green for the first time; claims state what they are judged on; non-domestic assault computed; scorer 1.1.0; fresh snapshot; Haiku re-run (86 of 100), Sonnet 28 of 100 before the account limit. 960 tests |
-| 2026-12-24 | (this commit) | Full Sonnet run (100 of 100); `false_alarm_rate`; claims without an answer key unmarked; found that 6 of 8 "underdetermined" labels are tolerance accidents. 963 tests |
+| 2026-12-24 | `6679b6e` | Full Sonnet run (100 of 100); `false_alarm_rate`; claims without an answer key unmarked; found that 6 of 8 "underdetermined" labels are tolerance accidents. 963 tests |
+| 2026-12-25 | (this commit) | Repo opened up for visitors and merged to `main`: new README, planning documents moved to `docs/planning/`, `.env.example`, macOS CI by hand only. The audit re-run on September's snapshot reproduces all 39,016 rows, and now also compares direction on only the crimes both sources include: 69 of 152 reports, against 73 on raw totals. OpenContext chosen as the project to evaluate. 964 tests |
 
 ---
 
@@ -999,3 +1006,4 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - Scoring is pure. Any change to a metric bumps `SCORER_VERSION`.
 - `not computable` (`None`) is distinct from `false` throughout the spec engine.
 - Commit messages follow `Add <thing> (<N> tests)`.
+- `main` is what visitors see. Work on a branch and merge by pull request with a merge commit.

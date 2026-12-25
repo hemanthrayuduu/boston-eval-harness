@@ -1,7 +1,8 @@
 # Harness shakedown
 
-> **These are harness diagnostics from unpinned and small models. They are not results.**
-> There are deliberately no per-model accuracy tables here.
+> **These are diagnostics of the harness and its answer key. They are not results.**
+> Section 10 puts two models side by side only to find faults in the key, so please don't read it
+> as a ranking.
 
 Finished 2026-12-24. Everything ran on the 100 dev claims or subsets of them; the 51 test
 claims were not touched. Raw tables: `experiments/results/shakedown/tables.md`. Working

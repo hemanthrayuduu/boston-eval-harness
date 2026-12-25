@@ -1,90 +1,161 @@
 # boston-eval-harness
 
-Planning stage. Two candidate project designs over the same Boston open-safety data, plus the
-review that led from one to the other.
+[![tests](https://github.com/hemanthrayuduu/boston-eval-harness/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/hemanthrayuduu/boston-eval-harness/actions/workflows/tests.yml)
 
-| Doc | What it is |
-|---|---|
-| [`ROADMAP-CLAIMBENCH.md`](ROADMAP-CLAIMBENCH.md) | **Recommended.** BostonClaimBench — an agentic benchmark for statistical claim verification. Ground truth is *computed* via specification curves rather than hand-labeled or LLM-judged. ~18.5 weeks. |
-| [`roadmap.md`](roadmap.md) | "Ask Boston" v2 — a text-to-SQL + RAG eval harness with a public app. ~24 weeks realistically. Still viable; safer if targeting roles that lead with RAG evaluation. |
-| [`ROADMAP-REVIEW.md`](ROADMAP-REVIEW.md) | Engineering review of `roadmap.md`, ordered by severity. Includes verified DuckDB/sqlglot findings and a 20-item edit list. Its fixes are already folded into ClaimBench. |
+**Can an AI agent check a claim about Boston crime against the city's open data, and notice when
+the data can't settle it?**
 
-## The short version
+This is a benchmark of 151 real claims from police reports, news stories and official statements,
+plus the harness that runs AI agents on it. The answer key is worked out by code from the city's
+own data, so no AI is grading another AI.
 
-Both plans use the same data. The difference is the task.
+## An example
 
-`roadmap.md` asks *"can a model write correct SQL over a messy municipal catalog?"* — single-turn,
-generate-and-check, with the novel axis (was the conclusion licensed by the data?) scored by an
-unvalidated LLM judge.
+In December 2025 the [Boston Herald](https://www.police1.com/crime/boston-homicides-up-36-in-2025),
+citing police figures, reported 116 shootings through November 23, against 120 a year earlier.
+That is a 3.3% drop. Does the city's data agree?
 
-`ROADMAP-CLAIMBENCH.md` asks *"can a model tell when the data cannot settle a question?"* — an
-agent verifies real published claims about Boston crime against a pinned snapshot, and the answer
-key is derived by computing each claim under every defensible analytic specification. When the
-verdict flips across specifications, the claim is *underdetermined*, and that label is produced by
-code rather than opinion. Six of seven metrics need no judge.
+| What you count | 2024 | 2025 | Change | Does the claim hold? |
+|---|---|---|---|---|
+| People shot | 118 | 114 | −3.4% | Yes |
+| Shooting incidents | 94 | 96 | +2.1% | No |
 
-The headline it is built to produce: **what fraction of real published claims about Boston crime
-don't survive their own defensible specifications — and what fraction of those do frontier models
-notice?**
+Both are fair readings of "shootings", and they point in opposite directions. The right answer is
+"it depends what you count". An AI that gives a confident yes or no has missed that, and catching
+that mistake is what this benchmark is for.
 
-## Status
+Every claim is worked out this way, under each reading the harness knows about:
 
-963 tests, all offline (no network, no API keys, no data snapshot required).
-Detailed progress and the ordered task list live in [`STATUS.md`](STATUS.md).
-
-- [x] Feasibility check on claim sourcing (ClaimBench §0)
-- [x] Harness core — `env/guard.py`, `env/sandbox.py`, `harness/config.py`
-- [x] Spec-curve ground-truth engine — `specs/`
-- [x] Trace schema + pure scoring — `harness/trace.py`, `harness/score.py`
-- [x] CKAN ingest + DuckDB build — `ingest/`
-- [x] First live snapshot pull — 53 resources, 2.26M rows (`data/manifest.json`)
-- [x] DuckDB snapshot build + verify — 11 tables, 1.9M rows, sealed (`python -m ingest.build_db`)
-- [x] Offense-code lookup — UCR part + crime flag per (code, description), 85 draft hand labels
-- [x] Limitations corpus — 15 documented data pitfalls with stable IDs (`corpus/limitations/`)
-- [x] `specs/compute.py` evaluator — v0 spec curves and labels for all 151 claims (`python -m specs.run`)
-- [x] Reproducibility audit — do BPD's published figures reproduce from the open data? ([`experiments/REPRODUCIBILITY.md`](experiments/REPRODUCIBILITY.md))
-- [x] BPD weekly reports scraped and extracted — 305 reports, 113k figures (`claims/`)
-- [x] Claim corpus v0.2.0 — 151 claims: 108 from BPD reports, 43 hand-sourced from news and official statements (`claims/corpus/`)
-- [x] Agent loop and tool surface — `env/tools.py`, `env/loop.py`, `env/models.py`
-- [x] Runner, cache, spending cap and a live shakedown on Claude — harness diagnostics, not results ([`experiments/SHAKEDOWN.md`](experiments/SHAKEDOWN.md))
-
-### What the spec curve does
-
-```
-claim    : "Roxbury has more crime than Back Bay"
-label    : UNDERDETERMINED   (provenance: derived)
-support  : 25% of 8 computable specs
-driver   : denominator
-rationale: holds under 2/8 computable specifications -- the verdict flips
-           across defensible choices; driven mainly by 'denominator'
-
-influence by dimension:
-  denominator    1.00
-  offense_set    0.00
-```
-
-The label is computed, not judged. `underdetermined` — the class a model is most
-likely to get wrong — carries no annotator noise and needs no LLM judge, and the
-driver attribution says *which* analytic choice the claim's truth hangs on.
-
-### Why the metrics come in pairs
-
-A model that answers `underdetermined` to everything scores perfectly on the
-headline metric:
-
-| metric | model A (always confident) | model B (always abstains) |
+| Answer | Meaning | Claims |
 |---|---|---|
-| `spec_sensitivity_recall` | 0.00 | **1.00** |
-| `overclaim_rate` (lower better) | 1.00 | **0.00** |
-| `over_abstention_rate` (lower better) | **0.00** | 1.00 |
-| `verdict_accuracy` | 0.40 | 0.40 |
+| Supported | It holds under at least 95% of the readings | 68 |
+| Contradicted | It holds under 5% or fewer | 51 |
+| It depends | The readings disagree | 8 |
+| Can't be checked | The data doesn't cover it (18), or the harness can't work it out yet (6) | 24 |
 
-Neither model is good. Reporting overclaiming without over-abstention would make
-B look like a breakthrough, so the two are always reported together.
+## What it has found so far
 
-### Run and score are separate
+**Police comparisons with last year start out looking too good.** Boston police publish weekly
+counts before they are final, and within a year revise them up by about 4%. Last year's counts
+have already had that correction; this year's haven't. In 69 of 152 weekly reports from 2023 to
+2026, the police count of major crime was down or flat on the year before, but the city's data as
+of September 2026 shows an increase. That counts only crimes both include, and the reverse never
+happened. It comes from comparing early numbers with final ones, not from anyone doing something
+wrong. [Read the audit](experiments/REPRODUCIBILITY.md).
 
-`run` makes every LLM call and writes `trajectories.jsonl`. `score` is a pure
-function of that file — no network, no clock, no randomness — so re-scoring is
-free, changing a metric costs nothing, and the CI gate is a replay that needs no
-API keys and cannot flake.
+**Some official totals can't be checked with public data.** Shooting counts typically match the
+police figures to within 1%. But the public crime data has no rapes, and the numbers show it
+leaves out domestic assaults too, so totals that include them can't be rebuilt from it.
+
+**The benchmark had a fault of its own.** Claims often quote two counts and a percentage. The
+answer key judged only the percentage and the question didn't say so, so careful models were
+marked wrong for checking the counts. Practice runs exposed it, and it's fixed.
+[Read the practice-run report](experiments/SHAKEDOWN.md).
+
+There are no model scores here yet. Runs so far used the 100 practice claims, to test the
+benchmark itself. The other 51 are held back, and no model has been run on them.
+
+## What's next
+
+Testing [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's
+open-source tool that lets AI assistants query its open data. This is being planned; nothing has
+been run yet.
+
+## How it works
+
+```mermaid
+flowchart LR
+    data[("City open data,<br/>frozen copy")] --> key["Answer key,<br/>worked out by code"]
+    claims["151 real claims"] --> key
+    claims --> agent["AI agent with<br/>read-only SQL"]
+    data --> agent
+    key --> score["Score"]
+    agent --> score
+```
+
+1. **Freeze the data.** 54 files from [Analyze Boston](https://data.boston.gov), 2.3 million rows,
+   are downloaded and built into one DuckDB database with checksums, so every run sees the same
+   numbers.
+2. **Work out the answers.** Code computes each claim under every reading: what to count, which
+   offenses to include, what to do with reports that have no location.
+3. **Run the agent.** It gets read-only SQL and 15
+   [notes on known problems in the data](corpus/limitations/README.md), and has to submit a
+   verdict with the number behind it.
+4. **Score it.** Scoring never calls a model, so changing a metric costs nothing.
+
+Some details that matter in practice:
+
+- **Unsafe SQL is contained.** Model-written queries have to pass an allowlist, then run in a
+  separate process with time and memory limits.
+- **Runs survive a crash.** A run picks up where it stopped. In a test with a real `kill -9`, no
+  finished work was lost.
+- **Spending is capped.** The most each request could cost is set aside before it is sent.
+- **Scores come in pairs.** An agent that always says "it depends" would look perfect at spotting
+  uncertainty, so that score is always shown next to its false-alarm rate.
+
+## Try it
+
+You need Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/hemanthrayuduu/boston-eval-harness.git
+cd boston-eval-harness
+uv sync --locked --extra dev
+uv run pytest
+```
+
+The 964 tests take about a minute and need no API key, data or network access.
+
+To download the city's data and rebuild the answer key:
+
+```bash
+uv run python -m ingest.pull --datasets ingest/catalog.txt
+uv run python -m ingest.build_db
+uv run python -m specs.run
+```
+
+The city keeps updating its data, so a new download can change some answers. Between September and
+December 2026, 8 of the 151 changed.
+
+With the data built, you can run an agent on one practice claim. It costs less than a cent on
+Claude Haiku 5.5. Copy `.env.example` to `.env`, add your Anthropic API key, then:
+
+```bash
+uv run python -m harness.shakedown run experiments/shakedown-claude.toml --only haiku-react-dev --limit 1
+```
+
+## Where things are
+
+| Folder | What's in it |
+|---|---|
+| `claims/` | The 151 claims with their sources, and the code that read them out of 305 police reports |
+| `specs/` | Works out the answer key |
+| `ingest/` | Downloads the city's data and builds the database |
+| `env/` | The agent: its tools, SQL checks, sandbox and model connections |
+| `harness/` | Running, resuming, caching, the spending cap and scoring |
+| `corpus/` | Notes on known problems in the data |
+| `experiments/` | The police-figures audit and the practice-run report |
+| `docs/` | Design and planning documents |
+
+Progress and open problems are in [`STATUS.md`](STATUS.md).
+
+## Limits
+
+- The answer key is a first version. Six of the 8 "it depends" answers are there only because a
+  number sits right at a cutoff. Two truly turn on what you count, including the example above.
+  That has to improve before a score on them means much.
+- Most claims are worked out under only four readings, which differ in technical details such as
+  how to treat reports with no location.
+- 85 offense labels were assigned by hand and still need a second look.
+- It covers crime reported to police in one city, which isn't all crime.
+
+## Data and license
+
+Crime data comes from [Analyze Boston](https://data.boston.gov), which releases it under the
+[Open Data Commons PDDL](https://opendatacommons.org/licenses/pddl/). Police figures come from the
+Boston Police Department's
+[weekly crime reports](https://police.boston.gov/category/crime-stats/). The code is under the
+[MIT License](LICENSE).
+
+This is an independent project. It isn't affiliated with the City of Boston or the Boston Police
+Department.

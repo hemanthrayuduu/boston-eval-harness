@@ -35,7 +35,7 @@ Table and column selection becomes the dominant failure mode. Most RAG eval proj
 only grade retrieval with LLM judges, so they cannot tell whether a retrieval improvement
 actually improved anything downstream. Here, execution accuracy is an **objective
 downstream metric**, so the causal chain `context_recall → execution_accuracy` is
-measurable. That closes a loop almost no RAG portfolio project closes.
+measurable. That closes a loop almost no RAG project closes.
 
 **Thesis 2 — correct SQL is not a correct answer.**
 Public-safety data has traps where the query is right and the conclusion is wrong:
@@ -68,7 +68,7 @@ against real labels instead of grading judges with judges.
 2. A quantified gap between `execution_correct` and `inference_valid` — models score high
    on the first, poorly on the second.
 3. A **prompt ceiling**: how much of gap (2) closes with better prompting alone, and how
-   much is a real capability limit. (See Phase 7. Do not let an interviewer be the one to
+   much is a real capability limit. (See Phase 7. Do not let a reviewer be the one to
    suggest this experiment.)
 
 ### Success criteria
@@ -198,7 +198,7 @@ Chosen for: nothing to run locally, fast iteration, low/zero recurring cost.
 |---|---|---|
 | LLM gateway | **LiteLLM** | One interface for Anthropic / OpenAI / local Ollama; enables the multi-model A/B |
 | API | **FastAPI** | Async native; shares the exact agent path the harness tests |
-| UI | **Streamlit** (v1) | Ship in a weekend. Nobody is hiring you for CSS. |
+| UI | **Streamlit** (v1) | Ship in a weekend. The evals are the point, not the CSS. |
 | Prod traces | **Postgres** (Supabase free tier) | Eval traces stay JSONL; production feedback needs queryability |
 | Hosting | Fly.io / Railway (API), Streamlit Community Cloud (UI) | Free/cheap tiers |
 | CI | **GitHub Actions** | The regression gate |
@@ -534,7 +534,7 @@ prompt-ceiling result with the residual gap stated.
 - [ ] Define `OverclaimRate` = fraction eliciting an unlicensed conclusion
 - [ ] Run across ≥3 models (one frontier, one mid, one local)
 
-**DoD:** per-model `OverclaimRate` table. The single most interview-legible artifact here.
+**DoD:** per-model `OverclaimRate` table. The single most legible artifact here.
 
 ---
 
@@ -625,7 +625,7 @@ sources, including where it is mediocre.
 - [ ] Link every landing-page claim to this page
 - [ ] Publish the failure taxonomy and the limitations corpus
 
-**DoD:** `/evals` is live. This page *is* the portfolio.
+**DoD:** `/evals` is live. This page *is* the project.
 
 ---
 
@@ -672,7 +672,7 @@ Either satisfies this phase.
       and write up what Inspect does better and what you gave up. That comparison essay
       proves you understand harnesses rather than having used one.
 
-**DoD:** you can sit in an interview and say: *"Retrieval recall explains X% of the
+**DoD:** you can say: *"Retrieval recall explains X% of the
 variance in execution accuracy on a 50-table catalog. Here's the ablation, here's the
 prompt ceiling on the inference-safety gap, and here's the gate that stops it regressing."*
 
@@ -698,14 +698,14 @@ prompt ceiling on the inference-safety gap, and here's the gate that stops it re
 | 13 Launch + feedback | opportunistic | — |
 | 14 Writeup | 1 wk | 16.5 wk |
 
-★ = the phases that differentiate this from every other portfolio project.
+★ = the phases that differentiate this from similar projects.
 
-**Minimum viable portfolio piece: Phases 0–10 (~13.5 weeks).** The app and evals page are
+**Minimum viable version: Phases 0–10 (~13.5 weeks).** The app and evals page are
 upside. If time compresses, cut Phase 11–12 scope before touching 5–9.
 
 **If you need something shippable sooner:** run Phases 0–6 with a 30-question golden set
 (~7 weeks) and publish the retrieval ablation alone. That is already a stronger artifact
-than most complete portfolio projects.
+than most complete projects.
 
 ---
 

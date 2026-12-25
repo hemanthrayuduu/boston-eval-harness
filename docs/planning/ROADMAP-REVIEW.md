@@ -4,7 +4,7 @@ Reviewed 2026-07-28. Verdict, then findings ordered by how much damage they do i
 
 ## Verdict
 
-This is a genuinely strong plan — better than the large majority of eval-harness portfolio
+This is a genuinely strong plan — better than the large majority of eval-harness
 projects, and the parts that are good are good for the right reasons: a deterministic oracle
 anchoring softer axes, judge validation against real labels, versioned snapshots, a data-refresh
 regression gate, and DoDs that force numbers into the README early. Keep the skeleton.
@@ -35,7 +35,7 @@ Nothing here requires abandoning the project. Most fixes are cheap if made now.
 
 Phase 1 asks you to count tokens and "confirm it exceeds a reasonable prompt budget." Sixty
 Analyze Boston datasets with column cards is on the order of 50k–200k tokens. That fits
-comfortably in 2026 frontier context windows. An interviewer will say so within thirty seconds,
+comfortably in 2026 frontier context windows. A reviewer will say so within thirty seconds,
 and the Phase 1 DoD ("token count exceeds prompt budget") will read as a premise you assumed and
 then went looking for evidence for.
 
@@ -96,11 +96,11 @@ As designed, that number will not survive scrutiny:
 4. **Drop "explains X% of variance"** from the Phase 14 DoD. Replace with: *"Perfect retrieval is
    worth +N points of execution accuracy on this catalog (95% CI …); our best retriever captures
    M of those N points at 1/K the cost of full-schema context."* That sentence is stronger, is
-   actually supported, and is the kind of thing a hiring manager repeats to someone else.
+   actually supported, and is the kind of thing a reader repeats to someone else.
 
 ### A3. The novelty claim is aimed at the wrong axis
 
-"Closes a loop almost no RAG portfolio project closes" — schema linking with downstream
+"Closes a loop almost no RAG project closes" — schema linking with downstream
 execution accuracy is a well-studied setting. Spider 2.0 (2025) is *specifically* the
 large-real-schema text-to-SQL benchmark; BIRD has been doing execution accuracy plus a
 cost/efficiency metric (VES) since 2023. Someone who knows that literature will read the claim
@@ -131,7 +131,7 @@ job descriptions screen for, but don't let it eat the differentiators.
 The document has no train/dev/test discipline anywhere. You author the golden set, then tune
 prompts (Phase 7), retrievers (Phase 6), and judge rubrics (Phase 9) against it, and publish
 the resulting numbers as measurements. That is the most basic eval-hygiene failure, and it is
-the one an eval-focused interviewer is most likely to probe.
+the one an eval-focused reviewer is most likely to probe.
 
 **Fix.** Split at authoring time, stratified by tier and `failure_tag`: **~60 dev / ~30 test**.
 Touch test *once*, at the end of Phase 12. Report both, and report the dev−test gap — a visible
@@ -191,7 +191,7 @@ noise; yours is the anchor for the whole harness, so its noise propagates into a
 - 8+ failure classes over 90 questions → ~10 per class → CI ≈ **±30 points**.
 - 25 adversarial items → an OverclaimRate of 40% has CI ≈ **±19 points**; two models 15 points
   apart are indistinguishable, so the "per-model OverclaimRate table" — billed as the single most
-  interview-legible artifact — may show nothing at all.
+  legible artifact — may show nothing at all.
 
 **Fix, three parts.**
 
@@ -370,7 +370,7 @@ query**, because `find_all(Table)` yields one table with an empty name. On a pub
 - run as a low-privilege user in a container with the db file mounted read-only
 
 Then add these as **harness self-tests** (see C6): ~15 known-malicious queries that must all be
-rejected. That test file is a strong portfolio artifact in its own right — "I tested my sandbox"
+rejected. That test file is a strong artifact in its own right — "I tested my sandbox"
 is rarer than it should be.
 
 Note this also breaks `table_recall`: function-based sources and CTE aliases yield no usable
@@ -460,7 +460,7 @@ exploration — that's the item with the highest ratio of value to effort in the
 
 All four money artifacts (ablation table, OverclaimRate table, judge κ, CI gate) land after
 week 9, and "do not advance until DoD is met" means a stall in Phase 2 leaves you with nothing
-demonstrable. A half-finished Phase 7 shows a hiring manager nothing.
+demonstrable. A half-finished Phase 7 shows a reader nothing.
 
 **Fix — ship a thin vertical slice, then deepen.** Get *all four* artifacts existing at reduced
 scale by ~week 6: 15 datasets, 25 questions, 4 arms (including `oracle_context` and
@@ -497,7 +497,7 @@ local side, and `voyage-3.x` / `text-embedding-3-large` / `gemini-embedding` hos
 **Use exact search, not ANN.** A few thousand column cards does not need a vector index.
 Brute-force cosine over a numpy array is exact, instant at this scale, and — the actual argument —
 **removes a confound**: with ANN, index recall loss is conflated with retriever quality, so your
-ablation measures two things at once. Keep LanceDB if you want it on the résumé, but pin exact
+ablation measures two things at once. Keep LanceDB if you want to use it, but pin exact
 search and say why. That reasoning is worth a paragraph in the writeup.
 
 **`rank_bm25` → `bm25s`.** Orders of magnitude faster, same interface shape. `rank_bm25` will be
@@ -526,7 +526,7 @@ over- or under-credit?), and note the per-arm cost of Ragas versus free determin
 (interesting: pass@1 vs pass@5 quantifies how much of "capability" is sampling luck) or drop it
 from `aggregate.py`.
 
-**Supabase free tier pauses after ~1 week of inactivity.** For a low-traffic portfolio app the
+**Supabase free tier pauses after ~1 week of inactivity.** For a low-traffic app the
 feedback store will be asleep exactly when someone visits. Use SQLite/Turso, or append JSONL to
 a volume. Not worth a dependency.
 
