@@ -13,7 +13,7 @@ Update it at the end of every work session.
 
 | | |
 |---|---|
-| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. Being planned: nothing is designed, run or spent yet (§5). |
+| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. **Designed the same day, waiting for your approval:** `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`. Nothing is built or spent on it yet (§5). |
 | Original design | `docs/planning/ROADMAP-CLAIMBENCH.md`, the claim-verification benchmark. Built through its Phase 5. Its later phases wait on the OpenContext work. |
 | Code | ~9.6k lines of Python in 6 packages (`env/` 1.9k, `harness/` 2.3k, `specs/` 1.5k, `ingest/` 1.9k, `claims/` 1.6k, `experiments/` 0.5k) plus ~6.7k lines of tests (counted 2026-12-25) |
 | Tests | **965, all passing on macOS** (2026-12-25, DuckDB 2.0.0), including the 15 kill-and-resume cases. Linux passes in CI. About 300 are one check repeated per claim. All offline. |
@@ -23,7 +23,7 @@ Update it at the end of every work session.
 | CI | **`.github/workflows/tests.yml`**: offline suite on ubuntu × py3.12+3.13 on every push, `uv sync --locked`, plus a `uv lock --check` job. **macOS runs only when started by hand** (since 2026-12-25): GitHub had no Mac machine free for two pushes in a row, which marked them as failed. Once machines were free, a crash-recovery test failed there too, on a different case each time. That was a fault in the test's kill switch, not in crash recovery: macOS lets a worker thread run on for a moment after it sends SIGKILL, long enough to save the response the kill was meant to lose. Fixed 2026-12-25 in `harness/failpoints.py` (the save slipped through in 55 of 120 local runs before, 0 of 300 after). Eval regression gates (pr_smoke replay, nightly, data_refresh) still to come. |
 
 **In one line:** the benchmark and its harness are built, tested, and proven live on Claude (§4n), and
-the reproducibility audit is written. **Next: design the OpenContext evaluation** (§5). The
+the reproducibility audit is written. **Next: your approval of the OpenContext design** (§5). The
 "underdetermined" labels still need work before any score on them is published (§4n, 1).
 
 Hitting the network was blocked in the environment where the code was written. **It works from
@@ -875,9 +875,16 @@ Work top-down. Tick boxes and move items to §6 as they land.
 
 ### Now: evaluate OpenContext
 - [x] Choose an official project to evaluate: OpenContext (2026-12-25). The City runs it from `CityOfBoston/OpenContext`; active development is at `sgarcese/OpenContext`, which welcomes issues and pull requests
-- [ ] **You: pick how to evaluate it** from the approaches on offer
-- [ ] Design doc in `docs/superpowers/specs/`, then **your approval**. No building or spending before that
-- [ ] Implementation plan, then build and run
+- [x] **You: pick how to evaluate it.** Picked 2026-12-25: all three. In order: tool checks with no AI (C), 81 practice crime claims (B), then 60 resident questions, the main result (A)
+- [x] Design doc: `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`
+- [ ] **You: approve the design.** No building or spending before that
+- [ ] Implementation plan
+- [ ] Start both copies of OpenContext through the recorder
+- [ ] Part C, then **you: open the first fixes under your name?**
+- [ ] Trial of 16 runs to measure the real cost
+- [ ] Part B
+- [ ] Write and check the 60 questions, then **you: read them before they are frozen**
+- [ ] Part A, the causes, and the report, then **you: publish?**
 
 ### Done: unblock and clean up
 - [x] **B1**: make the sandbox portable (DuckDB `memory_limit` plus a guarded rlimit). 251/251 on macOS.
