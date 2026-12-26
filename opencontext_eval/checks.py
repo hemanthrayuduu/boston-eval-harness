@@ -94,7 +94,7 @@ def _one_line(text: str, limit: int = 220) -> str:
 
 def _heading(text: str) -> str:
     """The line where a reply says what it found."""
-    return next((line.strip() for line in text.splitlines() if re.match(r"(Found|Showing|SQL Query Results|No )", line)), _one_line(text, 80))
+    return next((line.strip().rstrip(":") for line in text.splitlines() if re.match(r"(Found|Showing|SQL Query Results|No )", line)), _one_line(text, 80))
 
 
 def _plain(value: Any) -> str:
@@ -120,7 +120,7 @@ def same_rows(expected: Callable[[Portal], Sequence[Mapping[str, Any]]], *, any_
         if not all(match) or len(got) > len(want) or not got:
             return WRONG, f"{match.count(True)} of the {len(got)} rows shown are right"
         if len(got) == len(want):
-            return WORKS, f"all {len(want)} rows" if len(want) > 1 else "right"
+            return WORKS, f"{len(want)} of {len(want)} rows" if len(want) > 1 else "right"
         missing = len(want) - len(got)
         if rows_left_out(reply.text) == missing:
             return INCOMPLETE, f"{len(got)} of {len(want)} rows shown, and it says {missing} more {'was' if missing == 1 else 'were'} left out"
@@ -399,7 +399,8 @@ FAULTS: tuple[Fault, ...] = (
     Fault("The City's notes on each column are left out", ("schema-lists-columns",),
           {"city": (Place(_PLUGIN, 728, 'description = field_info.get("label", "") if field_info else ""'),),
            "active": (Place(_PLUGIN, 1287, 'self.portal_line(field_info.get("label")) if field_info else ""'),)},
-          "The City can explain a column in two fields, `label` and `notes`. `get_schema` shows only `label`; the explanations are nearly always in `notes`.",
+          "The City can explain a column in two fields, `label` and `notes`. `get_schema` shows only `label`. On 2026-12-26, 13 of the City's 416 tables "
+          "had `notes`, among them fire incidents, crash records and building emissions.",
           "Show `notes` too."),
     Fault("Harmless questions are refused because of one word", ("sql-word-in-quotes",),
           {"city": (Place("plugins/ckan/sql_validator.py", 58, r'if re.search(rf"\b{keyword}\b", sql, re.IGNORECASE):'),),
@@ -486,6 +487,20 @@ def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
+def _grades(row: Mapping[str, Any]) -> list[str]:
+    """One cell for each copy. The whole of a long reply can be seen with ``--only``."""
+    cells, before = [], None
+    for name in COPIES:
+        grade, why = row[name]["grade"], row[name]["why"]
+        said = "the same" if why and why == before and grade != WORKS else _cell(_one_line(why, 130))
+        cells.append(f"**{grade}**" + (f"<br>{said}" if said else ""))
+        before = why
+    return cells
+
+
+_NUMBER = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
+
+
 def _link(copy: Copy, place: Place) -> str:
     return f"[`{place.file}:{place.line}`]({copy.repo.removesuffix('.git')}/blob/{copy.commit}/{place.file}#L{place.line})"
 
@@ -503,6 +518,10 @@ def read_page(results: Mapping[str, Any]) -> str:
         "It has two more tools, `list_datasets` and `get_catalog_stats`, which are not checked here.", "",
         "| Grade | City's copy | Active copy |", "|---|---|---|",
         *(f"| {g} | {count['city'][g]} | {count['active'][g]} |" for g in grades), "",
+        f"{_NUMBER[len(FAULTS)]} faults explain every bad grade. The active copy has already fixed "
+        f"{_NUMBER[sum('active' not in f.places for f in FAULTS)].lower()} of them.", "",
+        "To run them yourself, with no key and at no cost:", "",
+        "```bash", "python -m opencontext_eval.servers install", "python -m opencontext_eval.checks", "```", "",
         "## The faults", "",
     ]
     for number, fault in enumerate(FAULTS, 1):
@@ -519,8 +538,7 @@ def read_page(results: Mapping[str, Any]) -> str:
     out += ["## Every check", ""]
     for group in dict.fromkeys(r["group"] for r in rows):
         out += [f"### {group}", "", "| Check | What must be true | City's copy | Active copy |", "|---|---|---|---|"]
-        out += [f"| `{r['id']}` | {_cell(r['promise'])} | " + " | ".join(
-            f"**{r[n]['grade']}**" + (f"<br>{_cell(r[n]['why'])}" if r[n]["why"] else "") for n in names) + " |" for r in rows if r["group"] == group]
+        out += [f"| `{r['id']}` | {_cell(r['promise'])} | " + " | ".join(_grades(r)) + " |" for r in rows if r["group"] == group]
         out.append("")
     return "\n".join(out)
 

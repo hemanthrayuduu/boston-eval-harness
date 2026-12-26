@@ -134,7 +134,7 @@ def test_rows_left_out_are_counted_from_either_notice(notice, left) -> None:
 
 
 def test_a_right_answer_works_and_an_error_reply_is_an_error() -> None:
-    assert grade(Reply(True, CITY), THREE[:2]) == (WORKS, "all 2 rows")
+    assert grade(Reply(True, CITY), THREE[:2]) == (WORKS, "2 of 2 rows")
     assert grade(Reply(False, "Error: bad filter (HTTP 409)\nmore")) == (ERROR, "Error: bad filter (HTTP 409) more")
 
 
@@ -151,7 +151,7 @@ def test_a_short_list_that_says_nothing_or_the_wrong_number_is_the_worst_grade()
 def test_different_rows_are_wrong_and_order_counts_only_when_it_was_asked_for() -> None:
     swapped = [THREE[1], THREE[0]]
     assert grade(Reply(True, CITY), swapped)[0] == WRONG
-    assert grade(Reply(True, CITY), swapped, any_order=True) == (WORKS, "all 2 rows")
+    assert grade(Reply(True, CITY), swapped, any_order=True) == (WORKS, "2 of 2 rows")
     assert grade(Reply(True, CITY), [THREE[0], {"neighborhood": "Roxbury", "n": "1"}], any_order=True)[0] == WRONG
 
 
@@ -177,7 +177,7 @@ def test_the_number_fetched_is_not_the_number_there_are() -> None:
     judge = BY_ID["rows-true-total"].judge
     facts = city(datastore_search={"total": 307791, "records": []})
     worst = judge(Reply(True, "Found 100 record(s) (limit: 100):\n\nRecord 1:\n  a: 1"), facts)
-    assert worst[0] == WRONG and "Found 100 record(s) (limit: 100)" in worst[1] and "307,791" in worst[1]
+    assert worst[0] == WRONG and worst[1].startswith('"Found 100 record(s) (limit: 100)": in fact 307,791 match')
     assert judge(Reply(True, "Showing 100 of 307,791 record(s)"), facts)[0] == WORKS
 
 
@@ -293,7 +293,15 @@ def test_the_page_shows_both_copies_side_by_side() -> None:
     page = read_page(results(filter_text={"city": {"grade": ERROR, "why": "Error: a|b"}}))
     assert "2026-12-26" in page and all(g in page for g in GRADES) and all(f"`{c.id}`" in page for c in CHECKS)
     assert "a\\|b" in page  # a bar would break the table
+    assert "Nine faults explain every bad grade. The active copy has already fixed three of them." in page
     assert "python -m opencontext_eval.checks --copy city --only filter-text" in page
+
+
+def test_the_page_says_a_long_or_repeated_reason_once_and_short() -> None:
+    same = {"grade": ERROR, "why": "Error: " + "x" * 300}
+    page = read_page(results(filter_text={"city": same, "active": same}))
+    row = next(line for line in page.splitlines() if line.startswith("| `filter-text`"))
+    assert row.count("Error: xxx") == 1 and row.endswith("| **error**<br>the same |") and len(row) < 300
 
 
 def test_the_committed_page_is_the_one_its_results_give() -> None:
