@@ -11,8 +11,8 @@ import pytest
 from env.limitations import load_limitations
 from env.loop import Message, ModelResponse, ReactScaffold, SingleShotScaffold, Task, ToolRequest, run_episode
 from env.models import OllamaModel, ScriptedModel
-from env.tools import Environment
-from harness.trace import Termination
+from env.tools import Environment, ToolResult, ToolSpec
+from harness.trace import SubmittedAnswer, Termination
 
 
 @pytest.fixture(scope="module")
@@ -168,6 +168,67 @@ def test_prompt_hash_is_stable_and_changes_with_the_conversation(env) -> None:
     second = run(ScriptedModel([call("list_tables"), call("submit_verdict", verdict="supported")]), env)
     assert [c.prompt_hash for c in first.llm_calls] == [c.prompt_hash for c in second.llm_calls]
     assert first.llm_calls[0].prompt_hash != first.llm_calls[1].prompt_hash
+
+
+class AnswerEnv:
+    """Another set of tools, whose runs end on an answer instead of a verdict."""
+
+    final_tool = "submit_answer"
+
+    def specs(self, names=None) -> list[ToolSpec]:
+        every = [ToolSpec(n, n, {"type": "object", "properties": {}}) for n in ("look", "submit_answer")]
+        return [s for s in every if names is None or s.name in names]
+
+    def call(self, name, arguments) -> ToolResult:
+        if name == "look":
+            return ToolResult(True, text="Found 38513 record(s)")
+        return ToolResult(True, {"accepted": True}, terminal=True, answer=SubmittedAnswer(**arguments))
+
+
+class PlainScaffold:
+    name = "plain"
+
+    def opening(self, task, env, budget) -> list[Message]:
+        return [Message("user", "How many permits?")]
+
+    def tools_for_step(self, step, budget, env) -> None:
+        return None
+
+
+def user_messages(model) -> list[str]:
+    return [m.content for m in model.seen[-1][0] if m.role == "user"]
+
+
+def test_an_answer_ends_the_run_and_is_recorded() -> None:
+    model = ScriptedModel([call("look"), call("submit_answer", can_answer=True, value=38513)])
+    trajectory = run(model, AnswerEnv(), scaffold=PlainScaffold())
+    assert trajectory.termination == Termination.SUBMITTED
+    assert (trajectory.answer.can_answer, trajectory.answer.value, trajectory.verdict) == (True, 38513.0, None)
+    assert model.seen[1][0][-1].content == "Found 38513 record(s)"
+
+
+def test_the_reminders_name_the_tool_that_ends_the_run() -> None:
+    model = ScriptedModel([], fallback=ModelResponse(content="Let me think."))
+    trajectory = run(model, AnswerEnv(), scaffold=PlainScaffold(), budget=2)
+    assert (trajectory.termination, trajectory.answer) == (Termination.STEP_BUDGET, None)
+    assert user_messages(model)[1:] == [
+        "Use a tool to inspect the data, or call submit_answer if you are done.",
+        "Use a tool to inspect the data, or call submit_answer if you are done.",
+        "You are out of steps. Call submit_answer now with your best answer.",
+        "Respond only with a submit_answer tool call. No other text.",
+    ]
+    assert model.seen[-1][1] == ["submit_answer"]
+
+
+def test_the_verdict_reminders_are_word_for_word_what_they_were(env) -> None:
+    """They are part of every December cache key and prompt hash."""
+    model = ScriptedModel([], fallback=ModelResponse(content="Let me think."))
+    run(model, env, budget=1)
+    assert user_messages(model)[1:] == [
+        "Use a tool to inspect the data, or call submit_verdict if you are done.",
+        "You are out of steps. Call submit_verdict now with your best verdict.",
+        "Respond only with a submit_verdict tool call. No other text.",
+    ]
 
 
 class TestOllamaAdapter:

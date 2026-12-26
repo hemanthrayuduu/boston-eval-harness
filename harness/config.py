@@ -29,13 +29,18 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-__all__ = ["RetrieverConfig", "RunConfig", "RunIdentity", "canonical_json", "sha256_of", "require_publishable"]
+__all__ = ["FIXED_CLAUDE_MODELS", "RetrieverConfig", "RunConfig", "RunIdentity", "canonical_json", "sha256_of", "require_publishable"]
 
 # A pinned hosted model carries an explicit date: claude-opus-5-2026-01-15,
 # gpt-5-20260114. A bare version suffix does not count -- "claude-opus-5" ends in
 # a digit but is an alias that providers repoint. Self-hosted models have no date,
 # so they pin via `model_digest` instead.
 _DATED_MODEL = re.compile(r"\d{4}-\d{2}-\d{2}$|\d{8}$")
+
+# The exceptions, by name: Claude IDs with no date that Anthropic documents as fixed
+# versions, not aliases (checked 2026-12-25).
+# https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions
+FIXED_CLAUDE_MODELS = frozenset({"claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"})
 
 
 def canonical_json(payload: Any) -> str:
@@ -101,7 +106,8 @@ class RunConfig(BaseModel):
 
     @model_validator(mode="after")
     def _require_pinned_model(self) -> RunConfig:
-        if self.purpose == "publish" and not _DATED_MODEL.search(self.model) and not self.model_digest:
+        pinned = _DATED_MODEL.search(self.model) or self.model_digest or self.model in FIXED_CLAUDE_MODELS
+        if self.purpose == "publish" and not pinned:
             raise ValueError(
                 f"model {self.model!r} is not pinned: it carries no date and no "
                 "model_digest. Provider aliases are repointed without notice, which "
@@ -149,6 +155,11 @@ class RunIdentity(BaseModel):
     corpus_version: str
     replicate_index: int = Field(default=0, ge=0)
     git_dirty: bool = False
+    tool_source: str | None = None
+    """For a run on someone else's tools: whose, and which version ("city@5549481")."""
+    data_day: str | None = None
+    """For a run on live data: the day it was read. ``snapshot_sha256`` is then the
+    hash of that day's answers."""
 
     @property
     def config_hash(self) -> str:
@@ -156,9 +167,12 @@ class RunIdentity(BaseModel):
 
     @property
     def run_id(self) -> str:
+        # Only when set, so the ID of every run made before these existed is unchanged.
+        live = {k: v for k, v in (("tool_source", self.tool_source), ("data_day", self.data_day)) if v is not None}
         return sha256_of(
             canonical_json(
                 {
+                    **live,
                     "config_hash": self.config_hash,
                     "snapshot_sha256": self.snapshot_sha256,
                     "git_sha": self.git_sha,

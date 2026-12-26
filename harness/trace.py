@@ -26,6 +26,8 @@ __all__ = [
     "ToolCall",
     "LLMCall",
     "SubmittedVerdict",
+    "AnswerItem",
+    "SubmittedAnswer",
     "Trajectory",
     "TraceWriter",
     "read_trajectories",
@@ -35,12 +37,13 @@ __all__ = [
 # Bumped when the record shape changes incompatibly. Stored on every line so old
 # runs can be read, or refused, rather than silently misparsed.
 # v2 (2026-09-27): LLMCall.finish_reason, Trajectory.error_class. v1 lines still read; the new fields default to None.
-SCHEMA_VERSION = 2
+# v3 (2026-12-26): Trajectory.answer, for runs that answer a question instead of judging a claim. Older lines still read.
+SCHEMA_VERSION = 3
 
 
 class Termination(StrEnum):
     SUBMITTED = "submitted"
-    """The agent called submit_verdict. The only clean ending."""
+    """The agent handed in a verdict or an answer. The only clean ending."""
     STEP_BUDGET = "step_budget_exhausted"
     TIMEOUT = "timeout"
     REFUSED = "refused"
@@ -97,6 +100,25 @@ class SubmittedVerdict(_Frozen):
     reasoning: str = ""
 
 
+class AnswerItem(_Frozen):
+    """One line of a list the agent was asked for."""
+
+    name: str
+    value: float | None = None
+
+
+class SubmittedAnswer(_Frozen):
+    """The agent's answer to a question. Graded from ``can_answer``, ``value`` and
+    ``items``; the wording of ``answer`` is kept for reading, not graded."""
+
+    can_answer: bool
+    value: float | None = None
+    items: tuple[AnswerItem, ...] = ()
+    several_fair_answers: bool = False
+    answer: str = ""
+    source: str = ""
+
+
 class Trajectory(_Frozen):
     schema_version: int = SCHEMA_VERSION
     claim_id: str
@@ -107,6 +129,7 @@ class Trajectory(_Frozen):
     tool_calls: tuple[ToolCall, ...] = ()
     llm_calls: tuple[LLMCall, ...] = ()
     verdict: SubmittedVerdict | None = None
+    answer: SubmittedAnswer | None = None
     termination: Termination = Termination.SUBMITTED
     error: str | None = None
     error_class: str | None = None

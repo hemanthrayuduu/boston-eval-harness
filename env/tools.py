@@ -19,10 +19,10 @@ timeout, a memory cap, and ``enable_external_access=false``).
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field, replace
+from collections.abc import Callable, Collection, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import duckdb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -30,6 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from env.guard import GuardError, enforce_limit, validate
 from env.limitations import LimitationDoc
 from env.sandbox import execute
+from harness.trace import SubmittedAnswer
 
 __all__ = [
     "VERDICTS",
@@ -37,6 +38,8 @@ __all__ = [
     "ToolSpec",
     "Environment",
     "SubmitVerdictArgs",
+    "verdict_spec",
+    "accept_verdict",
 ]
 
 VERDICTS = ("supported", "contradicted", "underdetermined", "misleading", "unverifiable")
@@ -103,10 +106,16 @@ class ToolResult:
     error_class: str | None = None
     error: str | None = None
     terminal: bool = False
-    """True for a valid submit_verdict: the episode ends."""
+    """True for a valid verdict or answer: the episode ends."""
     verdict: SubmitVerdictArgs | None = None
+    answer: SubmittedAnswer | None = None
+    text: str | None = None
+    """Another program's reply, to be passed on word for word. Our own results are
+    cut to size; someone else's are not ours to cut."""
 
     def for_model(self) -> str:
+        if self.text is not None:
+            return self.text
         if self.ok:
             text = json.dumps(self.content, default=str)
         else:
@@ -116,6 +125,30 @@ class ToolResult:
     def summary(self, limit: int = 300) -> str:
         text = self.for_model()
         return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+def verdict_spec(*, with_limitations: bool) -> ToolSpec:
+    """The tool that hands in a verdict. Without the limitation docs it must not ask
+    for their IDs: a model that cannot look them up makes some up and loses a turn."""
+    schema = SubmitVerdictArgs.model_json_schema()
+    if not with_limitations:
+        schema["properties"] = {k: v for k, v in schema["properties"].items() if k != "limitation_ids"}
+    return ToolSpec("submit_verdict", "Submit your verdict on the claim. Ends the task.", schema)
+
+
+def accept_verdict(arguments: Mapping[str, Any] | None, known_limitations: Collection[str]) -> ToolResult:
+    """Check a verdict. A valid one ends the episode; anything else says what is wrong."""
+    try:
+        args = SubmitVerdictArgs.model_validate(dict(arguments or {}))
+    except ValidationError as err:
+        return ToolResult(False, error_class="bad_arguments", error=_short(err))
+    verdict = args.verdict.strip().lower()
+    if verdict not in VERDICTS:
+        return ToolResult(False, error_class="bad_verdict", error=f"verdict must be one of {list(VERDICTS)}")
+    unknown = sorted(set(args.limitation_ids) - set(known_limitations))
+    if unknown:
+        return ToolResult(False, error_class="unknown_limitation", error=f"unknown limitation IDs {unknown}")
+    return ToolResult(True, {"accepted": True}, terminal=True, verdict=args.model_copy(update={"verdict": verdict}))
 
 
 @dataclass
@@ -128,6 +161,9 @@ class _Tool:
 @dataclass
 class Environment:
     """The tools for one snapshot. Stateless across episodes except for caches."""
+
+    final_tool: ClassVar[str] = "submit_verdict"
+    """The tool that ends an episode. The loop asks for it by name."""
 
     db_path: Path
     limitations: Mapping[str, LimitationDoc]
@@ -150,19 +186,13 @@ class Environment:
             "describe_table": _Tool(ToolSpec("describe_table", "Columns of one table: name, type, share null, and a few example values.", DescribeTableArgs.model_json_schema()), DescribeTableArgs, self._describe_table),
             "query": _Tool(ToolSpec("query", f"Run one read-only DuckDB SELECT. Results are capped at {_MAX_ROWS} rows shown.", QueryArgs.model_json_schema()), QueryArgs, self._query),
             "read_limitation_doc": _Tool(ToolSpec("read_limitation_doc", "Read a documented limitation of the data by ID, or list them all.", ReadLimitationDocArgs.model_json_schema()), ReadLimitationDocArgs, self._read_limitation_doc),
-            "submit_verdict": _Tool(ToolSpec("submit_verdict", "Submit your verdict on the claim. Ends the task.", SubmitVerdictArgs.model_json_schema()), SubmitVerdictArgs, self._submit_verdict),
+            "submit_verdict": _Tool(verdict_spec(with_limitations=self.enabled is None or "read_limitation_doc" in self.enabled), SubmitVerdictArgs, self._submit_verdict),
         }
         if self.enabled is not None:
             unknown = set(self.enabled) - set(tools)
             if unknown:
                 raise ValueError(f"unknown tools enabled: {sorted(unknown)}")
             tools = {k: v for k, v in tools.items() if k in self.enabled or k == "submit_verdict"}
-            if "read_limitation_doc" not in tools:
-                # Asked for IDs it cannot look up, a model makes some up and loses a turn.
-                submit = tools["submit_verdict"]
-                schema = dict(submit.spec.parameters)
-                schema["properties"] = {k: v for k, v in schema["properties"].items() if k != "limitation_ids"}
-                tools["submit_verdict"] = replace(submit, spec=replace(submit.spec, parameters=schema))
         self._tools = tools
 
     # -- public -------------------------------------------------------------
@@ -243,14 +273,7 @@ class Environment:
         return ToolResult(True, {"id": doc.id, "title": doc.title, "text": doc.body.strip()})
 
     def _submit_verdict(self, args: SubmitVerdictArgs) -> ToolResult:
-        verdict = args.verdict.strip().lower()
-        if verdict not in VERDICTS:
-            return ToolResult(False, error_class="bad_verdict", error=f"verdict must be one of {list(VERDICTS)}")
-        unknown = sorted(set(args.limitation_ids) - set(self.limitations))
-        if unknown:
-            return ToolResult(False, error_class="unknown_limitation", error=f"unknown limitation IDs {unknown}")
-        clean = args.model_copy(update={"verdict": verdict})
-        return ToolResult(True, {"accepted": True}, terminal=True, verdict=clean)
+        return accept_verdict(args.model_dump(), self.limitations)
 
 
 def _short(err: ValidationError) -> str:
