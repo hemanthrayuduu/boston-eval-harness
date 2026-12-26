@@ -21,8 +21,8 @@ tpd = 200000
 [huggingface]           # free accounts no longer list any credit (checked 2026-10-26); was $0.10 a month
 max_requests = 50
 
-[anthropic]             # paid. The budget is $10 in all (2026-12); the gap covers rounding.
-max_usd = 9.50          # rate limits are far above what one laptop sends, so none are declared
+[anthropic]             # paid. $6.43 was spent on the December shakedown; the owner allowed $2 more
+max_usd = 8.43          # for OpenContext (2026-12-26). No rate limits: they are far above one laptop.
 shared = true
 
 [ollama]                # local: no limits

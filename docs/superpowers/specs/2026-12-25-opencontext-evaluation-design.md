@@ -1,6 +1,6 @@
 # Does Boston's official AI data tool give right answers? — design
 
-**Date:** 2026-12-25 · **Status:** draft, waiting for the owner's approval. Nothing is built or spent until then.
+**Date:** 2026-12-25 · **Status:** approved 2026-12-26, with a spending limit of $2 for the whole project.
 
 ## 1. In short
 
@@ -13,7 +13,7 @@ Three parts, in this order:
 | Part | What it asks | How | Cost |
 |---|---|---|---|
 | **C. Tool checks** | Does the tool hand over the City's data correctly? | 40 checks on each copy, no AI | $0 |
-| **B. Crime claims** | Can an AI using it judge published crime claims? | 81 claims whose answers we already know | A and B share $3.07 |
+| **B. Crime claims** | Can an AI using it judge published crime claims? | 81 claims whose answers we already know | A and B share $2 |
 | **A. Resident questions** | Can an AI using it answer everyday questions? | 60 new questions, checked against the City's data the same day | |
 
 C goes first because a broken tool explains wrong answers later. B goes before A because its answers are
@@ -92,8 +92,9 @@ part of this code.
 
 ## 4. Fixed limits
 
-- **Money:** the cap of $9.50 across all work stays. $6.43 is spent and **$3.07 is left**. The existing
-  ledger (`harness/budget.py`) refuses any request that could pass it.
+- **Money: $2 in all,** set by the owner. $6.43 was spent before this project, so the cap in
+  `harness/provider_limits.toml` is now $8.43. The existing ledger (`harness/budget.py`) refuses any request
+  that could pass it.
 - **Other people:** no issue, pull request, message or published result without the owner's yes, each time.
 - **The City's site:** reading only, at most 3 requests at once, under a generic client name. A repeated
   request is answered from the recording, so the City sees each one once per part.
@@ -252,7 +253,7 @@ trap   = [{ reading = "old system only", sql = "..." }]
 **Writing and checking them.** The AI assistant building this writes the questions and their SQL, after
 reading the City's page for each dataset. A fresh AI session that sees only the question and the City's data,
 not our answer or OpenContext, then works each one out separately. (That step is done by hand in Claude Code:
-no extra code, and nothing from the $3.07.) Where the two differ, the question or the answer is fixed. The
+no extra code, and nothing from the $2.) Where the two differ, the question or the answer is fixed. The
 owner then reads all 60. After that they are frozen and committed, before the first run that counts.
 
 ### 9.2 Asking
@@ -324,8 +325,8 @@ private person. The City's tables include staff pay and licence holders, so raw 
 7. **Read the wrong answers and write the report.** → *Ask before publishing or sending anything.*
 
 **Money.** About 360 runs. We expect $0.003 to $0.015 for each run that uses a tool, so $0.90 to $4.50 in
-all. The $3.07 has to cover everything: the trial, both parts, and any run done again. The top of that range
-is more than we have, so:
+all. The $2 has to cover everything: the trial, both parts, and any run done again. That may not be enough,
+so:
 - Part A's money is set aside before B starts, and $0.25 is kept for runs done again.
 - If the trial shows both don't fit, B drops to 40 claims picked by a fixed random draw. If that still isn't
   enough, ask the owner. Part A is never cut without asking.
