@@ -890,7 +890,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] Part B, 80 practice crime claims, $0.71. Right: 73 with the City's copy, 65 with the active copy, 6 for the same AI with no data, 75 with our own tools in December. None of the 22 wrong answers is the tool's fault. Results: `experiments/opencontext/results.json`, causes: `causes.toml`
 - [x] Write the 60 questions, and have three fresh AI sessions work them all out again (59 of 60 the same; the other had a second fair answer): `experiments/opencontext/QUESTIONS.md`
 - [ ] **You: read the 60 questions.** Nothing in part A runs before that
-- [ ] **You: open the first fixes under your name?** They would go to the active copy, `sgarcese/OpenContext`
+- [ ] **You: open the first fix under your name?** It would go to the active copy, `sgarcese/OpenContext`, as one issue and one pull request. Ready on this Mac, not sent: one line that makes filters work and takes that copy from 30 to 35 of the 40 checks. The fix is in `runs/opencontext/fixes/OpenContext` (branch `fix/ckan-filters`), and what would be posted is in `filters-issue.md` and `filters-pr.md` next to it. Rerun the checks on it: `python runs/notes/opencontext/check_fix.py`
 - [ ] Part A, the causes, and the report. Then **you: check ten of the wrong answers, and say whether to publish**
 - [ ] Before the branch is pushed: it lists faults the maintainers haven't been told about yet
 
