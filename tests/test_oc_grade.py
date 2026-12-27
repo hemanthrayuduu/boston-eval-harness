@@ -14,6 +14,7 @@ from opencontext_eval.environment import ReplyLog
 from opencontext_eval.grade import Cause, grade, interval, name_key, sign_test, suggest_cause
 from opencontext_eval.questions import Question, Reading
 
+HAD_IT = "had the right numbers and still got it wrong"
 ANY = (Reading(reading="as asked", sql="SELECT 1"),)
 
 
@@ -214,37 +215,54 @@ def test_the_suggested_cause_follows_the_replies(tmp_path) -> None:
     log = replies(tmp_path, good=Reply(True, rows("38513")), other=Reply(True, rows("7")), bad=Reply(False, "HTTP 409"))
     wrong = gave(40000)
 
-    def cause(*calls: ToolCall, answer: SubmittedAnswer | None = wrong, numbers=(38513.0,), trap=None, crashed=False) -> Cause:
+    def cause(*calls: ToolCall, answer: SubmittedAnswer | None = wrong, numbers=((38513.0,),), trap=None, crashed=False) -> Cause:
         return suggest_cause(ran(*calls, answer=answer), log, key_numbers=numbers, trap=trap, crashed=crashed)
 
-    assert cause(asked(0, "good"), crashed=True).whose == "tool"
-    assert cause(asked(0, "bad", ok=False), asked(1, "good")) == Cause("AI", "the right number was in a reply")
-    assert cause(asked(0, "other"), trap="rows of the table") == Cause("AI", "fell for the trap: rows of the table")
-    assert cause(asked(0, "bad", ok=False), asked(1, "other")).whose == "tool"
-    assert "HTTP 409" in cause(asked(0, "bad", ok=False)).what
-    assert cause(asked(0, "other")).whose == "AI"
+    assert cause(asked(0, "good"), crashed=True) == Cause("tool", "a call failed", "the copy crashed")
+    assert cause(asked(0, "bad", ok=False), asked(1, "good")) == Cause("AI", HAD_IT)
+    assert cause(asked(0, "other"), trap="rows of the table") == Cause("AI", "wrong table, dates or counting", "fell for the trap: rows of the table")
+    assert cause(asked(0, "bad", ok=False), asked(1, "other")).what == "a call failed"
+    assert "HTTP 409" in cause(asked(0, "bad", ok=False)).note
+    assert cause(asked(0, "other")) == Cause("AI", "wrong table, dates or counting")
 
 
 def test_a_change_was_in_the_replies_only_if_both_its_numbers_were(tmp_path) -> None:
     log = replies(tmp_path, one=Reply(True, rows("272931")), two=Reply(True, rows("307,791")))
-    both = (272931.0, 307791.0)
-    assert suggest_cause(ran(asked(0, "one"), asked(1, "two"), answer=gave(5)), log, key_numbers=both, trap=None, crashed=False).what == "the right number was in a reply"
-    assert suggest_cause(ran(asked(0, "one"), answer=gave(5)), log, key_numbers=both, trap=None, crashed=False).what != "the right number was in a reply"
+    both = [(272931.0, 307791.0)]
+    assert suggest_cause(ran(asked(0, "one"), asked(1, "two"), answer=gave(5)), log, key_numbers=both, trap=None, crashed=False).what == HAD_IT
+    assert suggest_cause(ran(asked(0, "one"), answer=gave(5)), log, key_numbers=both, trap=None, crashed=False).what != HAD_IT
+
+
+def test_seeing_the_numbers_of_one_fair_way_is_enough(tmp_path) -> None:
+    log = replies(tmp_path, one=Reply(True, rows("1389", "1326")))
+    ways = [(1394.0, 1327.0), (1389.0, 1326.0)]
+    assert suggest_cause(ran(asked(0, "one"), answer=gave(5)), log, key_numbers=ways, trap=None, crashed=False).what == HAD_IT
+    mixed = [(1394.0, 1326.0), (1389.0, 1327.0)]  # each way half seen
+    assert suggest_cause(ran(asked(0, "one"), answer=gave(5)), log, key_numbers=mixed, trap=None, crashed=False).what != HAD_IT
+    assert suggest_cause(ran(asked(0, "one"), answer=gave(5)), log, key_numbers=[()], trap=None, crashed=False).what != HAD_IT
 
 
 def test_a_number_in_passing_is_not_a_number_in_a_row(tmp_path) -> None:
     log = replies(tmp_path, one=Reply(True, "SQL Query Results: 12 record(s)\n\nRecord 12:\n  street: Main\n"))
-    assert suggest_cause(ran(asked(0, "one"), answer=gave(5)), log, key_numbers=(12.0,), trap=None, crashed=False).what != "the right number was in a reply"
+    assert suggest_cause(ran(asked(0, "one"), answer=gave(5)), log, key_numbers=[(12.0,)], trap=None, crashed=False).what != HAD_IT
 
 
 def test_rows_left_out_with_no_answer_in_sight_point_at_the_tool(tmp_path) -> None:
     log = replies(tmp_path, cut=Reply(True, rows("1", "2") + "\n... and 11 more record(s)"))
-    cause = suggest_cause(ran(asked(0, "cut"), answer=gave(5)), log, key_numbers=(38513.0,), trap=None, crashed=False)
-    assert cause.whose == "tool" and "11" in cause.what
+    cause = suggest_cause(ran(asked(0, "cut"), answer=gave(5)), log, key_numbers=[(38513.0,)], trap=None, crashed=False)
+    assert (cause.whose, cause.what) == ("tool", "rows were left out") and "11" in cause.note
 
 
 def test_giving_up_is_the_ais_doing_when_nothing_failed(tmp_path) -> None:
     log = replies(tmp_path, other=Reply(True, rows("7")))
-    no_answer = suggest_cause(ran(asked(0, "other")), log, key_numbers=(38513.0,), trap=None, crashed=False)
-    said_no = suggest_cause(ran(asked(0, "other"), answer=gave(can_answer=False)), log, key_numbers=(38513.0,), trap=None, crashed=False)
+    no_answer = suggest_cause(ran(asked(0, "other")), log, key_numbers=[(38513.0,)], trap=None, crashed=False)
+    said_no = suggest_cause(ran(asked(0, "other"), answer=gave(can_answer=False)), log, key_numbers=[(38513.0,)], trap=None, crashed=False)
     assert no_answer == said_no == Cause("AI", "gave up")
+
+
+@pytest.mark.parametrize("whose, what", [("tool", "gave up"), ("AI", "a call failed"), ("nobody", "gave up"), ("AI", "")])
+def test_a_cause_is_one_of_a_few(whose, what) -> None:
+    """So that they can be counted. What was special about one goes in its note."""
+    assert Cause("data", "missing or mislabelled in the City's files").note == ""
+    with pytest.raises(ValueError, match="cause"):
+        Cause(whose, what)

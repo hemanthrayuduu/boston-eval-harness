@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from opencontext_eval.environment import ReplyLog
     from opencontext_eval.questions import Question
 
-__all__ = ["EXACT_BELOW", "GRADER_VERSION", "Cause", "Grade", "grade", "interval", "name_key", "sign_test", "suggest_cause", "would_be_right"]
+__all__ = ["CAUSES", "EXACT_BELOW", "GRADER_VERSION", "Cause", "Grade", "grade", "interval", "name_key", "sign_test", "suggest_cause", "would_be_right"]
 
 GRADER_VERSION = "1.0.0"
 """Part of a run's identity. Change it when any rule here changes."""
@@ -133,17 +133,35 @@ def would_be_right(question: Question, trap: Worked, accepted: Sequence[Worked])
 # -- why it is wrong ---------------------------------------------------------------------------------
 
 
+CAUSES = {
+    "tool": ("a call failed", "rows were left out", "something was wrong or missing, with no warning"),
+    "AI": ("had the right numbers and still got it wrong", "wrong table, dates or counting", "gave up"),
+    "data": ("missing or mislabelled in the City's files",),
+}
+"""If more than one played a part, the first to go wrong is the cause."""
+
+
 @dataclass(frozen=True)
 class Cause:
     whose: Literal["tool", "AI", "data"]
     what: str
+    """One of a few, so they can be counted."""
+    note: str = ""
+    """What was special about this one."""
+
+    def __post_init__(self) -> None:
+        if self.what not in CAUSES.get(self.whose, ()):
+            raise ValueError(f"not a cause: {self.whose!r}, {self.what!r}; have {CAUSES}")
 
 
-def suggest_cause(trajectory: Trajectory, replies: ReplyLog, *, key_numbers: Sequence[float], trap: str | None, crashed: bool) -> Cause:
+def suggest_cause(trajectory: Trajectory, replies: ReplyLog, *, key_numbers: Sequence[Sequence[float]], trap: str | None, crashed: bool) -> Cause:
     """A first guess from the saved replies, for questions and claims alike. A person
-    reads every one: this only says where to look. It never says "data"."""
+    reads every one: this only says where to look. It never says "data".
+
+    ``key_numbers`` holds the numbers behind each fair way of counting. An AI that was
+    shown all the numbers of one way had what it needed."""
     if crashed:
-        return Cause("tool", "the copy crashed")
+        return Cause("tool", "a call failed", "the copy crashed")
     seen: set[float] = set()
     failed = left_out = None
     for call in trajectory.tool_calls:
@@ -151,18 +169,18 @@ def suggest_cause(trajectory: Trajectory, replies: ReplyLog, *, key_numbers: Seq
         if reply is None:
             continue
         if not reply.ok:
-            failed = failed or f"a call to {call.tool} failed: {' '.join(reply.text.split())[:150]}"
+            failed = failed or f"{call.tool.removeprefix('ckan__')}: {' '.join(reply.text.split())[:150]}"
             continue
         seen.update(n for row in rows_shown(reply.text) for value in row.values() if (n := _as_number(value)) is not None)
         left_out = left_out or rows_left_out(reply.text)
-    if key_numbers and all(any(abs(n - key) < 0.005 for n in seen) for key in key_numbers):
-        return Cause("AI", "the right number was in a reply")
+    if any(way and all(any(abs(n - key) < 0.005 for n in seen) for key in way) for way in key_numbers):
+        return Cause("AI", "had the right numbers and still got it wrong")
     if trap is not None:
-        return Cause("AI", f"fell for the trap: {trap}")
+        return Cause("AI", "wrong table, dates or counting", f"fell for the trap: {trap}")
     if failed:
-        return Cause("tool", failed)
+        return Cause("tool", "a call failed", failed)
     if left_out:
-        return Cause("tool", f"a reply left out {left_out:,} rows")
+        return Cause("tool", "rows were left out", f"{left_out:,} in one reply")
     if trajectory.answer is None and trajectory.verdict is None or (trajectory.answer is not None and not trajectory.answer.can_answer):
         return Cause("AI", "gave up")
     return Cause("AI", "wrong table, dates or counting")
