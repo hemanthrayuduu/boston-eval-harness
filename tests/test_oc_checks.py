@@ -1,4 +1,4 @@
-"""The 40 tool checks: how a reply is read and graded, and what may be written down.
+"""The tool checks: how a reply is read and graded, and what may be written down.
 Replies here are short ones in each copy's own format. Nothing is started or asked."""
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from opencontext_eval.checks import (
+    ADDED,
     CHECKS,
     ERROR,
     FAULTS,
@@ -82,10 +83,10 @@ def grade(reply: Reply, rows=THREE, **kwargs) -> tuple[str, str]:
 # -- the list of checks ---------------------------------------------------------------
 
 
-def test_there_are_forty_checks_in_the_groups_the_design_gives() -> None:
-    assert Counter(c.group for c in CHECKS) == {
+def test_there_are_the_forty_checks_the_design_gives_and_one_added_later() -> None:
+    assert Counter(c.group for c in CHECKS if c.id not in ADDED) == {
         "Finding data": 6, "Reading rows": 8, "Whole tables": 5, "Adding up": 6, "SQL": 5, "Errors": 4, "Safety": 6}
-    assert len(BY_ID) == 40 and all(c.promise.endswith(".") for c in CHECKS)
+    assert set(ADDED) == {"dataset-names-files"} and len(BY_ID) == 41 and all(c.promise.endswith(".") for c in CHECKS)
 
 
 # -- the City's own answers -------------------------------------------------------------
@@ -205,6 +206,15 @@ def test_a_file_that_cannot_be_queried_must_not_be_offered() -> None:
     assert judge(Reply(True, "Resource ID: aaa\n     DataStore: yes\nResource ID: bbb\n     DataStore: no"), facts)[0] == WORKS
 
 
+def test_a_file_must_be_listed_by_its_name_whichever_field_the_city_wrote_it_in() -> None:
+    judge = BY_ID["dataset-names-files"].judge
+    facts = city(package_show={"resources": [{"name": "Payroll Categories"}, {"name": None, "name_translated": {"en": "Employee Earnings Report 2024"}}]})
+    assert judge(Reply(True, "  1. Payroll Categories (CSV)\n  2. Employee Earnings Report 2024 (CSV)"), facts) == (WORKS, "all 2 files")
+    assert judge(Reply(True, "  1. Payroll Categories (CSV)\n  2. None (CSV)"), facts) == (WRONG, 'names left out: 1 of 2, shown as "None"')
+    mentioned = 'Description: See "Payroll Categories" below.\n  1. None (CSV)\n  2. None (CSV)'  # a word in the description names no file
+    assert judge(Reply(True, mentioned), facts) == (WRONG, 'names left out: 2 of 2, shown as "None"')
+
+
 def test_an_error_must_say_what_is_wrong() -> None:
     judge = BY_ID["error-column"].judge
     assert judge(Reply(False, 'column "neighbourhood" does not exist'), city())[0] == WORKS
@@ -299,7 +309,8 @@ def test_the_page_shows_both_copies_side_by_side() -> None:
     page = read_page(results(filter_text={"city": {"grade": ERROR, "why": "Error: a|b"}}))
     assert "2026-12-26" in page and all(g in page for g in GRADES) and all(f"`{c.id}`" in page for c in CHECKS)
     assert "a\\|b" in page  # a bar would break the table
-    assert "Nine faults explain every bad grade. The active copy has already fixed three of them." in page
+    assert "Ten faults explain every bad grade. The active copy has already fixed three of them." in page
+    assert page.count("41 checks") == 1 and "One more, `dataset-names-files`, was added on 2026-12-27" in page
     assert "python -m opencontext_eval.checks --copy city --only filter-text" in page
 
 

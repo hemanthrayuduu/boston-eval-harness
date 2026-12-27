@@ -1,5 +1,5 @@
 {
-  "day": "2026-12-26",
+  "day": "2026-12-27",
   "checks": [
     {
       "id": "find-by-topic",
@@ -64,6 +64,19 @@
       "active": {
         "grade": "works",
         "why": "says which files can be queried"
+      }
+    },
+    {
+      "id": "dataset-names-files",
+      "group": "Finding data",
+      "promise": "The City pay dataset's page lists each file by its name, so that one year can be told from another.",
+      "city": {
+        "grade": "missing or wrong, with no warning",
+        "why": "names left out: 16 of 16, shown as \"None\""
+      },
+      "active": {
+        "grade": "missing or wrong, with no warning",
+        "why": "names left out: 16 of 16, shown as \"Unnamed\""
       }
     },
     {

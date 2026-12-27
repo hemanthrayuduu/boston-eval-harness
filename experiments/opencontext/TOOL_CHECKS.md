@@ -1,6 +1,8 @@
 # What OpenContext's tools get right and wrong
 
-40 checks on each of two copies of OpenContext, run on 2026-12-26 against the City's live data. No AI took part. Each reply was compared with what the City's own site says to the same question. A check is here only if the tool's description promises it, or someone would be misled without it.
+41 checks on each of two copies of OpenContext, run on 2026-12-27 against the City's live data. No AI took part. Each reply was compared with what the City's own site says to the same question. A check is here only if the tool's description promises it, or someone would be misled without it.
+
+40 of them were written before any AI was asked anything. One more, `dataset-names-files`, was added on 2026-12-27: the residents' questions turned up a fault the others had missed.
 
 - **City's copy:** [`CityOfBoston/OpenContext`](https://github.com/CityOfBoston/OpenContext) at `5549481`
 - **Active copy:** [`sgarcese/OpenContext`](https://github.com/sgarcese/OpenContext) at `fa3d7ff`. It has two more tools, `list_datasets` and `get_catalog_stats`, which are not checked here.
@@ -10,9 +12,9 @@
 | works | 22 | 30 |
 | incomplete, and says so | 6 | 0 |
 | error | 7 | 7 |
-| missing or wrong, with no warning | 5 | 3 |
+| missing or wrong, with no warning | 6 | 4 |
 
-Nine faults explain every bad grade. The active copy has already fixed three of them.
+Ten faults explain every bad grade. The active copy has already fixed three of them.
 
 To run them yourself, with no key and at no cost:
 
@@ -106,6 +108,16 @@ python -m opencontext_eval.checks
 - **See it:** `python -m opencontext_eval.checks --copy city --only sql-word-in-quotes`
 - **Checks:** `sql-word-in-quotes`
 
+### 10. Files that have a name are listed as "None" or "Unnamed"
+
+*Both copies.* The City writes a file's name in one of two fields, `name` or `name_translated`. `get_dataset` reads only the first. On 2026-12-27, 394 of the City's 1,282 files had their name only in the second, every year of City pay among them. The AI then sees sixteen files called "None" and has to guess which year is which.
+
+- **Where:** City's copy [`plugins/ckan/plugin.py:685`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L685); active copy [`plugins/ckan/plugin.py:1185`](https://github.com/sgarcese/OpenContext/blob/fa3d7ffe9c8694d7c0c62a9c9f200fc18b904fa2/plugins/ckan/plugin.py#L1185)
+- **Fix:** When `name` is empty, show `name_translated`.
+- **Note:** The first 40 checks missed this. The residents' questions found it: it is behind 4 of the 5 answers the AI got wrong with the City's copy (see [the report](REPORT.md)). The active copy also shows each file's link, and the link often has the year in it.
+- **See it:** `python -m opencontext_eval.checks --copy city --only dataset-names-files`
+- **Checks:** `dataset-names-files`
+
 ## Every check
 
 ### Finding data
@@ -117,6 +129,7 @@ python -m opencontext_eval.checks
 | `dataset-lists-tables` | The 311 dataset's page lists every table that can be queried. | **works**<br>all 17 tables | **works**<br>all 17 tables |
 | `dataset-shows-notice` | It shows the City's notice that 311 is moving to a new system, and so to a new table. | **works**<br>the whole notice | **works**<br>the whole notice |
 | `dataset-says-what-can-be-queried` | It offers for querying only files that can be queried, not PDFs. | **missing or wrong, with no warning**<br>tells the AI to query a PDF, which can't be queried | **works**<br>says which files can be queried |
+| `dataset-names-files` | The City pay dataset's page lists each file by its name, so that one year can be told from another. | **missing or wrong, with no warning**<br>names left out: 16 of 16, shown as "None" | **missing or wrong, with no warning**<br>names left out: 16 of 16, shown as "Unnamed" |
 | `schema-lists-columns` | The fire table's columns are listed by exact name, with the City's note on what each one means. | **missing or wrong, with no warning**<br>all 24 column names are right, but the City's notes on 24 of them are left out | **missing or wrong, with no warning**<br>the same |
 
 ### Reading rows

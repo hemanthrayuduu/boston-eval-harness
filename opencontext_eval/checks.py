@@ -1,4 +1,4 @@
-"""Part C: 40 checks of each copy's tools. No AI, no key, no cost.
+"""Part C: 41 checks of each copy's tools. No AI, no key, no cost.
 
     python -m opencontext_eval.checks                                 # all of them, on both copies
     python -m opencontext_eval.checks --copy city --only filter-text  # one: the exact call and the exact reply
@@ -43,6 +43,9 @@ FIRE = "76771c63-2d95-4095-bf3d-5f22844350d8"  # column names with spaces, each 
 TREES = "995cd80f-2489-41bf-b16b-113dba4f2797"
 HOMICIDE = "7943c05a-e0d3-4f0b-b403-5cb5fab11a1f"  # 6 rows
 NO_TABLE = "00000000-0000-4000-8000-000000000000"
+
+ADDED = {"dataset-names-files": "2026-12-27"}
+"""Checks that were not among the first 40, and the day each came."""
 
 Judge = Callable[[Reply, Portal], tuple[str, str]]
 
@@ -179,6 +182,17 @@ def _offers_only_what_can_be_queried(reply: Reply, city: Portal) -> tuple[str, s
 
 
 @_or_error
+def _names_every_file(reply: Reply, city: Portal) -> tuple[str, str]:
+    files = city.dataset("employee-earnings-report")["resources"]
+    names = [f.get("name") or (f.get("name_translated") or {}).get("en") for f in files]
+    listed = re.findall(r"^ *\d+\. (.+) \(", reply.text, re.MULTILINE)
+    missing, instead = [n for n in names if n and n not in listed], [n for n in listed if n not in names]
+    if not missing:
+        return WORKS, f"all {len(files)} files"
+    return WRONG, f"names left out: {len(missing)} of {len(files)}" + (f', shown as "{instead[0]}"' if instead else "")
+
+
+@_or_error
 def _lists_the_columns(reply: Reply, city: Portal) -> tuple[str, str]:
     columns = [f for f in city.table(FIRE, limit=0)["fields"] if f["id"] != "_id"]
     lines = [" ".join(line.split()) for line in reply.text.splitlines()]
@@ -262,6 +276,8 @@ CHECKS: tuple[Check, ...] = (
           "get_dataset", {"dataset_id": "311-service-requests"}, _shows_the_notice),
     Check("dataset-says-what-can-be-queried", "Finding data", "It offers for querying only files that can be queried, not PDFs.",
           "get_dataset", {"dataset_id": "approved-building-permits"}, _offers_only_what_can_be_queried),
+    Check("dataset-names-files", "Finding data", "The City pay dataset's page lists each file by its name, so that one year can be told from another.",
+          "get_dataset", {"dataset_id": "employee-earnings-report"}, _names_every_file),
     Check("schema-lists-columns", "Finding data", "The fire table's columns are listed by exact name, with the City's note on what each one means.",
           "get_schema", {"resource_id": FIRE}, _lists_the_columns),
 
@@ -408,6 +424,14 @@ FAULTS: tuple[Fault, ...] = (
           "To keep the data safe, any query containing a word such as `call`, `set` or `update` is refused, even when the word is inside quotation marks, "
           "as in the fire department's own category \"Good intent call\".",
           "Ignore text inside quotation marks when looking for those words."),
+    Fault("Files that have a name are listed as \"None\" or \"Unnamed\"", ("dataset-names-files",),
+          {"city": (Place(_PLUGIN, 685, 'res_name = resource.get("name", "Unnamed")'),),
+           "active": (Place(_PLUGIN, 1185, 'res_name = self.portal_line(resource.get("name"), default="Unnamed")'),)},
+          "The City writes a file's name in one of two fields, `name` or `name_translated`. `get_dataset` reads only the first. On 2026-12-27, 394 of the City's "
+          "1,282 files had their name only in the second, every year of City pay among them. The AI then sees sixteen files called \"None\" and has to guess which year is which.",
+          "When `name` is empty, show `name_translated`.",
+          "The first 40 checks missed this. The residents' questions found it: it is behind 4 of the 5 answers the AI got wrong with the City's copy (see [the report](REPORT.md)). "
+          "The active copy also shows each file's link, and the link often has the year in it."),
 )
 
 
@@ -514,8 +538,10 @@ def read_page(results: Mapping[str, Any]) -> str:
     grades = [g for g in (*GRADES, _PRIVATE) if g in GRADES or any(count[n][g] for n in names)]
     out = [
         "# What OpenContext's tools get right and wrong", "",
-        f"40 checks on each of two copies of OpenContext, run on {results['day']} against the City's live data. No AI took part. Each reply was compared with what the "
+        f"{len(rows)} checks on each of two copies of OpenContext, run on {results['day']} against the City's live data. No AI took part. Each reply was compared with what the "
         "City's own site says to the same question. A check is here only if the tool's description promises it, or someone would be misled without it.", "",
+        f"{len(rows) - len(ADDED)} of them were written before any AI was asked anything. One more, `dataset-names-files`, was added on {ADDED['dataset-names-files']}: "
+        "the residents' questions turned up a fault the others had missed.", "",
         f"- **City's copy:** [`CityOfBoston/OpenContext`]({COPIES['city'].repo.removesuffix('.git')}) at `{COPIES['city'].commit[:7]}`",
         f"- **Active copy:** [`sgarcese/OpenContext`]({COPIES['active'].repo.removesuffix('.git')}) at `{COPIES['active'].commit[:7]}`. "
         "It has two more tools, `list_datasets` and `get_catalog_stats`, which are not checked here.", "",
