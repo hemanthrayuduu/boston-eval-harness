@@ -14,7 +14,8 @@ Three modes:
 
 Only the five read actions OpenContext uses are let through. The City's outages are
 retried, counted and never saved: they say nothing about OpenContext, so whoever asked
-throws that answer away and asks again (``outages``).
+throws that answer away and asks again (``outages``). An error the City gives one request
+every time, while it answers others, is not an outage: it is passed on and saved.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypeGuard
 
 import requests
 
@@ -38,8 +39,19 @@ __all__ = ["PORT", "PORTAL", "READ_ACTIONS", "PortalOutage", "PortalReply", "Rec
 
 PORTAL = "https://data.boston.gov"
 PORT = 8099
-READ_ACTIONS = frozenset({"status_show", "package_search", "package_show", "datastore_search", "datastore_search_sql"})
 _PATH = "/api/3/action/"
+
+_LIBRARIES = "b48474af-b5b8-42d3-8205-a5f110a0ade8"
+_SIMPLE: dict[str, dict[str, Any]] = {
+    "status_show": {},
+    "package_search": {"q": "libraries", "rows": 1},
+    "package_show": {"id": "public-libraries"},
+    "datastore_search": {"resource_id": _LIBRARIES, "limit": 1},
+    "datastore_search_sql": {"sql": f'SELECT count(*) AS n FROM "{_LIBRARIES}"'},
+}
+"""Every action that is let through, with a question of that kind the City's site answers
+at once when it is well: about its 26 libraries."""
+READ_ACTIONS = frozenset(_SIMPLE)
 
 _TRIES = 3
 _ONE_TRY_S = 60.0
@@ -68,24 +80,49 @@ def ask_city(
     clock: Callable[[], float] = time.monotonic,
 ) -> PortalReply:
     """Ask data.boston.gov. A refusal (409 for bad SQL, say) is a reply like any other;
-    a timeout, a dropped connection, 429 or 5xx is tried again, then an outage."""
+    a timeout, a dropped connection, 429 or 5xx is tried again, then an outage.
+
+    Unless the City's site is well and just can't handle this one request. Then it answers
+    a simple question, and still gives this one an error of its own. That error is the
+    reply, as it would be for anyone who asked."""
     started, why = clock(), "no time left"
-    for attempt in range(_TRIES):
+
+    def one_try(content: bytes) -> PortalReply | None:
+        nonlocal why
         left = _ALL_TRIES_S - (clock() - started)
         if left <= 1.0:
-            break
+            return None
         try:
-            response = post(f"{PORTAL}{_PATH}{action}", data=body, timeout=min(_ONE_TRY_S, left),
+            response = post(f"{PORTAL}{_PATH}{action}", data=content, timeout=min(_ONE_TRY_S, left),
                             headers={"Content-Type": "application/json", "User-Agent": "curl/8"})
         except requests.RequestException as err:
             why = type(err).__name__
-        else:
-            if response.status_code != 429 and response.status_code < 500:
-                return PortalReply(response.status_code, response.headers.get("Content-Type", "application/json"), response.content)
-            why = f"HTTP {response.status_code}"
+            return None
+        why = f"HTTP {response.status_code}"
+        return PortalReply(response.status_code, response.headers.get("Content-Type", "application/json"), response.content)
+
+    reply = None
+    for attempt in range(_TRIES):
+        reply = one_try(body)
+        if _answered(reply):
+            return reply
         if attempt < _TRIES - 1:
             sleep(min(2.0 * 2**attempt, max(0.0, _ALL_TRIES_S - (clock() - started))))
-    raise PortalOutage(f"data.boston.gov did not answer {action}: {why}")
+    failed = why
+    if _broke(reply) and _answered(one_try(json.dumps(_SIMPLE[action]).encode())):
+        reply = one_try(body)
+        if _answered(reply) or _broke(reply):
+            return reply
+    raise PortalOutage(f"data.boston.gov did not answer {action}: {failed}")
+
+
+def _answered(reply: PortalReply | None) -> TypeGuard[PortalReply]:
+    return reply is not None and reply.status != 429 and reply.status < 500
+
+
+def _broke(reply: PortalReply | None) -> TypeGuard[PortalReply]:
+    """An error of the City's own making, not of the way there."""
+    return reply is not None and reply.status >= 500
 
 
 def _error(status: int, message: str) -> PortalReply:

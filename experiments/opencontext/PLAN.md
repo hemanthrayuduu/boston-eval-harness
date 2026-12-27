@@ -57,3 +57,7 @@ If one of our own answers turns out wrong, the fix is logged and every setup is 
 ## How sure the result will be
 
 With 51 questions, a score is good to about 13 points either way. The two copies get the same questions and are compared one by one (an exact sign test). A gap under about 8 questions may be luck.
+
+## Changes made after the first counted run
+
+- **2026-12-26, before anything was graded.** The City's site answers "HTTP 500" to a few queries every time, for example any with `interval '0' day` in it, while it answers others. Our recorder called that an outage, so the question was asked again and got stuck. Now the City's error is passed on, as it would be for anyone, and the AI goes on from there. It touched one claim on the City's copy, which had no answer yet. All 162 were then run again from the saved replies.

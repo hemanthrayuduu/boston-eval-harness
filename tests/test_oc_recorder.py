@@ -130,8 +130,8 @@ class Post:
 def test_the_city_is_asked_three_times_then_it_is_an_outage(fault) -> None:
     post = Post(fault)
     with pytest.raises(PortalOutage):
-        ask_city("status_show", b"{}", post=post, sleep=lambda s: None)
-    assert post.calls == 3
+        ask_city("package_search", b'{"q": "trees"}', post=post, sleep=lambda s: None)
+    assert [kwargs["data"] for _, kwargs in post.sent].count(b'{"q": "trees"}') == 3
 
 
 def test_a_try_that_works_after_a_fault_is_the_reply() -> None:
@@ -163,6 +163,63 @@ def test_retries_end_before_a_copy_would_give_up() -> None:
     with pytest.raises(PortalOutage):
         ask_city("status_show", b"{}", post=slow, sleep=sleep, clock=lambda: now[0])
     assert 60 <= now[0] <= 100
+
+
+CANT = b'{"sql": "SELECT now() + interval \'0\' day"}'
+
+
+class OneBadRequest(Post):
+    """A City that is up but can't handle one request: that one gets what is on the list,
+    and anything else gets ``others``."""
+
+    def __init__(self, *script, others) -> None:
+        super().__init__(*script)
+        self.others, self.simple = others, []
+
+    def __call__(self, url, **kwargs):
+        if kwargs["data"] == CANT:
+            return super().__call__(url, **kwargs)
+        self.simple.append((url, json.loads(kwargs["data"])))
+        return Post(self.others)(url, **kwargs)
+
+
+def test_a_request_the_city_cannot_handle_gets_the_citys_own_error(tmp_path) -> None:
+    """Found in part B: the City answers HTTP 500 to any query with ``interval '0' day``,
+    every time. A copy would be told so, and go on."""
+    post = OneBadRequest(500, others=200)
+    recorder = Recorder(tmp_path / "r.sqlite", ask=lambda action, body: ask_city(action, body, post=post, sleep=lambda s: None))
+    reply = PortalReply(500, "application/json", b'{"success": true}')
+    assert (recorder.answer("datastore_search_sql", CANT), recorder.outages) == (reply, 0)
+    assert post.calls == 4  # three tries, a simple question of the same kind, and once more
+    assert [url for url, _ in post.simple] == [f"{PORTAL}/api/3/action/datastore_search_sql"]
+    assert recorder.answer("datastore_search_sql", CANT) == reply and post.calls == 4  # kept, like any reply
+
+
+@pytest.mark.parametrize("others", [500, 503, 429, requests.Timeout("slow"), requests.ConnectionError("dropped")])
+def test_a_500_is_an_outage_when_a_simple_question_fails_too(others) -> None:
+    post = OneBadRequest(500, others=others)
+    with pytest.raises(PortalOutage, match="HTTP 500"):
+        ask_city("datastore_search_sql", CANT, post=post, sleep=lambda s: None)
+    assert (post.calls, len(post.simple)) == (3, 1)
+
+
+def test_a_500_that_has_gone_by_then_was_only_an_outage() -> None:
+    post = OneBadRequest(500, 500, 500, 200, others=200)
+    assert ask_city("datastore_search_sql", CANT, post=post, sleep=lambda s: None).status == 200
+
+
+@pytest.mark.parametrize("fault", [429, requests.Timeout("slow"), requests.ConnectionError("dropped")])
+def test_only_the_citys_own_error_can_be_about_one_request(fault) -> None:
+    post = OneBadRequest(fault, others=200)
+    with pytest.raises(PortalOutage):
+        ask_city("datastore_search_sql", CANT, post=post, sleep=lambda s: None)
+    assert post.simple == []
+
+
+@pytest.mark.parametrize("last", [429, requests.Timeout("slow")])
+def test_the_last_try_must_be_the_citys_own_error_too(last) -> None:
+    with pytest.raises(PortalOutage):
+        ask_city("datastore_search_sql", CANT, post=OneBadRequest(500, 500, 500, last, others=200), sleep=lambda s: None)
 
 
 # -- what is not allowed through ----------------------------------------------------------
