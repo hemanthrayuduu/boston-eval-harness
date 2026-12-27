@@ -201,8 +201,16 @@ def test_claims_whose_answer_moved_are_left_out(tmp_path) -> None:
             record["label"] = "underdetermined"
     (tmp_path / "curves.jsonl").write_text("\n".join(json.dumps(r) for r in lines) + "\n")
     key = oc.claims_key(tmp_path / "curves.jsonl", DAY)
-    assert set(key["left_out"]) == {clear[0], clear[1]} and set(key["labels"]) == set(clear[2:])
+    assert {clear[0], clear[1]} <= set(key["left_out"]) and set(key["labels"]) == set(clear[2:]) - set(key["left_out"])
     assert key["day"] == "2026-12-26" and set(key["labels"].values()) == {"supported", "contradicted"}
+
+
+def test_a_claim_two_city_tables_answer_differently_is_left_out() -> None:
+    """Even on a day when its answer hasn't moved. Its reason goes in the key with it."""
+    gunfire = "hand-bostoncom-20241229-gunfire-down-14"
+    key = oc.claims_key(shakedown.Path("specs/curves.jsonl"), DAY)
+    assert set(key["left_out"]) == {gunfire} and "Shots Fired" in key["left_out"][gunfire]
+    assert set(key["labels"]) == set(claims_for(81)) - {gunfire}
 
 
 # -- the money ----------------------------------------------------------------------------------------

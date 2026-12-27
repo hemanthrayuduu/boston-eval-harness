@@ -206,6 +206,15 @@ def claims_for(n: int) -> tuple[str, ...]:
     return tuple(clear) if n == len(clear) else tuple(sorted(random.Random(20261226).sample(clear, n)))
 
 
+NOT_CLEAR = {
+    "hand-bostoncom-20241229-gunfire-down-14":
+        "two City tables measure gunfire and disagree: crime reports marked as gunfire fell 23% (the claim is false), "
+        "the Shots Fired table fell 17% (it is true)",
+}
+"""Claims with no clear answer in all of the City's data, whatever the day. Our own tools
+only counted crime reports. See the changes at the end of PLAN.md."""
+
+
 def claims_key(curves: Path, day: date) -> dict[str, Any]:
     """The day's answer for each clear claim. One that is no longer clear, or whose answer
     flipped, is left out of everything."""
@@ -214,7 +223,9 @@ def claims_key(curves: Path, day: date) -> dict[str, Any]:
     labels, left_out = {}, {}
     for claim in _clear_claims():
         then, today = before[claim].decision.derived, now[claim].decision.derived
-        if then == today:
+        if claim in NOT_CLEAR:
+            left_out[claim] = NOT_CLEAR[claim]
+        elif then == today:
             labels[claim] = str(today)
         else:
             left_out[claim] = f"was {then}, is now {today}"

@@ -68,7 +68,6 @@
   "bpd-63955-shootings-total-incidents-city": "supported",
   "bpd-63955-shootings-total-shooting-victims-city": "contradicted",
   "hand-bostoncom-20241229-agg-assault-up-3": "supported",
-  "hand-bostoncom-20241229-gunfire-down-14": "contradicted",
   "hand-bostoncom-20241229-under-200-victims": "supported",
   "hand-bostoncom-20260112-homicides-up-30": "contradicted",
   "hand-bostoncom-20260112-survived-over-100": "supported",
@@ -84,6 +83,8 @@
   "hand-wbur-20241227-violent-down-2": "contradicted",
   "hand-wbur-20251215-homicides-31-vs-24": "contradicted"
  },
- "left_out": {},
+ "left_out": {
+  "hand-bostoncom-20241229-gunfire-down-14": "two City tables measure gunfire and disagree: crime reports marked as gunfire fell 23% (the claim is false), the Shots Fired table fell 17% (it is true)"
+ },
  "curves_sha256": "16f5cecd2f08ace67b0e0c4c5b4c4f91925e44f7a4af7287333311d55d4cf095"
 }

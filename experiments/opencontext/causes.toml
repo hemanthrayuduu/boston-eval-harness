@@ -1,0 +1,186 @@
+# Why each wrong answer is wrong. Each run was read by the AI assistant doing this work.
+#
+# The rule, fixed before any result: the tool, the AI or the data, and if more than one
+# played a part, the first to go wrong (docs/superpowers/specs/2026-12-25-…, section 10).
+#
+# How it was applied to "data". The City's crime files have two columns that say what kind of
+# crime each one is: OFFENSE_CODE_GROUP, and UCR_PART, which marks "Part One" crimes. Both are
+# filled in the files for 2015 to 2018 and empty in every file since, and the dataset's page
+# doesn't say so. They are the cause where the AI had to guess which crimes count, and where the
+# same AI got the same claim right in December by using those labels, which our own tools gave it.
+
+[[cause]]
+part = "claims"
+setup = "city"
+item = "bpd-24164-part-one-homicide-city"
+whose = "AI"
+what = "had the right numbers and still got it wrong"
+note = "40 to 33 killings, -17.5% like ours. It wouldn't commit, because adding deaths from careless driving gives -9.8%."
+
+[[cause]]
+part = "claims"
+setup = "city"
+item = "bpd-24164-part-one-larceny-from-mv-city"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "The empty column would say that stolen car parts count as larceny from a vehicle. The AI got -6.8% like ours and wouldn't commit, because leaving parts out gives +11.3%."
+
+[[cause]]
+part = "claims"
+setup = "city"
+item = "bpd-31422-part-one-totals-city"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them itself, got +2.8% like ours, and wouldn't commit, because all incidents together fell 0.4%."
+
+[[cause]]
+part = "claims"
+setup = "city"
+item = "bpd-55042-part-one-totals-b03"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them by name, took in other vehicle incidents, and got +3.1% where we get +9.2%."
+
+[[cause]]
+part = "claims"
+setup = "city"
+item = "bpd-55042-part-one-totals-city"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them itself, got -1.8% like ours, and wouldn't commit, because all incidents together rose 2.6%."
+
+[[cause]]
+part = "claims"
+setup = "city"
+item = "bpd-63955-part-one-homicide-city"
+whose = "AI"
+what = "wrong table, dates or counting"
+note = "Took all of 2025 (24 killings) instead of January 1 to September 20 (19), so a 5.3% rise looked like a 16.7% fall."
+
+[[cause]]
+part = "claims"
+setup = "city"
+item = "bpd-63955-part-one-other-larceny-city"
+whose = "AI"
+what = "wrong table, dates or counting"
+note = "Counted larceny from vehicles as \"other larceny\" too: +1.8% where we get +6.2%. It then wouldn't commit, because leaving out shoplifting gives -0.5%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-24164-part-one-auto-theft-city"
+whose = "AI"
+what = "had the right numbers and still got it wrong"
+note = "+5.1% like ours. It wouldn't commit, because leaving out motorcycles and rented cars gives +7.4%. It did the same in December with our own tools."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-24164-part-one-homicide-city"
+whose = "AI"
+what = "had the right numbers and still got it wrong"
+note = "40 to 33 killings, -17.5% like ours. It wouldn't commit, because adding deaths from careless driving gives -9.8%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-24164-part-one-larceny-from-mv-city"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "The empty column would say that stolen car parts count as larceny from a vehicle. The AI got -6.8% like ours and wouldn't commit, because leaving parts out gives +11.3%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-31422-part-one-totals-city"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them itself, got +2.8% like ours, and wouldn't commit, because all incidents together fell 0.4%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-55042-part-one-auto-theft-city"
+whose = "AI"
+what = "had the right numbers and still got it wrong"
+note = "+4.2% where we get +4.0%. It wouldn't commit, because leaving out motorcycles and rented cars gives -7.5%. It did the same in December with our own tools."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-55042-part-one-homicide-a07"
+whose = "AI"
+what = "gave up"
+note = "Miscopied the table's ID, mixing it with the dataset's, was told \"not found\", and said the data couldn't be reached. The right ID was in the reply it copied from."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-55042-part-one-totals-a07"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them by name and took in vandalism: -10.7% where we get -13.0%. It then wouldn't commit, because all incidents together fell 3.8%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-55042-part-one-totals-b03"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them itself, got +8.3% where we get +9.2%, and wouldn't commit, because all incidents together fell 0.3%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-55042-part-one-totals-c06"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them itself, got -6.2% like ours, and wouldn't commit, because all incidents together rose 5.8%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-55042-part-one-totals-d14"
+whose = "AI"
+what = "gave up"
+note = "Miscopied the table's ID, mixing it with the dataset's, was told \"not found\", and said the data couldn't be reached. The right ID was in the reply it copied from."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-63955-part-one-homicide-city"
+whose = "AI"
+what = "gave up"
+note = "Miscopied the table's ID, mixing it with the dataset's, was told \"not found\", and said the data couldn't be reached. The right ID was in the reply it copied from."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-63955-part-one-totals-a01"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them itself, got -6.2% where we get -5.7%, and wouldn't commit, because all incidents together rose 6.3%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "bpd-63955-part-one-totals-e13"
+whose = "data"
+what = "missing or mislabelled in the City's files"
+note = "Part One crimes aren't marked. The AI picked them itself, got +22.0% like ours, and wouldn't commit, because all incidents together rose 8.9%."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "hand-bostoncom-20260112-survived-over-100"
+whose = "AI"
+what = "had the right numbers and still got it wrong"
+note = "101 people were shot and survived, so the claim is true. It wouldn't commit, because they were shot in 87 incidents. The claim is about people."
+
+[[cause]]
+part = "claims"
+setup = "active"
+item = "hand-globe-20250815-violent-down-10"
+whose = "AI"
+what = "gave up"
+note = "Miscopied the table's ID, mixing it with the dataset's, was told \"not found\", and said the data couldn't be reached. The right ID was in the reply it copied from."
