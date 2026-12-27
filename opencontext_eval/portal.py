@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from opencontext_eval.recorder import PortalReply, ask_city
+from opencontext_eval.recorder import PortalOutage, PortalReply, ask_city
 
 __all__ = ["Portal", "PortalRefused"]
 
@@ -25,6 +25,8 @@ class Portal:
 
     def ask(self, action: str, **request: Any) -> dict[str, Any]:
         reply = self._ask_city(action, json.dumps(request).encode())
+        if reply.status == 429 or reply.status >= 500:  # how a recorder reports an outage
+            raise PortalOutage(f"{action}: HTTP {reply.status}")
         try:
             answer = json.loads(reply.body)
         except ValueError:

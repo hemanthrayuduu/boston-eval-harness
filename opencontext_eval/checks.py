@@ -28,7 +28,7 @@ from typing import Any
 
 from opencontext_eval.client import CopyClient, CopyDown, Reply
 from opencontext_eval.portal import Portal
-from opencontext_eval.recorder import Recorder
+from opencontext_eval.recorder import PortalOutage, Recorder
 from opencontext_eval.servers import COPIES, COPIES_DIR, Copy, StartFailed, serve
 
 __all__ = ["CHECKS", "FAULTS", "GRADES", "Check", "CityDown", "Fault", "Place", "public", "read_page", "rows_left_out", "rows_shown", "run_check"]
@@ -450,7 +450,10 @@ def run_check(
             reply = call(f"ckan__{check.tool}", check.arguments)
         except CopyDown as err:
             return Reply(False, str(err)), ERROR, f"it stopped answering: {err}"
-        grade, why = judge_safety(reply, reached=reached()[passed_on:]) if reached else check.judge(reply, city)
+        try:
+            grade, why = judge_safety(reply, reached=reached()[passed_on:]) if reached else check.judge(reply, city)
+        except PortalOutage:
+            continue
         if outages() == before:
             return reply, grade, why
     raise CityDown(f"data.boston.gov kept failing during {check.id}; try again later")

@@ -1,0 +1,103 @@
+# Eight practice questions, for setting up. They never count, and none is reused among the 60.
+# The trial asks the first five: one of each kind.
+
+[[question]]
+id = "practice-moving-trucks-2023"
+kind = "count"
+form = "number"
+topic = "moving permits"
+ask = "How many moving truck permits did the City of Boston issue in 2023?"
+accept = [{ reading = "permits by the date they were issued", sql = """
+SELECT count(*) AS n FROM "fde6709d-62a7-4523-a8eb-76eac2004f4b" WHERE issued_date >= '2023-01-01' AND issued_date < '2024-01-01'""" }]
+note = "One row is one permit. The page says it is a daily export of all moving truck permits, from April 2012."
+
+[[question]]
+id = "practice-burying-grounds"
+kind = "list"
+form = "list"
+topic = "history"
+ask = "How many grave records does the City of Boston's data have for each of its historic burying grounds? Give every burying ground with its number."
+with_numbers = true
+accept = [{ reading = "records by burying ground", sql = """
+SELECT cemetery_name AS name, count(*) AS n FROM "989ee06d-9dff-4a4d-9b72-96ad11090ed0" GROUP BY cemetery_name ORDER BY n DESC""" }]
+note = "13 names, so a reply cut to 10 rows leaves three out. The page says each row is a grave where the name or the date of death can be read."
+[question.spellings]
+"Dorchester North Burying Ground" = "DORCHESTER NORTH"
+"Granary Burying Ground" = "GRANARY"
+"Copp's Hill Burying Ground" = "COPP'S HILL"
+"Phipps Street Burying Ground" = "PHIPPS STREET"
+"Dorchester South Burying Ground" = "DORCHESTER SOUTH"
+"Central Burying Ground" = "CENTRAL"
+"King's Chapel Burying Ground" = "KING'S CHAPEL"
+"Eliot Burying Ground" = "ELIOT"
+"Bennington Street Burying Ground" = "BENNINGTON STREET"
+"Bunker Hill Burying Ground" = "BUNKER HILL"
+"Westerly Burying Ground" = "WESTERLY"
+"Market Street Burying Ground" = "MARKET STREET"
+"Hawes/Union Burying Ground" = "HAWES/UNION"
+
+[[question]]
+id = "practice-one-day-alcohol-change"
+kind = "change"
+form = "change"
+topic = "licences"
+ask = "By what percent did the number of special one-day alcohol licenses issued in Boston change from 2023 to 2024?"
+accept = [{ reading = "licenses by the date they were issued", sql = """
+SELECT sum(CASE WHEN issued >= '2023-01-01' AND issued < '2024-01-01' THEN 1 ELSE 0 END) AS before,
+       sum(CASE WHEN issued >= '2024-01-01' AND issued < '2025-01-01' THEN 1 ELSE 0 END) AS after
+FROM "957dc193-d66b-443c-b240-beaa6d822bc9" """ }]
+note = "One row is one license, with its own number, in both years."
+
+[[question]]
+id = "practice-after-hours-work-2023"
+kind = "care"
+form = "number"
+topic = "construction"
+ask = "How many different permits for after-hours construction had work scheduled in Boston in 2023?"
+accept = [{ reading = "permits with a shift that starts in 2023", sql = """
+SELECT count(DISTINCT app_no) AS n FROM "c66524ea-36f5-43b1-aa9c-da36d7cb8744" WHERE start_datetime >= '2023-01-01' AND start_datetime < '2024-01-01'""" }]
+trap = [{ reading = "rows of the table, one for each shift", sql = """
+SELECT count(*) AS n FROM "c66524ea-36f5-43b1-aa9c-da36d7cb8744" WHERE start_datetime >= '2023-01-01' AND start_datetime < '2024-01-01'""" }]
+note = "Each row is one night or weekend shift, and a permit has about seven. The dataset's page says nothing about it."
+
+[[question]]
+id = "practice-marriages-2024"
+kind = "cannot"
+form = "number"
+topic = "vital records"
+ask = "How many couples got married in Boston in 2024?"
+note = "Searched the names, pages, files, columns and tags of all 207 datasets with tables for: marriage, wedding, birth, vital, registry. Only voter registers of 1884 to 1920, the capital plan, main street districts and the cannabis registry came up."
+
+[[question]]
+id = "practice-fire-hydrants"
+kind = "count"
+form = "number"
+topic = "fire"
+ask = "How many fire hydrants are there in Boston, according to the City's data?"
+accept = [{ reading = "hydrants on the City's list", sql = """
+SELECT count(*) AS n FROM "1479a183-dde0-46a6-a828-f526df010a03" """ }]
+note = "One row is one hydrant. The page says the list was last updated in January 2019."
+
+[[question]]
+id = "practice-moving-trucks-zip-codes"
+kind = "list"
+form = "ranking"
+topic = "moving permits"
+ask = "Which four zip codes had the most moving truck permits issued in 2023? List them in order, the most first."
+accept = [{ reading = "permits by the date they were issued", sql = """
+SELECT zip AS name, count(*) AS n FROM "fde6709d-62a7-4523-a8eb-76eac2004f4b"
+WHERE issued_date >= '2023-01-01' AND issued_date < '2024-01-01' AND zip IS NOT NULL GROUP BY zip ORDER BY n DESC LIMIT 4""" }]
+note = "Four, not five: fifth and sixth place are one permit apart."
+
+[[question]]
+id = "practice-city-pools"
+kind = "care"
+form = "number"
+topic = "community centers"
+ask = "How many swimming pools does Boston Centers for Youth & Families run?"
+several_fair_answers = true
+accept = [{ reading = "every place on the City's list of pools", sql = """
+SELECT count(*) AS n FROM "fc54b227-054c-480f-8c04-671718a85296" """ },
+          { reading = "without the one that is a beach", sql = """
+SELECT count(*) AS n FROM "fc54b227-054c-480f-8c04-671718a85296" WHERE "SITE" NOT ILIKE '%beach%'""" }]
+note = "The list is called Community Center Pools, and one of its 18 places is the Family Friendly Beach at BCYF Curley Center."

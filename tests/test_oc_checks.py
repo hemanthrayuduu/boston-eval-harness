@@ -222,6 +222,12 @@ def test_a_check_hit_by_an_outage_is_asked_again() -> None:
     assert reply.text == CITY and result == WORKS
 
 
+def test_an_outage_while_looking_up_the_right_answer_is_asked_again_too() -> None:
+    replies = iter([PortalReply(503, "text/html", b"<html>"), PortalReply(200, "application/json", json.dumps({"success": True, "result": {"records": THREE[:2]}}).encode())])
+    reply, result, _ = run_check(BY_ID["count-by-group"], lambda name, arguments: Reply(True, CITY), Portal(lambda action, body: next(replies)))
+    assert result == WORKS
+
+
 def test_a_city_that_stays_down_stops_the_checks() -> None:
     count = iter(range(100))
     with pytest.raises(CityDown):
