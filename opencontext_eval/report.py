@@ -31,7 +31,7 @@ from harness.shakedown import run_dirs
 from harness.trace import Trajectory, read_trajectories
 from opencontext_eval.answers import AnswerSheet, Worked, in_words
 from opencontext_eval.environment import ReplyLog
-from opencontext_eval.grade import CAUSES, Cause, Grade, grade, interval, sign_test, suggest_cause
+from opencontext_eval.grade import CAUSES, GRADER_VERSION, Cause, Grade, grade, interval, sign_test, suggest_cause
 from opencontext_eval.questions import QUESTIONS, Question, load_questions, set_id
 from opencontext_eval.run import CLAIMS_KEY, PARTS, SETUPS, NotReady
 from opencontext_eval.servers import COPIES
@@ -42,15 +42,15 @@ RESULTS = Path("experiments/opencontext/results.json")
 REPORT = Path("experiments/opencontext/REPORT.md")
 
 DECEMBER = {"december, on its own": "haiku-single-shot-dev", "december, our tools": "haiku-react-dev"}
-"""The same AI on the same claims in December, for comparison: with no data, and with the
+"""The same AI on the same claims on December 24, for comparison: with no data, and with the
 tools we built for these claims."""
 
 NAMES = {
     "alone": "AI on its own",
-    "december, on its own": "AI on its own, December",
+    "december, on its own": "AI on its own, December 24",
     "city": "**AI with the City's copy**",
     "active": "**AI with the active copy**",
-    "december, our tools": "AI with our own tools, December",
+    "december, our tools": "AI with our own tools, December 24",
 }
 _OPPOSITE = {"supported": "contradicted", "contradicted": "supported"}
 
@@ -107,6 +107,13 @@ def _newest(part: Path, name: str, items: Iterable[str], replicate: int = 0) -> 
     return Ran(folder, identity, ended, frozenset(crashed))
 
 
+def _work(t: Trajectory | None) -> dict[str, Any]:
+    """What it took: steps, calls to the tools, how many of those failed, and the money."""
+    calls = [c for c in t.tool_calls if not c.tool.startswith("submit_")] if t else []
+    return {"steps": len({c.step for c in t.llm_calls}) if t else 0, "calls": len(calls), "failed": sum(not c.ok for c in calls),
+            "cost_usd": round(t.total_cost_usd, 6) if t else 0.0}
+
+
 def _that_counts(ran: Ran, name: str) -> Ran:
     if ran.identity["config"]["purpose"] != "publish" or ran.identity["git_dirty"]:
         raise NotReady(f"{name}: a trial, or a run with uncommitted changes, never counts")
@@ -148,8 +155,7 @@ def _claim_rows(setup: str, ran: Ran, labels: Mapping[str, str]) -> list[dict[st
         t = ran.ended.get(item)
         verdict = t.verdict if t else None
         rows.append({"setup": setup, "item": item, "right": verdict is not None and verdict.verdict == answer, "said": verdict.verdict if verdict else None,
-                     "answer": answer, "value": verdict.computed_value if verdict else None, "steps": len({c.step for c in t.llm_calls}) if t else 0,
-                     "cost_usd": round(t.total_cost_usd, 6) if t else 0.0, "cause": None})
+                     "answer": answer, "value": verdict.computed_value if verdict else None, **_work(t), "cause": None})
     return rows
 
 
@@ -204,8 +210,7 @@ def _question_rows(setup: str, ran: Ran, questions: Sequence[Question], sheets: 
     for q in questions:
         t, g = ran.ended.get(q.id), grades[q.id]
         rows.append({"setup": setup, "item": q.id, "kind": q.kind, "several": q.several_fair_answers, "right": g.right, "why": g.why, "reading": g.reading, "trap": g.trap,
-                     "said": t.answer.model_dump(mode="json") if t and t.answer else None, "steps": len({c.step for c in t.llm_calls}) if t else 0,
-                     "cost_usd": round(t.total_cost_usd, 6) if t else 0.0, "cause": None})
+                     "said": t.answer.model_dump(mode="json") if t and t.answer else None, **_work(t), "cause": None})
     return rows
 
 
@@ -218,7 +223,7 @@ def _questions(places: Places) -> tuple[dict[str, Any], dict[str, Ran]]:
                   for item, g in _grades(ran, questions, (before, after)).items()]
     moved = [{"item": q.id, "reading": was.reading, "before": in_words(q, was), "after": in_words(q, now)}
              for q in questions for was, now in zip(before.accept[q.id], after.accept[q.id], strict=True) if was != now]
-    return {"day": before.day.isoformat(), "again": after.day.isoformat(), "commit": {s: r.identity["git_sha"] for s, r in runs.items()},
+    return {"day": before.day.isoformat(), "again": after.day.isoformat(), "grader": GRADER_VERSION, "commit": {s: r.identity["git_sha"] for s, r in runs.items()},
             "asked": {q.id: q.ask for q in questions}, "moved": moved,
             "rows": [row for setup, ran in runs.items() for row in _question_rows(setup, ran, questions, (before, after))], "second": second}, runs
 
@@ -317,14 +322,32 @@ def _kinds_table(answerable: Sequence[Mapping[str, Any]], cannot: Sequence[Mappi
         line(f"The data can't say ({len(_of(cannot, 'alone'))})", cannot)])
 
 
+_WHICH = {"city": "City's", "active": "active"}
 _WHOSE = {"tool": "The tool", "AI": "The AI", "data": "The City's data"}
 
 
 def _causes_table(answerable: Sequence[Mapping[str, Any]], claims: Sequence[Mapping[str, Any]]) -> str:
     counted = [Counter((r["cause"]["whose"], r["cause"]["what"]) for r in _of(rows, copy) if r["cause"]) for rows in (answerable, claims) for copy in COPIES]
-    return _table(["Whose", "What went wrong", *(f"{part}, {copy} copy" for part in ("Part A", "Part B") for copy in ("City's", "active"))], [
+    return _table(["Whose", "What went wrong", *(f"{part}, {copy} copy" for part in ("Part A", "Part B") for copy in _WHICH.values())], [
         *([_WHOSE[whose], what, *(str(c[whose, what]) for c in counted)] for whose, whats in CAUSES.items() for what in whats),
         ["", "**All**", *(f"**{c.total()}**" for c in counted)]])
+
+
+def _wrong_table(questions: Mapping[str, Any]) -> str:
+    return _table(["Question", "Copy", "What the AI did", "Why"], [
+        [questions["asked"][r["item"]], _WHICH[r["setup"]], r["why"], r["cause"]["note"]] for r in questions["rows"] if r["cause"]])
+
+
+def _failed_table(answerable: Sequence[Mapping[str, Any]], claims: Sequence[Mapping[str, Any]]) -> str:
+    def right(rows: Sequence[Mapping[str, Any]]) -> str:
+        return f"{sum(r['right'] for r in rows)} of {len(rows)}"
+
+    lines = []
+    for part, copy, rows in ((part, copy, _of(rows, copy)) for part, rows in (("Part A", answerable), ("Part B", claims)) for copy in COPIES):
+        calls, failed = sum(r["calls"] for r in rows), sum(r["failed"] for r in rows)
+        lines.append([f"{part}, {_WHICH[copy]} copy", f"{calls:,}", f"{failed} ({failed / calls:.0%})" if calls else "0",
+                      right([r for r in rows if r["failed"]]), right([r for r in rows if not r["failed"]])])
+    return _table(["", "Calls to the tool", "Failed", "Right, when a call failed", "Right, when none did"], lines)
 
 
 def _compared_table(answerable: Sequence[Mapping[str, Any]], claims: Sequence[Mapping[str, Any]]) -> str:
@@ -378,6 +401,7 @@ def tables(results: Mapping[str, Any]) -> dict[str, str]:
     cannot = [r for r in questions["rows"] if r["kind"] == "cannot"]
     made = {"scores": _scores_table(answerable, cannot), "kinds": _kinds_table(answerable, cannot), "compared": _compared_table(answerable, claims),
             "causes": _causes_table(answerable, claims), "noticed": _noticed_table(answerable), "claims": _claims_table(results["claims"]),
+            "wrong": _wrong_table(questions), "failed": _failed_table(answerable, claims),
             "money": _money_table(results), "moved": _moved_table(questions)}
     return made | ({"again": _again_table(answerable, questions["second"])} if questions["second"] else {})
 

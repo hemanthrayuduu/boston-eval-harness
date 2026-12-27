@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -13,6 +14,7 @@ from harness.trace import AnswerItem, LLMCall, SubmittedAnswer, SubmittedVerdict
 from opencontext_eval.answers import AnswerSheet, Worked
 from opencontext_eval.client import Reply
 from opencontext_eval.environment import ReplyLog
+from opencontext_eval.grade import GRADER_VERSION
 from opencontext_eval.questions import set_id
 from opencontext_eval.report import REPORT, RESULTS, Places, collect, fill, main, suggestions, tables
 from opencontext_eval.run import NotReady
@@ -162,7 +164,7 @@ def test_a_claim_is_right_when_the_verdict_is_the_days_answer(places) -> None:
     assert {i: r["right"] for i, r in rows(results, "city").items()} == {"c1": True, "c2": False, "c3": True}
     assert {i: r["right"] for i, r in rows(results, "active").items()} == {"c1": True, "c2": True, "c3": False}
     assert rows(results, "city")["c2"] == {"setup": "city", "item": "c2", "right": False, "said": "supported", "answer": "contradicted", "value": -3.2,
-                                           "steps": 2, "cost_usd": 0.004, "cause": {"whose": "tool", "what": "rows were left out", "note": "why"}}
+                                           "steps": 2, "calls": 1, "failed": 0, "cost_usd": 0.004, "cause": {"whose": "tool", "what": "rows were left out", "note": "why"}}
     assert (results["claims"]["day"], results["claims"]["left_out"]) == ("2026-12-26", {"c9": "was supported, is now contradicted"})
 
 
@@ -234,10 +236,11 @@ def test_what_the_ai_handed_in_is_kept_with_the_grade(places) -> None:
     row = rows(collect(places), "active", "questions")["permits"]
     assert row == {
         "setup": "active", "item": "permits", "kind": "count", "several": False, "right": False, "why": "gave 1,500, and it is 1,000", "reading": None,
-        "trap": "by expiry date", "steps": 1, "cost_usd": 0.002,
+        "trap": "by expiry date", "steps": 1, "calls": 1, "failed": 0, "cost_usd": 0.002,
         "said": {"can_answer": True, "value": 1500.0, "items": [], "several_fair_answers": True, "answer": "In short: that many.", "source": ""},
         "cause": {"whose": "AI", "what": "had the right numbers and still got it wrong", "note": "why"}}
     assert rows(collect(places), "active", "questions")["trees"]["said"] is None
+    assert collect(places)["questions"]["grader"] == GRADER_VERSION
 
 
 def test_a_question_left_without_an_answer_stops_everything(places) -> None:
@@ -299,7 +302,7 @@ def test_only_wrong_answers_without_a_cause_get_a_suggestion(places) -> None:
 def test_the_claims_table_puts_the_copies_between_decembers_two(places) -> None:
     lines = tables(collect(places))["claims"].splitlines()
     assert [line.split("|")[1].strip() for line in lines[2:]] == [
-        "AI on its own, December", "**AI with the City's copy**", "**AI with the active copy**", "AI with our own tools, December"]
+        "AI on its own, December 24", "**AI with the City's copy**", "**AI with the active copy**", "AI with our own tools, December 24"]
     assert "| 2 of 3 (67%) |" in lines[3] and "21% to 94%" in lines[3]
 
 
@@ -321,6 +324,21 @@ def test_the_causes_are_counted_by_part_and_copy(places) -> None:
     assert counted["a call failed"] == ["0", "0", "0", "1"] and counted["rows were left out"] == ["0", "0", "1", "0"]
     assert counted["gave up"] == ["0", "1", "0", "0"] and counted["had the right numbers and still got it wrong"] == ["0", "1", "0", "0"]
     assert len(counted) == 8  # the seven causes, and all of them together
+
+
+def test_every_wrong_answer_to_a_question_is_listed_with_its_reason(places) -> None:
+    assert lines(tables(collect(places))["wrong"]) == [
+        ["How many dogs?", "City's", "gave an answer the data can't support", "why"], ["How many permits?", "active", "gave 1,500, and it is 1,000", "why"],
+        ["Which two trees?", "active", "never handed in an answer", "why"]]
+
+
+def test_failed_calls_are_set_next_to_how_it_ended(places) -> None:
+    handed_in = ToolCall(step=1, tool="submit_verdict", args={}, ok=False, error_class="bad_args")  # not a call to the copy
+    put(places, "claims", "active-claims", verdict("c1", "supported", asked("bad", ok=False), asked("good"), handed_in), verdict("c2", "contradicted"),
+        verdict("c3", "unverifiable", asked("bad", ok=False)))
+    assert lines(tables(collect(places))["failed"]) == [
+        ["Part A, City's copy", "0", "0", "0 of 0", "3 of 3"], ["Part A, active copy", "1", "0 (0%)", "0 of 0", "1 of 3"],
+        ["Part B, City's copy", "1", "0 (0%)", "0 of 0", "2 of 3"], ["Part B, active copy", "3", "2 (67%)", "1 of 2", "1 of 1"]]
 
 
 def test_noticing_a_doubt_that_is_there_and_one_that_is_not(places) -> None:
@@ -373,3 +391,26 @@ def test_the_check_says_when_the_report_is_out_of_date(places, tmp_path, monkeyp
     assert main(["--check"]) == 1
     REPORT.write_text(fill(REPORT.read_text(), tables(json.loads(RESULTS.read_text()))))
     assert main(["--check"]) == 0
+
+
+PAPERS = Path(__file__).parent.parent / "experiments" / "opencontext"
+
+
+def test_the_committed_report_matches_the_committed_results() -> None:
+    report, results = (PAPERS / "REPORT.md").read_text(encoding="utf-8"), json.loads((PAPERS / "results.json").read_text(encoding="utf-8"))
+    assert fill(report, tables(results)) == report
+
+
+def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
+    report, results = (PAPERS / "REPORT.md").read_text(encoding="utf-8"), json.loads((PAPERS / "results.json").read_text(encoding="utf-8"))
+    questions, claims = ([r for r in results[part]["rows"] if r["setup"] in ("city", "active") and r.get("kind") != "cannot"] for part in ("questions", "claims"))
+    causes = {part: [(r["setup"], r["cause"]["whose"]) for r in rows if r["cause"]] for part, rows in (("A", questions), ("B", claims))}
+    shaky, clean = ([r for r in questions + claims if bool(r["failed"]) is failed] for failed in (True, False))
+    for said in (
+        f"behind {causes['A'].count(('city', 'tool'))} of the {sum(s == 'city' for s, _ in causes['A'])} wrong answers with the City's copy",
+        f"behind {sum(w == 'data' for _, w in causes['B'])} of the {len(causes['B'])} wrong answers",
+        f"behind {sum(r['cause']['what'] == 'gave up' for r in questions + claims if r['cause'])} wrong answers, all with the active copy",
+        f"the {sum(r['failed'] for r in questions + claims)} failed calls",
+        f"{sum(not r['right'] for r in shaky)} of {len(shaky)}, against {sum(not r['right'] for r in clean)} of {len(clean)}",
+    ):
+        assert said in report, said

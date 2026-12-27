@@ -7,7 +7,12 @@
 # crime each one is: OFFENSE_CODE_GROUP, and UCR_PART, which marks "Part One" crimes. Both are
 # filled in the files for 2015 to 2018 and empty in every file since, and the dataset's page
 # doesn't say so. They are the cause where the AI had to guess which crimes count, and where the
-# same AI got the same claim right in December by using those labels, which our own tools gave it.
+# same AI got the same claim right on December 24 by using those labels, which our own tools gave it.
+#
+# How it was applied to files with no name. The City names every file, but for 394 of 1,282 the name
+# is only in a second field, `name_translated`, which neither copy reads. The City's copy lists those
+# files as "None" and leaves out their links, which often give the year. The names are there, so the
+# cause is the tool. The active copy lists them as "Unnamed", but shows the link.
 
 [[cause]]
 part = "claims"
@@ -71,7 +76,7 @@ setup = "active"
 item = "bpd-24164-part-one-auto-theft-city"
 whose = "AI"
 what = "had the right numbers and still got it wrong"
-note = "+5.1% like ours. It wouldn't commit, because leaving out motorcycles and rented cars gives +7.4%. It did the same in December with our own tools."
+note = "+5.1% like ours. It wouldn't commit, because leaving out motorcycles and rented cars gives +7.4%. It did the same on December 24 with our own tools."
 
 [[cause]]
 part = "claims"
@@ -103,7 +108,7 @@ setup = "active"
 item = "bpd-55042-part-one-auto-theft-city"
 whose = "AI"
 what = "had the right numbers and still got it wrong"
-note = "+4.2% where we get +4.0%. It wouldn't commit, because leaving out motorcycles and rented cars gives -7.5%. It did the same in December with our own tools."
+note = "+4.2% where we get +4.0%. It wouldn't commit, because leaving out motorcycles and rented cars gives -7.5%. It did the same on December 24 with our own tools."
 
 [[cause]]
 part = "claims"
@@ -181,6 +186,62 @@ note = "101 people were shot and survived, so the claim is true. It wouldn't com
 part = "claims"
 setup = "active"
 item = "hand-globe-20250815-violent-down-10"
+whose = "AI"
+what = "gave up"
+note = "Miscopied the table's ID, mixing it with the dataset's, was told \"not found\", and said the data couldn't be reached. The right ID was in the reply it copied from."
+
+[[cause]]
+part = "questions"
+setup = "city"
+item = "single-family-homes-2024"
+whose = "tool"
+what = "something was wrong or missing, with no warning"
+note = "21 of the 23 yearly property files were listed as \"None\". The AI counted the right one (30,439), but couldn't tell its year, and said so."
+
+[[cause]]
+part = "questions"
+setup = "city"
+item = "income-restricted-homes-2022"
+whose = "tool"
+what = "something was wrong or missing, with no warning"
+note = "The four yearly files were listed as \"None\". The AI counted the 2022 one right (57,552), took the 2018 one for it (54,247), and said it was guessing."
+
+[[cause]]
+part = "questions"
+setup = "city"
+item = "single-family-value-change-2025-2026"
+whose = "tool"
+what = "something was wrong or missing, with no warning"
+note = "21 of the 23 yearly property files were listed as \"None\". The AI couldn't tell which were 2025 and 2026, and said so."
+
+[[cause]]
+part = "questions"
+setup = "city"
+item = "city-pay-change-2023-2024"
+whose = "tool"
+what = "something was wrong or missing, with no warning"
+note = "The 15 yearly pay files were listed as \"None\". The AI added up the right two, then took 2013 and 2012 for 2023 and 2024, and said it was guessing."
+
+[[cause]]
+part = "questions"
+setup = "city"
+item = "polling-places-2022"
+whose = "AI"
+what = "had the right numbers and still got it wrong"
+note = "Found 166 different addresses and answered 275, one for each voting precinct. Its explanation gives both numbers. Anything from 164 to 169 was accepted, depending on how two places are told apart."
+
+[[cause]]
+part = "questions"
+setup = "active"
+item = "polling-places-2022"
+whose = "AI"
+what = "had the right numbers and still got it wrong"
+note = "Found 166 different addresses and answered 275, one for each voting precinct. Its explanation gives both numbers. Anything from 164 to 169 was accepted, depending on how two places are told apart."
+
+[[cause]]
+part = "questions"
+setup = "active"
+item = "homicides-2023"
 whose = "AI"
 what = "gave up"
 note = "Miscopied the table's ID, mixing it with the dataset's, was told \"not found\", and said the data couldn't be reached. The right ID was in the reply it copied from."
