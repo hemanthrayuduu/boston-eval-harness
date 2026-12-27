@@ -58,7 +58,7 @@ def cache_key(
 def _dump(response: ModelResponse) -> str:
     payload = asdict(response)
     payload.pop("cached")
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return json.dumps(payload, separators=(",", ":"), default=str)  # never sorted: a tool may use the order
 
 
 def _load(text: str) -> ModelResponse:

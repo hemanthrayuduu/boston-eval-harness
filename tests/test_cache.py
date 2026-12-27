@@ -52,6 +52,17 @@ def test_entries_survive_reopening(tmp_path) -> None:
     second.close()
 
 
+def test_a_saved_reply_keeps_the_order_of_its_arguments(cache) -> None:
+    """A tool may build its query in that order: OpenContext lists columns as the AI named
+    them. Sorted arguments got another reply, and the rerun went another way."""
+    arguments = {"table": "t", "metrics": {"rows": "count(*)", "buildings": "count(distinct address)"}}
+    block = {"type": "tool_use", "id": "c1", "name": "count", "input": arguments}
+    cache.put("k", replace(RESPONSE, tool_calls=(ToolRequest("c1", "count", arguments),), provider_content=(block,)))
+    saved = cache.get("k")
+    assert json.dumps(saved.tool_calls[0].arguments) == json.dumps(arguments)
+    assert json.dumps(saved.provider_content[0]) == json.dumps(block)
+
+
 @pytest.mark.parametrize("change", ["identity", "messages", "tools", "tool_choice"])
 def test_the_key_changes_with_every_input(change) -> None:
     base = dict(identity=IDENTITY, messages=MESSAGES, tools=TOOLS, tool_choice=None, replicate_index=None)
