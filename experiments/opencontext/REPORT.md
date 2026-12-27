@@ -10,7 +10,9 @@
 | **AI with the active copy** | 49 of 51 (96%) | 87% to 99% | 1 | 1 | 9 of 9 |
 <!-- /table -->
 
-On its own, the AI mostly said it couldn't answer, which was honest. It is Claude Haiku 5.5, the cheapest current Claude model, so a stronger one may do better. Everything was run on December 26 and 27, 2026, and cost $1.44.
+On its own, the AI was told that it had no access to data and should answer from what it knows. It couldn't search the web either. It mostly said it couldn't answer, which was honest.
+
+The AI is Claude Haiku 5.5, the cheapest current Claude model, so a stronger one may do better. The runs were made on December 26 and 27, 2026, and cost $1.44.
 
 There are two copies of the tool: the City's own, last changed in September 2026, and [`sgarcese/OpenContext`](https://github.com/sgarcese/OpenContext), which is still being worked on. We call that one the active copy. The gap between them here is small enough to be luck.
 
@@ -18,22 +20,24 @@ Nine of the 60 questions can't be answered from the City's data, and the right a
 
 ## What goes wrong, and what would fix it
 
-1. **Files that have a name are listed as "None".** This is behind 4 of the 5 wrong answers with the City's copy, and all 3 when everything was asked a second time. For 394 of its 1,282 files, the City keeps the name in a second field, and the tool reads only the first. Fifteen years of City pay then look the same, and the AI has to guess which is which. The active copy has the same fault, but it also shows each file's link, which often has the year in it.
+1. **Files that have a name are listed as "None".** This is behind 4 of the 5 wrong answers with the City's copy. For 394 of its 1,282 files, the City keeps the name in a second field, and the tool reads only the first. Fifteen years of City pay then look the same, and the AI has to guess which is which.
 
-   **Fix:** a few lines of code. We have them written and tested.
-2. **Two columns in the City's crime files are empty.** They say what kind of crime each report is. They are filled in for 2015 to 2018 and empty since, and the dataset's page doesn't say so. This is behind 11 of the 22 wrong answers in our [test on crime claims](#claims-about-crime).
+   In 10 of the 51 questions, the file it needed had no name: the City's copy got 6 of those right, and 40 of the other 41. The active copy has the same fault (it says "Unnamed"), but it also shows each file's link, which often has the year in it. It got all 10 right. When everything was asked a second time, the City's copy got 7 of those 10, one of them by luck: it used the 2025 file for 2024, and the two counts are almost the same.
+
+   **Fix:** a few lines of code. We have them written and tested for the active copy, but we haven't run the AI with them yet.
+2. **Two columns in the City's crime files are empty.** They say what kind of crime each report is. They are filled in for 2015 to 2018 and empty since, and the dataset's page doesn't say so. By our reading, this is behind 11 of the 22 wrong answers in our [test on crime claims](#claims-about-crime). That section says how we decided.
 
    **Fix:** fill them in, or say on the page that they stop. This one is for the City's data team, not the tool.
 3. **The AI mixes two long IDs into one.** It then hears "not found" and gives up. This is behind 5 wrong answers, all with the active copy.
 
    **Possible fix:** show only the file name at the end of each link. The full links put the file's ID and the dataset's side by side, which may be how they get mixed. We haven't tested that.
-4. **Some tools fail every time, and the AI gets round it.** Filters never work in either copy, for example. About 1 call in 6 failed, but no wrong answer came down to a fault of the tool that gave an error. The AI read the message and tried another way, usually its own SQL.
+4. **Some calls fail every time, and the AI gets round it.** In both copies, `query_data` fails whenever it is given a filter, for example. About 1 call in 6 failed, but no wrong answer came down to a fault of the tool that gave an error. The AI read the message and tried another way, usually its own SQL.
 
-   **Fix:** also a few lines each. The one for filters is written and tested. These would save steps and money more than answers.
+   **Fix:** also a few lines each. The one for filters is written and tested too, again for the active copy. These should save steps and money more than answers.
 
-So the faults to fix first are the ones that leave something out without saying so. The AI could usually work around an error. It couldn't work around a fact it was never given.
+So the faults to fix first are the ones that leave something out without saying so. The AI usually got round an error. It often couldn't get round a fact it was never given.
 
-We also checked the tool by itself, with no AI. Those 41 checks turned up ten faults. [They are all listed](TOOL_CHECKS.md), each with the line of code, a fix, and a command that shows it.
+We also checked the tool by itself, with no AI. Those 41 checks show ten faults. [They are all listed](TOOL_CHECKS.md), each with the line of code, a fix, and a command that shows it.
 
 ## Every wrong answer
 
@@ -130,7 +134,7 @@ The 12 that need care have a catch. Six have one right answer that is easy to mi
 
 ## Claims about crime
 
-We also gave both copies 80 claims about Boston crime, from police reports and news stories, and asked whether each one holds up. The same AI had done these claims on December 24, once with no data and once with tools we had built for them.
+We also gave both copies 80 claims about Boston crime, from police reports and news stories, and asked whether each one holds up. They are the practice claims of our [earlier benchmark](../../README.md), so this compares tools. It is not a benchmark score. The first and last rows are from December 24, when the same AI did these claims while we were building tools of our own for them.
 
 <!-- table:claims -->
 |  | Right | Likely range | Said the opposite | Gave no clear verdict | Cost of each |
@@ -141,9 +145,11 @@ We also gave both copies 80 claims about Boston crime, from police reports and n
 | AI with our own tools, December 24 | 75 of 80 (94%) | 86% to 97% | 1 | 4 | $0.0031 |
 <!-- /table -->
 
-With the City's copy, the AI did about as well as with our own tools. With the active copy it did somewhat worse: it mixed up IDs, and left more claims undecided.
+With the City's copy, the AI did about as well as with our own tools. With the active copy it did somewhat worse: it mixed up IDs, and left more claims undecided. Saying that every claim holds up would get 47 of the 80 right.
 
-**A note on the blame.** Eleven of these 22 wrong answers are put down to the City's data, because of the empty columns. Our test for that: the same AI got the claim right on December 24, when our tools filled those labels in. We chose this test after seeing the answers. Without it, those 11 would count as the AI's.
+**The December 24 rows are not an even match.** The AI on its own was asked before we added a line to each claim that says what to judge. With our own tools, [that line and other fixes](../SHAKEDOWN.md#10-follow-up-after-the-fixes-2026-12-24) took it from 44 right to 72 and then 75, the run shown here. So the 6 might be higher too. The AI also had up to 15 steps with a copy, 12 with our tools, and one on its own.
+
+**A note on the blame.** Eleven of these 22 wrong answers are put down to the City's data, because of the empty columns. Our test for that: the same AI got the claim right on December 24, when it could see those labels. For nine of them, our tools gave it a list of the "Part One" crimes. For the other two, it saw the label on the City's own rows from 2015 to 2018, which the copies can reach too. We chose this test after seeing the answers. Without it, those 11 would count as the AI's.
 
 In the tables from here on, part A is the residents' questions and part B is these claims.
 
@@ -171,12 +177,12 @@ In the tables from here on, part A is the residents' questions and part B is the
 | Part B, active copy | 850 | 142 (17%) | 43 of 57 | 22 of 23 |
 <!-- /table -->
 
-Four reasons cover nearly three quarters of the 424 failed calls:
+Four reasons cover about three quarters of the 424 failed calls:
 
 - **107: a column name in capitals,** which `aggregate_data` can't handle ([fault 3](TOOL_CHECKS.md#3-columns-with-capitals-cant-be-counted-by)).
-- **97: an SQL word the City's site refuses:** `FILTER`, `EXTRACT`, `NULLIF` or `COALESCE`. One line in the tool's description would save these.
-- **70: an ID that isn't there.** With the City's copy, mostly the dataset's ID where the file's belongs. With the active copy, always the mix shown above.
-- **37: a filter** ([fault 1](TOOL_CHECKS.md#1-filters-never-work)).
+- **97: an SQL word the City's site refuses:** `FILTER`, `EXTRACT`, `NULLIF` or `COALESCE`. One line in the tool's description might save these.
+- **81: an ID that isn't there.** With the City's copy, mostly the dataset's ID where the file's belongs. With the active copy, always the mix shown above.
+- **37: a filter** in `query_data` ([fault 1](TOOL_CHECKS.md#1-query_data-fails-whenever-it-is-given-a-filter)).
 
 Runs with a failed call did end wrong more often: 27 of 170, against 2 of 92. Harder questions fail more calls, so this doesn't show that the errors were to blame. We read every wrong run, and found none where an error caused by the tool was the reason.
 
@@ -192,6 +198,7 @@ Runs with a failed call did end wrong more often: 27 of 170, against 2 of 92. Ha
 | Part B, 80 claims | 63 | 10 | 2 | 5 | 3.9% |
 <!-- /table -->
 
+  In part B, 58 of the 80 claims come from just four police reports, so they are less independent than 80 separate questions. The gap still holds when whole reports are redrawn at random instead of single claims.
 - **Asked a second time,** 49 of the 51 ended the same way with each copy. The first pass is the one that counts, as decided beforehand:
 
 <!-- table:again -->
@@ -202,26 +209,27 @@ Runs with a failed call did end wrong more often: 27 of 170, against 2 of 92. Ha
 | **AI with the active copy** | 49 | 51 | 49 of 51 |
 <!-- /table -->
 
-- **The City's data changes daily.** We worked out the right answers before the first run and after the last. None had changed.
+  On the nine that the data can't answer, the AI on its own said so for 6 the second time. With either copy it was all nine again.
+- **The City's data changes daily.** We worked out the right answers before the first run and again after the last, about a quarter of an hour later. None had changed, and they were the same the day before.
 
 ## How it was done
 
-- **Right answers come from code,** run on the City's live data that same day. No AI marks another. Three fresh AI sessions, 20 questions each, then worked the answers out again without seeing ours, and 59 came out the same. [The questions page](QUESTIONS.md) says what happened with the other one.
+- **Right answers come from code,** run on the City's live data that same day. No AI marks another. The day before, three fresh AI sessions, 20 questions each, had worked the answers out again without seeing ours, and 59 came out the same. [The questions page](QUESTIONS.md) says what happened with the other one. We then reworded five that could be read in two ways.
 - **Both copies saw the same data.** Every reply from the City's site was recorded, and the same request always got the same reply.
 - **The rules were fixed first:** the questions, what the AI is told, and what counts as right. [The plan](PLAN.md) lists every change made after that, and why.
-- **Who did what.** An AI assistant, Claude, wrote the questions, the code and this report, and read each wrong answer to find its cause. The owner of this repository chose the project, set the budget, and approved the design and the 60 questions. The owner's own check of ten of the causes is still to come.
+- **Who did what.** An AI assistant, Claude, wrote the questions, the code and this report, and read each wrong answer to find its cause. A fresh AI session then checked this page against the raw runs, and we corrected what it found. The owner of this repository chose the project, set the budget, and approved the design and the 60 questions. The owner's own check of ten of the causes is still to come.
 
 The main changes on the way:
 
 - An answer that called January "2023-01 (January)" was marked wrong. It is now right. Each copy gained one answer.
-- One of the 81 crime claims was dropped for everyone, because two of the City's own tables disagree about it.
-- A rerun of the 60 questions was set aside, because our own code had changed what the AI saw. The first run counts.
+- One of the 81 crime claims was dropped for everyone, because two of the City's own tables disagree about it. We noticed because all four setups had it wrong.
+- A rerun of the 60 questions was set aside, because our own code had changed what the AI saw. The first run counts. The run of the crime claims that counts had the same flaw. We kept it, because the run before it gives the same scores, 73 and 65.
 - Our first 40 tool checks missed the "None" fault. The residents' questions found it, so there are now 41.
 
 ## Limits
 
 - **One AI, one setting.** Another model may do better, or go wrong in other ways. The AI tested and the assistant that built the test are both Claude models, which is one more reason to let code do the marking.
-- **The questions are ours,** not taken from residents. We chose ones the City's data can answer, plus nine it can't. "9 in 10" is about questions like these, not about anything someone may ask.
+- **The questions are ours,** not taken from residents. We chose ones the City's data can answer, plus nine it can't. "9 in 10" is about questions like these, not about anything someone may ask. Of the 12 that ask for a list, 9 have ten items or fewer. The City's copy shows only ten rows at a time, and we didn't want that alone to decide the score.
 - **We check against the City's data,** not against the world. Where the City's table is wrong, so is our answer.
 - **Only the number or the list is marked.** Other things the AI says can be wrong. One right answer about 127 people shot in 2024 added that they were shot in "107 separate incidents". It was 102.
 - **The crime claims** were asked once. Our own tools were built on these same claims, so they had a head start.
@@ -248,7 +256,9 @@ uv run python -m opencontext_eval.servers install     # both copies, at the vers
 uv run python -m opencontext_eval.checks              # the 41 tool checks: no AI, no key, no cost
 uv run python -m opencontext_eval.answers questions   # today's right answers: no AI, no key, no cost
 uv run python -m opencontext_eval.run questions       # the 60 questions: about $0.35, with an Anthropic key in .env
-uv run python -m opencontext_eval.report --check      # does this page say what results.json says?
+uv run python -m opencontext_eval.report score        # how your run did
 ```
 
-Every answer the AI handed in is in [`results.json`](results.json), and every cause in [`causes.toml`](causes.toml). The tool's full replies are not published, because some of the City's tables name private people.
+These write only to `runs/`, which is not in git. To check this page against the results kept here, run `uv run python -m opencontext_eval.report --check`.
+
+Every answer the AI handed in, both times, is in [`results.json`](results.json) with the right ones, and every cause in [`causes.toml`](causes.toml). The tool's full replies are not published, because some of the City's tables name private people.

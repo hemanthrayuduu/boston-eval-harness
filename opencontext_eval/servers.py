@@ -61,9 +61,8 @@ class StartFailed(RuntimeError):
 # -- getting one -------------------------------------------------------------------
 
 
-def install(copy: Copy, home: Path = COPIES_DIR, *, run: Callable[..., Any] = subprocess.run) -> Path:
-    """Download the copy at its version and install it from its own lock file."""
-    folder = home / copy.name
+def _runner(copy: Copy, run: Callable[..., Any]) -> Callable[..., str]:
+    """Runs a command for this copy, with no key of ours in sight. A failure stops the work."""
     env = {k: os.environ[k] for k in ("PATH", "HOME") if k in os.environ} | {"LANG": "en_US.UTF-8"}
 
     def do(argv: Sequence[object], **kwargs: Any) -> str:
@@ -72,13 +71,22 @@ def install(copy: Copy, home: Path = COPIES_DIR, *, run: Callable[..., Any] = su
             raise StartFailed(f"{copy.title}: {' '.join(map(str, argv))} failed:\n{done.stderr[-1500:]}")
         return done.stdout
 
+    return do
+
+
+def _must_be_unchanged(copy: Copy, folder: Path, do: Callable[..., str]) -> None:
+    if changed := do(["git", "-C", folder, "status", "--porcelain"]).strip():
+        raise StartFailed(f"{copy.title}: its code was changed, so it is not the version we say we test: {changed}")
+
+
+def install(copy: Copy, home: Path = COPIES_DIR, *, run: Callable[..., Any] = subprocess.run) -> Path:
+    """Download the copy at its version and install it from its own lock file."""
+    folder, do = home / copy.name, _runner(copy, run)
     if not folder.exists():
         home.mkdir(parents=True, exist_ok=True)
         do(["git", "clone", "--quiet", copy.repo, folder])
     do(["git", "-C", folder, "-c", "advice.detachedHead=false", "checkout", "--quiet", copy.commit])
-    changed = do(["git", "-C", folder, "status", "--porcelain"]).strip()
-    if changed:
-        raise StartFailed(f"{copy.title}: its code was changed, so it is not the version we say we test: {changed}")
+    _must_be_unchanged(copy, folder, do)
     extras = [arg for extra in copy.extras for arg in ("--extra", extra)]
     do(["uv", "sync", "--frozen", "--no-dev", "--python", "3.12", *extras], cwd=folder)
     return folder
@@ -200,12 +208,17 @@ class Server:
         return "\n".join(self._log.read_text(encoding="utf-8", errors="replace").splitlines()[-15:])
 
 
-def serve(copy: Copy, portal_url: str, workdir: Path, home: Path = COPIES_DIR) -> Server:
-    """A copy, ready to start, that takes ``portal_url`` for the City's site."""
+def serve(copy: Copy, portal_url: str, workdir: Path, home: Path = COPIES_DIR, *, run: Callable[..., Any] = subprocess.run) -> Server:
+    """A copy, ready to start, that takes ``portal_url`` for the City's site. Its code must be
+    the version named in ``COPIES``: every result is put down to that version."""
     folder, workdir = (home / copy.name).resolve(), workdir.resolve()
     scratch, settings_file = workdir / f"{copy.name}-home", workdir / f"{copy.name}-settings.yaml"
     if not (folder / ".venv").exists():
         raise StartFailed(f"{copy.title} is not installed; run: python -m opencontext_eval.servers install")
+    do = _runner(copy, run)
+    if (at := do(["git", "-C", folder, "rev-parse", "HEAD"]).strip()) != copy.commit:
+        raise StartFailed(f"{copy.title}: it is at {at[:7]}, not at {copy.commit[:7]}, the version we say we test; run: python -m opencontext_eval.servers install")
+    _must_be_unchanged(copy, folder, do)
     scratch.mkdir(parents=True, exist_ok=True)
     settings_file.write_text(settings(portal_url), encoding="utf-8")
     return Server(command(copy, folder, settings_file), cwd=folder, env=clean_environment(copy, settings_file, scratch),

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from opencontext_eval.client import CopyClient
-from opencontext_eval.servers import COPIES, Server, StartFailed, clean_environment, command, install, settings
+from opencontext_eval.servers import COPIES, Server, StartFailed, clean_environment, command, install, serve, settings
 
 STAND_IN = '''
 import json, os, sys
@@ -90,13 +90,13 @@ def test_the_settings_turn_login_off_and_point_at_the_recorder() -> None:
 class Commands:
     """``subprocess.run`` that only writes down what it was asked to do."""
 
-    def __init__(self, changed: str = "") -> None:
+    def __init__(self, changed: str = "", at: str | None = None) -> None:
         self.ran: list[list[str]] = []
-        self.changed = changed
+        self.changed, self.at = changed, at
 
     def __call__(self, argv, **kwargs):
         self.ran.append([str(a) for a in argv])
-        out = self.changed if "status" in argv else ""
+        out = self.changed if "status" in argv else self.at or COPIES[Path(argv[2]).name].commit if "rev-parse" in argv else ""
         return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
 
 
@@ -115,6 +115,20 @@ def test_install_takes_the_exact_commit_and_its_own_lock_file(tmp_path, name: st
 def test_a_copy_whose_code_was_changed_is_refused(tmp_path) -> None:
     with pytest.raises(StartFailed, match="changed.*plugin.py"):
         install(COPIES["city"], tmp_path, run=Commands(changed=" M plugins/ckan/plugin.py\n"))
+
+
+def test_only_the_version_we_name_is_started(tmp_path) -> None:
+    """Installed right, then changed: a run would be put down to code that isn't there."""
+    (tmp_path / "city" / ".venv").mkdir(parents=True)
+
+    def start(run: Commands) -> Server:
+        return serve(COPIES["city"], "http://127.0.0.1:1", tmp_path / "work", tmp_path, run=run)
+
+    assert isinstance(start(Commands()), Server)
+    with pytest.raises(StartFailed, match="changed.*plugin.py"):
+        start(Commands(changed=" M plugins/ckan/plugin.py\n"))
+    with pytest.raises(StartFailed, match="at 0123456, not at 5549481"):
+        start(Commands(at="0123456789"))
 
 
 # -- running one ---------------------------------------------------------------------------------

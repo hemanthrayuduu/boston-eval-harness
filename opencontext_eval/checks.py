@@ -379,12 +379,12 @@ _FILTER = 'params[f"filters[{field}]"] = value'
 _FIELDS = 'select_fields = ", ".join(group_by) if group_by else ""'
 
 FAULTS: tuple[Fault, ...] = (
-    Fault("Filters never work", ("filter-text", "filter-capitals", "filter-space", "filter-two", "filter-none"),
+    Fault("`query_data` fails whenever it is given a filter", ("filter-text", "filter-capitals", "filter-space", "filter-two", "filter-none"),
           {"city": (Place(_PLUGIN, 499, _FILTER),), "active": (Place(_PLUGIN, 856, _FILTER),)},
           "`query_data` sends each filter as a field of its own, named `filters[neighborhood]`. The City's site expects one field, `filters`, "
-          "holding all of them, and refuses anything else. So every call with a filter fails, on every table.",
-          "Send `params[\"filters\"] = filters`. The checks above get their expected rows from the City's site this way.",
-          "These five checks share this one fault. The copies' own tests expect the wrong form, so they pass."),
+          "holding all of them, and refuses anything else. So every such call fails, on every table.",
+          "Send `params[\"filters\"] = filters`. The checks below get their expected rows from the City's site this way.",
+          "These five checks share this one fault. Filters in `aggregate_data` do work. The copies' own tests expect the wrong form, so they pass."),
     Fault("Long answers are cut to 5 or 10 rows", ("rows-default", "table-6", "table-11", "table-13", "table-100", "sql-by-month"),
           {"city": (Place(_PLUGIN, 706, "for i, record in enumerate(records[:5], 1):"), Place(_PLUGIN, 759, "for i, record in enumerate(records[:10], 1):"))},
           "`query_data` shows 5 rows and SQL results show 10, however many were asked for. The AI is told how many more there are, but not how to see them. "
@@ -396,9 +396,9 @@ FAULTS: tuple[Fault, ...] = (
           "The City's crime data has only names like that.",
           "Put quotation marks around each column name, as the tool already does for the table's ID.",
           "In the City's copy there is a way round: type the quotation marks into the name. The active copy refuses names with quotation marks, so there it can't be done at all."),
-    Fault("A result cut at 32,000 rows looks complete", ("table-40000",),
+    Fault("A result cut at 32,000 rows is counted as the whole", ("table-40000",),
           {"city": (Place(_PLUGIN, 546, _SQL_RECORDS),), "active": (Place(_PLUGIN, 903, _SQL_RECORDS),)},
-          "The City's site gives at most 32,000 rows, and marks a result it cut with `records_truncated`. Neither copy looks at that mark.",
+          "The City's site gives at most 32,000 rows, and marks a result it cut with `records_truncated`. Neither copy looks at that mark, so both give 32,000 as the total.",
           "When `records_truncated` is there, say the result was cut."),
     Fault("It says how many rows it fetched, not how many there are", ("rows-true-total",),
           {"city": (Place(_PLUGIN, 502, _RECORDS),), "active": (Place(_PLUGIN, 859, _RECORDS),)},
@@ -423,7 +423,7 @@ FAULTS: tuple[Fault, ...] = (
            "active": (Place("core/query_validator.py", 121, r'if re.search(rf"\b{keyword}\b", text, re.IGNORECASE):'),)},
           "To keep the data safe, any query containing a word such as `call`, `set` or `update` is refused, even when the word is inside quotation marks, "
           "as in the fire department's own category \"Good intent call\".",
-          "Ignore text inside quotation marks when looking for those words."),
+          "Ignore text inside quotation marks when looking for those words. This loosens a safety check, so it needs care, and tests of its own."),
     Fault("Files that have a name are listed as \"None\" or \"Unnamed\"", ("dataset-names-files",),
           {"city": (Place(_PLUGIN, 685, 'res_name = resource.get("name", "Unnamed")'),),
            "active": (Place(_PLUGIN, 1185, 'res_name = self.portal_line(resource.get("name"), default="Unnamed")'),)},
@@ -539,7 +539,7 @@ def read_page(results: Mapping[str, Any]) -> str:
     out = [
         "# What OpenContext's tools get right and wrong", "",
         f"{len(rows)} checks on each of two copies of OpenContext, run on {results['day']} against the City's live data. No AI took part. Each reply was compared with what the "
-        "City's own site says to the same question. A check is here only if the tool's description promises it, or someone would be misled without it.", "",
+        "City's own site says to the same question. A check is here only if the tool's description promises it, or someone would be misled without it. This is not a security review.", "",
         f"{len(rows) - len(ADDED)} of them were written before any AI was asked anything. One more, `dataset-names-files`, was added on {ADDED['dataset-names-files']}: "
         "the residents' questions turned up a fault the others had missed.", "",
         f"- **City's copy:** [`CityOfBoston/OpenContext`]({COPIES['city'].repo.removesuffix('.git')}) at `{COPIES['city'].commit[:7]}`",
@@ -550,7 +550,8 @@ def read_page(results: Mapping[str, Any]) -> str:
         f"{_NUMBER[len(FAULTS)]} faults explain every bad grade. The active copy has already fixed "
         f"{_NUMBER[sum('active' not in f.places for f in FAULTS)].lower()} of them.", "",
         "To run them yourself, with no key and at no cost:", "",
-        "```bash", "python -m opencontext_eval.servers install", "python -m opencontext_eval.checks", "```", "",
+        "```bash", "uv run python -m opencontext_eval.servers install", "uv run python -m opencontext_eval.checks", "```", "",
+        "The results go to `runs/opencontext/checks/`. This page changes only with `--out experiments/opencontext`.", "",
         "## The faults", "",
     ]
     for number, fault in enumerate(FAULTS, 1):
@@ -561,7 +562,7 @@ def read_page(results: Mapping[str, Any]) -> str:
             f"- **Where:** {'; '.join(COPIES[n].title + ' ' + ', '.join(_link(COPIES[n], p) for p in fault.places[n]) for n in seen)}",
             f"- **Fix:** {fault.fix}",
             *([f"- **Note:** {fault.note}"] if fault.note else []),
-            f"- **See it:** `python -m opencontext_eval.checks --copy {seen[0]} --only {fault.checks[0]}`",
+            f"- **See it:** `uv run python -m opencontext_eval.checks {'' if len(seen) == 2 else f'--copy {seen[0]} '}--only {fault.checks[0]}`",
             f"- **Checks:** {', '.join(f'`{c}`' for c in fault.checks)}", "",
         ]
     out += ["## Every check", ""]
@@ -579,7 +580,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m opencontext_eval.checks", description="Check OpenContext's tools. No AI, no key, no cost.")
     parser.add_argument("--copy", choices=sorted(COPIES), help="only this copy")
     parser.add_argument("--only", metavar="ID", help="only this check, showing the exact call and the exact reply")
-    parser.add_argument("--out", type=Path, default=Path("experiments/opencontext"), help="where the results go")
+    parser.add_argument("--out", type=Path, help="where the results go (without this: the day's own folder in runs/)")
     args = parser.parse_args(argv)
     checks = [c for c in CHECKS if args.only in (None, c.id)]
     if not checks:
@@ -596,16 +597,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"stopped: {err}", file=sys.stderr)
         return 1
 
+    if args.only:  # only looked at: the day's saved replies stay as they are
+        for name, found in done.items():
+            reply, grade, why = found[args.only]
+            print(f"{COPIES[name].source}\n\nThe call:  {checks[0].tool} {json.dumps(checks[0].arguments, indent=2)}\n\nThe reply:\n{reply.text}\n\nThe grade: {grade}: {why}\n")
+        return 0
     for name, found in done.items():
         with (folder / f"replies-{name}.jsonl").open("w", encoding="utf-8") as file:
             for check in checks:
                 reply, grade, why = found[check.id]
                 file.write(json.dumps({"check": check.id, "tool": check.tool, "arguments": check.arguments, "ok": reply.ok, "grade": grade, "why": why, "text": reply.text}) + "\n")
-    if args.only:
-        for name, found in done.items():
-            reply, grade, why = found[args.only]
-            print(f"{COPIES[name].source}\n\nThe call:  {checks[0].tool} {json.dumps(checks[0].arguments, indent=2)}\n\nThe reply:\n{reply.text}\n\nThe grade: {grade}: {why}\n")
-        return 0
     for name, found in done.items():
         print(f"{COPIES[name].source}: " + ", ".join(f"{n} {g}" for g, n in Counter(grade for _, grade, _ in found.values()).items()))
     if args.copy:
@@ -619,10 +620,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         secret.parent.mkdir(parents=True, exist_ok=True)
         secret.write_text(json.dumps(results, indent=2), encoding="utf-8")
         problems.append(f"a safety check found something: it is in {secret}, and must go to the maintainers first")
-    args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "tool_checks.json").write_text(json.dumps(public(results), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (args.out / "TOOL_CHECKS.md").write_text(read_page(public(results)), encoding="utf-8")
-    print(f"written: {args.out / 'TOOL_CHECKS.md'}, {args.out / 'tool_checks.json'}. Replies: {folder}")
+    out = args.out or folder
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "tool_checks.json").write_text(json.dumps(public(results), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (out / "TOOL_CHECKS.md").write_text(read_page(public(results)), encoding="utf-8")
+    print(f"written: {out / 'TOOL_CHECKS.md'}, {out / 'tool_checks.json'}. Replies: {folder}")
     for problem in problems:
         print(f"look at this: {problem}")
     return 0

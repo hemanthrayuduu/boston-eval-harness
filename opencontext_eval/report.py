@@ -28,7 +28,7 @@ from typing import Any
 from harness.budget import SpendLedger
 from harness.runlog import JsonlLog
 from harness.shakedown import run_dirs
-from harness.trace import Trajectory, read_trajectories
+from harness.trace import ToolCall, Trajectory, read_trajectories
 from opencontext_eval.answers import AnswerSheet, Worked, in_words
 from opencontext_eval.environment import ReplyLog
 from opencontext_eval.grade import CAUSES, GRADER_VERSION, Cause, Grade, grade, interval, sign_test, suggest_cause
@@ -36,7 +36,7 @@ from opencontext_eval.questions import QUESTIONS, Question, load_questions, set_
 from opencontext_eval.run import CLAIMS_KEY, PARTS, SETUPS, NotReady
 from opencontext_eval.servers import COPIES
 
-__all__ = ["Places", "collect", "fill", "suggestions", "tables"]
+__all__ = ["Places", "collect", "fill", "score", "suggestions", "tables", "why_failed"]
 
 RESULTS = Path("experiments/opencontext/results.json")
 REPORT = Path("experiments/opencontext/REPORT.md")
@@ -107,11 +107,28 @@ def _newest(part: Path, name: str, items: Iterable[str], replicate: int = 0) -> 
     return Ran(folder, identity, ended, frozenset(crashed))
 
 
-def _work(t: Trajectory | None) -> dict[str, Any]:
-    """What it took: steps, calls to the tools, how many of those failed, and the money."""
+def why_failed(call: ToolCall, reply: str) -> str:
+    """The commonest reasons a call to a copy fails, so they can be counted. The rest are "other"."""
+    if "filters[" in reply:
+        return "filter"
+    if "Not authorized to call function" in reply:
+        return "refused word"
+    if re.search(r"Not found|relation .* does not exist", reply):
+        return "wrong ID"
+    asked, missing = json.dumps(call.args), re.search(r'column \\?"([^"\\]+)\\?" does not exist', reply)
+    # The database looked for `year` where the AI had asked for `YEAR`.
+    if call.tool.endswith("aggregate_data") and missing and not re.search(rf"(?<!\w){re.escape(missing[1])}(?!\w)", asked) and missing[1] in asked.lower():
+        return "capitals"
+    return "other"
+
+
+def _work(ran: Ran, t: Trajectory | None, copy: bool) -> dict[str, Any]:
+    """What it took: steps, calls to the tools, how many of those failed and why, and the money."""
     calls = [c for c in t.tool_calls if not c.tool.startswith("submit_")] if t else []
-    return {"steps": len({c.step for c in t.llm_calls}) if t else 0, "calls": len(calls), "failed": sum(not c.ok for c in calls),
-            "cost_usd": round(t.total_cost_usd, 6) if t else 0.0}
+    failed, replies = [c for c in calls if not c.ok], ReplyLog(ran.folder / "replies.jsonl") if copy else None
+    texts = [(c, replies.find(c.tool, c.args)) for c in failed] if replies else []
+    return {"steps": len({c.step for c in t.llm_calls}) if t else 0, "calls": len(calls), "failed": len(failed),
+            "failed_by": dict(sorted(Counter(why_failed(c, found.text if found else "") for c, found in texts).items())), "cost_usd": round(t.total_cost_usd, 6) if t else 0.0}
 
 
 def _that_counts(ran: Ran, name: str) -> Ran:
@@ -155,7 +172,7 @@ def _claim_rows(setup: str, ran: Ran, labels: Mapping[str, str]) -> list[dict[st
         t = ran.ended.get(item)
         verdict = t.verdict if t else None
         rows.append({"setup": setup, "item": item, "right": verdict is not None and verdict.verdict == answer, "said": verdict.verdict if verdict else None,
-                     "answer": answer, "value": verdict.computed_value if verdict else None, **_work(t), "cause": None})
+                     "answer": answer, "value": verdict.computed_value if verdict else None, **_work(ran, t, setup in COPIES), "cause": None})
     return rows
 
 
@@ -178,11 +195,14 @@ def _claim_numbers(places: Places) -> dict[str, list[tuple[float, ...]]]:
 # -- part A --------------------------------------------------------------------------------------------
 
 
-def _day_answers(places: Places) -> tuple[AnswerSheet, AnswerSheet]:
-    """What was right before the first run, and what is right after the last."""
+def _day_answers(places: Places, once: bool = False) -> tuple[AnswerSheet, AnswerSheet]:
+    """What was right before the first run, and what is right after the last. ``once``: the
+    first will do for both, if there is no second."""
     sheets, asked = [], set_id(places.questions)
     for when in ("before", "after"):
         path = places.parts / "questions" / f"answers-{when}.json"
+        if once and when == "after" and not path.exists():
+            return sheets[0], sheets[0]
         if not path.exists():
             raise NotReady(f"{path.name} is missing: `python -m opencontext_eval.answers questions --out {path}` works the answers out {when} the runs")
         sheets.append(AnswerSheet.load(path))
@@ -210,7 +230,7 @@ def _question_rows(setup: str, ran: Ran, questions: Sequence[Question], sheets: 
     for q in questions:
         t, g = ran.ended.get(q.id), grades[q.id]
         rows.append({"setup": setup, "item": q.id, "kind": q.kind, "several": q.several_fair_answers, "right": g.right, "why": g.why, "reading": g.reading, "trap": g.trap,
-                     "said": t.answer.model_dump(mode="json") if t and t.answer else None, **_work(t), "cause": None})
+                     "said": t.answer.model_dump(mode="json") if t and t.answer else None, **_work(ran, t, setup in COPIES), "cause": None})
     return rows
 
 
@@ -219,12 +239,14 @@ def _questions(places: Places) -> tuple[dict[str, Any], dict[str, Ran]]:
     runs = _question_runs(places, questions, before)
     second = None
     if any(_identity(d)["replicate_index"] == 1 for d in run_dirs(places.parts / "questions")):
-        second = [{"setup": setup, "item": item, "right": g.right} for setup, ran in _question_runs(places, questions, before, replicate=1).items()
-                  for item, g in _grades(ran, questions, (before, after)).items()]
+        kept = ("setup", "item", "right", "why", "said")
+        second = [{name: row[name] for name in kept} for setup, ran in _question_runs(places, questions, before, replicate=1).items()
+                  for row in _question_rows(setup, ran, questions, (before, after))]
     moved = [{"item": q.id, "reading": was.reading, "before": in_words(q, was), "after": in_words(q, now)}
              for q in questions for was, now in zip(before.accept[q.id], after.accept[q.id], strict=True) if was != now]
     return {"day": before.day.isoformat(), "again": after.day.isoformat(), "grader": GRADER_VERSION, "commit": {s: r.identity["git_sha"] for s, r in runs.items()},
             "asked": {q.id: q.ask for q in questions}, "moved": moved,
+            "answers": {q.id: [{"reading": w.reading, "answer": in_words(q, w)} for w in before.accept[q.id]] for q in questions},
             "rows": [row for setup, ran in runs.items() for row in _question_rows(setup, ran, questions, (before, after))], "second": second}, runs
 
 
@@ -253,6 +275,15 @@ def collect(places: Places = Places()) -> dict[str, Any]:
         results[part], runs = read(places)
         _give_causes(results[part]["rows"], _settled(places.causes, part), {s: r.crashed for s, r in runs.items() if s in COPIES})
     return {**results, "paid_usd": _paid(places.ledger)}
+
+
+def score(places: Places = Places()) -> str:
+    """The questions by themselves, for someone who ran only those: the scores, and what was
+    wrong with a copy. No claims and no causes."""
+    questions, sheets = load_questions(places.questions), _day_answers(places, once=True)
+    rows = [row for setup, ran in _question_runs(places, questions, sheets[0]).items() for row in _question_rows(setup, ran, questions, sheets)]
+    wrong = [f"- {r['setup']}, {r['item']}: {r['why']}" for r in rows if r["setup"] in COPIES and not r["right"]]
+    return "\n".join([_scores_table([r for r in rows if r["kind"] != "cannot"], [r for r in rows if r["kind"] == "cannot"]), "", "Wrong, with a copy:", *(wrong or ["- none"])])
 
 
 def suggestions(places: Places = Places()) -> str:
@@ -421,7 +452,7 @@ def fill(report: str, made: Mapping[str, str]) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m opencontext_eval.report", description="Collect the results, and make the report's tables.")
-    parser.add_argument("what", nargs="?", choices=["suggest"], help="print a first guess at each cause that isn't settled yet")
+    parser.add_argument("what", nargs="?", choices=["score", "suggest"], help="score: only the 60 questions, from your own runs. suggest: a first guess at each cause that isn't settled yet")
     parser.add_argument("--check", action="store_true", help="only check that the report's tables say what the results say")
     args = parser.parse_args(argv)
     if args.check:
@@ -430,6 +461,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{REPORT.name} says what {RESULTS.name} says" if same else f"{REPORT.name} does NOT say what {RESULTS.name} says: run `python -m opencontext_eval.report`")
         return 0 if same else 1
     try:
+        if args.what == "score":
+            print(score())
+            return 0
         if args.what == "suggest":
             print(suggestions() or "every wrong answer has its cause")
             return 0

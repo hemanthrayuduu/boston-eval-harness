@@ -4,11 +4,14 @@ Replies here are short ones in each copy's own format. Nothing is started or ask
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
 
+from opencontext_eval import checks as command
 from opencontext_eval.checks import (
     ADDED,
     CHECKS,
@@ -311,7 +314,16 @@ def test_the_page_shows_both_copies_side_by_side() -> None:
     assert "a\\|b" in page  # a bar would break the table
     assert "Ten faults explain every bad grade. The active copy has already fixed three of them." in page
     assert page.count("41 checks") == 1 and "One more, `dataset-names-files`, was added on 2026-12-27" in page
-    assert "python -m opencontext_eval.checks --copy city --only filter-text" in page
+    assert "`uv run python -m opencontext_eval.checks --only filter-text`" in page  # both copies have it, so it shows both
+    assert "`uv run python -m opencontext_eval.checks --copy city --only find-says-how-many`" in page
+    assert len(re.findall("(?<!uv run )python -m", page)) == 0 and "not a security review" in page
+
+
+def test_the_filter_fault_names_the_one_tool_that_has_it() -> None:
+    """`count-with-filter` works on both copies, so "filters never work" would be false."""
+    fault = next(f for f in FAULTS if "filter-text" in f.checks)
+    assert {BY_ID[c].tool for c in fault.checks} == {"query_data"} == set(re.findall("`(.+?)`", fault.title))
+    assert BY_ID["count-with-filter"].tool == "aggregate_data" and "`aggregate_data` do work" in fault.note
 
 
 def test_the_page_says_a_long_or_repeated_reason_once_and_short() -> None:
@@ -330,3 +342,29 @@ def test_the_committed_page_is_the_one_its_results_give() -> None:
     assert unexplained(kept) == [] and public(kept) == kept
 
 
+
+
+# -- the command ------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def desk(tmp_path, monkeypatch) -> Path:
+    """An empty folder to work in, and copies that pass every check without being started."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(command, "Recorder", lambda path: nullcontext())
+    monkeypatch.setattr(command, "_run_copy", lambda copy, checks, recorder, folder: folder.mkdir(parents=True, exist_ok=True) or {c.id: (Reply(True, "fine"), WORKS, "") for c in checks})
+    return tmp_path
+
+
+def test_looking_at_one_check_keeps_the_days_replies(desk) -> None:
+    assert command.main([]) == 0
+    kept = {p: p.read_text() for p in desk.rglob("replies-*.jsonl")}
+    assert len(kept) == 2 and all(len(text.splitlines()) == len(CHECKS) for text in kept.values())
+    assert command.main(["--only", "filter-text"]) == 0 and command.main(["--only", "filter-text", "--copy", "active"]) == 0
+    assert {p: p.read_text() for p in desk.rglob("replies-*.jsonl")} == kept
+
+
+def test_the_results_in_git_change_only_when_asked(desk) -> None:
+    assert command.main([]) == 0
+    assert not (desk / "experiments").exists() and len(list(desk.rglob("runs/opencontext/checks/*/TOOL_CHECKS.md"))) == 1
+    assert command.main(["--out", "experiments/opencontext"]) == 0 and (desk / "experiments/opencontext/tool_checks.json").exists()

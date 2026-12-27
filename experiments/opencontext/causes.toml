@@ -7,7 +7,10 @@
 # crime each one is: OFFENSE_CODE_GROUP, and UCR_PART, which marks "Part One" crimes. Both are
 # filled in the files for 2015 to 2018 and empty in every file since, and the dataset's page
 # doesn't say so. They are the cause where the AI had to guess which crimes count, and where the
-# same AI got the same claim right on December 24 by using those labels, which our own tools gave it.
+# same AI got the same claim right on December 24, when it could see those labels. For nine of the
+# eleven, our own tools gave it a list of Part One crimes. For the other two (larceny from vehicles)
+# it saw OFFENSE_CODE_GROUP on the City's own rows from 2015 to 2018, which our tools keep in the
+# same table, and which the copies can reach too.
 #
 # How it was applied to files with no name. The City names every file, but for 394 of 1,282 the name
 # is only in a second field, `name_translated`, which neither copy reads. The City's copy lists those

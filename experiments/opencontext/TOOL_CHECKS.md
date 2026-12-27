@@ -1,6 +1,6 @@
 # What OpenContext's tools get right and wrong
 
-41 checks on each of two copies of OpenContext, run on 2026-12-27 against the City's live data. No AI took part. Each reply was compared with what the City's own site says to the same question. A check is here only if the tool's description promises it, or someone would be misled without it.
+41 checks on each of two copies of OpenContext, run on 2026-12-27 against the City's live data. No AI took part. Each reply was compared with what the City's own site says to the same question. A check is here only if the tool's description promises it, or someone would be misled without it. This is not a security review.
 
 40 of them were written before any AI was asked anything. One more, `dataset-names-files`, was added on 2026-12-27: the residents' questions turned up a fault the others had missed.
 
@@ -19,20 +19,22 @@ Ten faults explain every bad grade. The active copy has already fixed three of t
 To run them yourself, with no key and at no cost:
 
 ```bash
-python -m opencontext_eval.servers install
-python -m opencontext_eval.checks
+uv run python -m opencontext_eval.servers install
+uv run python -m opencontext_eval.checks
 ```
+
+The results go to `runs/opencontext/checks/`. This page changes only with `--out experiments/opencontext`.
 
 ## The faults
 
-### 1. Filters never work
+### 1. `query_data` fails whenever it is given a filter
 
-*Both copies.* `query_data` sends each filter as a field of its own, named `filters[neighborhood]`. The City's site expects one field, `filters`, holding all of them, and refuses anything else. So every call with a filter fails, on every table.
+*Both copies.* `query_data` sends each filter as a field of its own, named `filters[neighborhood]`. The City's site expects one field, `filters`, holding all of them, and refuses anything else. So every such call fails, on every table.
 
 - **Where:** City's copy [`plugins/ckan/plugin.py:499`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L499); active copy [`plugins/ckan/plugin.py:856`](https://github.com/sgarcese/OpenContext/blob/fa3d7ffe9c8694d7c0c62a9c9f200fc18b904fa2/plugins/ckan/plugin.py#L856)
-- **Fix:** Send `params["filters"] = filters`. The checks above get their expected rows from the City's site this way.
-- **Note:** These five checks share this one fault. The copies' own tests expect the wrong form, so they pass.
-- **See it:** `python -m opencontext_eval.checks --copy city --only filter-text`
+- **Fix:** Send `params["filters"] = filters`. The checks below get their expected rows from the City's site this way.
+- **Note:** These five checks share this one fault. Filters in `aggregate_data` do work. The copies' own tests expect the wrong form, so they pass.
+- **See it:** `uv run python -m opencontext_eval.checks --only filter-text`
 - **Checks:** `filter-text`, `filter-capitals`, `filter-space`, `filter-two`, `filter-none`
 
 ### 2. Long answers are cut to 5 or 10 rows
@@ -41,7 +43,7 @@ python -m opencontext_eval.checks
 
 - **Where:** City's copy [`plugins/ckan/plugin.py:706`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L706), [`plugins/ckan/plugin.py:759`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L759)
 - **Fix:** Show every row that fits in a set number of characters, as the active copy now does.
-- **See it:** `python -m opencontext_eval.checks --copy city --only rows-default`
+- **See it:** `uv run python -m opencontext_eval.checks --copy city --only rows-default`
 - **Checks:** `rows-default`, `table-6`, `table-11`, `table-13`, `table-100`, `sql-by-month`
 
 ### 3. Columns with capitals can't be counted by
@@ -51,16 +53,16 @@ python -m opencontext_eval.checks
 - **Where:** City's copy [`plugins/ckan/plugin.py:578`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L578); active copy [`plugins/ckan/plugin.py:978`](https://github.com/sgarcese/OpenContext/blob/fa3d7ffe9c8694d7c0c62a9c9f200fc18b904fa2/plugins/ckan/plugin.py#L978)
 - **Fix:** Put quotation marks around each column name, as the tool already does for the table's ID.
 - **Note:** In the City's copy there is a way round: type the quotation marks into the name. The active copy refuses names with quotation marks, so there it can't be done at all.
-- **See it:** `python -m opencontext_eval.checks --copy city --only count-by-capitals`
+- **See it:** `uv run python -m opencontext_eval.checks --only count-by-capitals`
 - **Checks:** `count-by-capitals`
 
-### 4. A result cut at 32,000 rows looks complete
+### 4. A result cut at 32,000 rows is counted as the whole
 
-*Both copies.* The City's site gives at most 32,000 rows, and marks a result it cut with `records_truncated`. Neither copy looks at that mark.
+*Both copies.* The City's site gives at most 32,000 rows, and marks a result it cut with `records_truncated`. Neither copy looks at that mark, so both give 32,000 as the total.
 
 - **Where:** City's copy [`plugins/ckan/plugin.py:546`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L546); active copy [`plugins/ckan/plugin.py:903`](https://github.com/sgarcese/OpenContext/blob/fa3d7ffe9c8694d7c0c62a9c9f200fc18b904fa2/plugins/ckan/plugin.py#L903)
 - **Fix:** When `records_truncated` is there, say the result was cut.
-- **See it:** `python -m opencontext_eval.checks --copy city --only table-40000`
+- **See it:** `uv run python -m opencontext_eval.checks --only table-40000`
 - **Checks:** `table-40000`
 
 ### 5. It says how many rows it fetched, not how many there are
@@ -69,7 +71,7 @@ python -m opencontext_eval.checks
 
 - **Where:** City's copy [`plugins/ckan/plugin.py:502`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L502); active copy [`plugins/ckan/plugin.py:859`](https://github.com/sgarcese/OpenContext/blob/fa3d7ffe9c8694d7c0c62a9c9f200fc18b904fa2/plugins/ckan/plugin.py#L859)
 - **Fix:** Pass `total` on: "Showing 100 of 307,791 record(s)".
-- **See it:** `python -m opencontext_eval.checks --copy city --only rows-true-total`
+- **See it:** `uv run python -m opencontext_eval.checks --only rows-true-total`
 - **Checks:** `rows-true-total`
 
 ### 6. It says how many datasets it shows, not how many it found
@@ -78,7 +80,7 @@ python -m opencontext_eval.checks
 
 - **Where:** City's copy [`plugins/ckan/plugin.py:637`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L637)
 - **Fix:** Pass `count` on, as the active copy now does.
-- **See it:** `python -m opencontext_eval.checks --copy city --only find-says-how-many`
+- **See it:** `uv run python -m opencontext_eval.checks --copy city --only find-says-how-many`
 - **Checks:** `find-says-how-many`
 
 ### 7. It tells the AI to query files that can't be queried
@@ -87,7 +89,7 @@ python -m opencontext_eval.checks
 
 - **Where:** City's copy [`plugins/ckan/plugin.py:691`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L691)
 - **Fix:** Say it only where the City's site marks the file `datastore_active`. The active copy now shows that mark.
-- **See it:** `python -m opencontext_eval.checks --copy city --only dataset-says-what-can-be-queried`
+- **See it:** `uv run python -m opencontext_eval.checks --copy city --only dataset-says-what-can-be-queried`
 - **Checks:** `dataset-says-what-can-be-queried`
 
 ### 8. The City's notes on each column are left out
@@ -96,7 +98,7 @@ python -m opencontext_eval.checks
 
 - **Where:** City's copy [`plugins/ckan/plugin.py:728`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L728); active copy [`plugins/ckan/plugin.py:1287`](https://github.com/sgarcese/OpenContext/blob/fa3d7ffe9c8694d7c0c62a9c9f200fc18b904fa2/plugins/ckan/plugin.py#L1287)
 - **Fix:** Show `notes` too.
-- **See it:** `python -m opencontext_eval.checks --copy city --only schema-lists-columns`
+- **See it:** `uv run python -m opencontext_eval.checks --only schema-lists-columns`
 - **Checks:** `schema-lists-columns`
 
 ### 9. Harmless questions are refused because of one word
@@ -104,8 +106,8 @@ python -m opencontext_eval.checks
 *Both copies.* To keep the data safe, any query containing a word such as `call`, `set` or `update` is refused, even when the word is inside quotation marks, as in the fire department's own category "Good intent call".
 
 - **Where:** City's copy [`plugins/ckan/sql_validator.py:58`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/sql_validator.py#L58); active copy [`core/query_validator.py:121`](https://github.com/sgarcese/OpenContext/blob/fa3d7ffe9c8694d7c0c62a9c9f200fc18b904fa2/core/query_validator.py#L121)
-- **Fix:** Ignore text inside quotation marks when looking for those words.
-- **See it:** `python -m opencontext_eval.checks --copy city --only sql-word-in-quotes`
+- **Fix:** Ignore text inside quotation marks when looking for those words. This loosens a safety check, so it needs care, and tests of its own.
+- **See it:** `uv run python -m opencontext_eval.checks --only sql-word-in-quotes`
 - **Checks:** `sql-word-in-quotes`
 
 ### 10. Files that have a name are listed as "None" or "Unnamed"
@@ -115,7 +117,7 @@ python -m opencontext_eval.checks
 - **Where:** City's copy [`plugins/ckan/plugin.py:685`](https://github.com/CityOfBoston/OpenContext/blob/5549481af4ed65dd7bb9b85dceccfc18a413479d/plugins/ckan/plugin.py#L685); active copy [`plugins/ckan/plugin.py:1185`](https://github.com/sgarcese/OpenContext/blob/fa3d7ffe9c8694d7c0c62a9c9f200fc18b904fa2/plugins/ckan/plugin.py#L1185)
 - **Fix:** When `name` is empty, show `name_translated`.
 - **Note:** The first 40 checks missed this. The residents' questions found it: it is behind 4 of the 5 answers the AI got wrong with the City's copy (see [the report](REPORT.md)). The active copy also shows each file's link, and the link often has the year in it.
-- **See it:** `python -m opencontext_eval.checks --copy city --only dataset-names-files`
+- **See it:** `uv run python -m opencontext_eval.checks --only dataset-names-files`
 - **Checks:** `dataset-names-files`
 
 ## Every check

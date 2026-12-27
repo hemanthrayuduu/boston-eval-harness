@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from shutil import rmtree
 
 import pytest
 
@@ -16,7 +19,7 @@ from opencontext_eval.client import Reply
 from opencontext_eval.environment import ReplyLog
 from opencontext_eval.grade import GRADER_VERSION
 from opencontext_eval.questions import set_id
-from opencontext_eval.report import REPORT, RESULTS, Places, collect, fill, main, suggestions, tables
+from opencontext_eval.report import REPORT, RESULTS, Places, collect, fill, main, score, suggestions, tables, why_failed
 from opencontext_eval.run import NotReady
 
 FAILED = "copy_error"
@@ -164,7 +167,7 @@ def test_a_claim_is_right_when_the_verdict_is_the_days_answer(places) -> None:
     assert {i: r["right"] for i, r in rows(results, "city").items()} == {"c1": True, "c2": False, "c3": True}
     assert {i: r["right"] for i, r in rows(results, "active").items()} == {"c1": True, "c2": True, "c3": False}
     assert rows(results, "city")["c2"] == {"setup": "city", "item": "c2", "right": False, "said": "supported", "answer": "contradicted", "value": -3.2,
-                                           "steps": 2, "calls": 1, "failed": 0, "cost_usd": 0.004, "cause": {"whose": "tool", "what": "rows were left out", "note": "why"}}
+                                           "steps": 2, "calls": 1, "failed": 0, "failed_by": {}, "cost_usd": 0.004, "cause": {"whose": "tool", "what": "rows were left out", "note": "why"}}
     assert (results["claims"]["day"], results["claims"]["left_out"]) == ("2026-12-26", {"c9": "was supported, is now contradicted"})
 
 
@@ -236,11 +239,28 @@ def test_what_the_ai_handed_in_is_kept_with_the_grade(places) -> None:
     row = rows(collect(places), "active", "questions")["permits"]
     assert row == {
         "setup": "active", "item": "permits", "kind": "count", "several": False, "right": False, "why": "gave 1,500, and it is 1,000", "reading": None,
-        "trap": "by expiry date", "steps": 1, "calls": 1, "failed": 0, "cost_usd": 0.002,
+        "trap": "by expiry date", "steps": 1, "calls": 1, "failed": 0, "failed_by": {}, "cost_usd": 0.002,
         "said": {"can_answer": True, "value": 1500.0, "items": [], "several_fair_answers": True, "answer": "In short: that many.", "source": ""},
         "cause": {"whose": "AI", "what": "had the right numbers and still got it wrong", "note": "why"}}
     assert rows(collect(places), "active", "questions")["trees"]["said"] is None
     assert collect(places)["questions"]["grader"] == GRADER_VERSION
+
+
+def test_the_days_right_answers_are_kept_next_to_what_was_said(places) -> None:
+    answers = collect(places)["questions"]["answers"]
+    assert answers["permits"] == [{"reading": "by issue date", "answer": "1,000"}] and answers["dogs"] == []
+    assert answers["trees"] == [{"reading": "by name", "answer": "2 items: Elm 5; Ash 3"}] and len(answers["parks"]) == 2
+
+
+def test_the_questions_can_be_scored_by_themselves(places) -> None:
+    """For someone who runs only part A: no claims, no causes, and no second look at the answers."""
+    rmtree(places.parts / "claims")
+    places.causes.unlink()
+    (places.parts / "questions" / "answers-after.json").unlink()
+    said = score(places)
+    assert lines(said)[:3] == [["AI on its own", "0 of 3 (0%)", "0% to 56%", "0", "3", "1 of 1"], ["**AI with the City's copy**", "2 of 3 (67%)", "21% to 94%", "1", "0", "0 of 1"],
+                               ["**AI with the active copy**", "1 of 3 (33%)", "6% to 79%", "1", "1", "1 of 1"]]
+    assert "active, trees: " in said and "city, parks: gave 150" in said and "alone, " not in said
 
 
 def test_a_question_left_without_an_answer_stops_everything(places) -> None:
@@ -278,6 +298,8 @@ def test_a_second_pass_is_kept_apart(places) -> None:
     results = collect(places)
     assert rows(results, "city", "questions")["permits"]["right"]  # the first pass stays the headline
     assert {(r["setup"], r["item"]) for r in results["questions"]["second"] if not r["right"] and r["setup"] != "alone"} == {("city", "permits")}
+    wrong = next(r for r in results["questions"]["second"] if (r["setup"], r["item"]) == ("city", "permits"))
+    assert wrong["said"]["value"] == 7 and "7" in wrong["why"]  # what it said is kept too: a right answer can be luck
     assert lines(tables(results)["again"]) == [["AI on its own", "0", "0", "3 of 3"], ["**AI with the City's copy**", "3", "2", "2 of 3"], ["**AI with the active copy**", "1", "3", "1 of 3"]]
 
 
@@ -341,6 +363,26 @@ def test_failed_calls_are_set_next_to_how_it_ended(places) -> None:
         ["Part B, City's copy", "1", "0 (0%)", "0 of 0", "2 of 3"], ["Part B, active copy", "3", "2 (67%)", "1 of 2", "1 of 1"]]
 
 
+@pytest.mark.parametrize("tool, args, reply, why", [
+    ("query_data", {"filters": {"YEAR": 2023}}, 'Error: {\'__extras\': [\'invalid value "filters[YEAR]"\']} (HTTP 409)', "filter"),
+    ("aggregate_data", {"group_by": ["YEAR"]}, '(psycopg2.errors.UndefinedColumn) column "year" does not exist', "capitals"),
+    ("aggregate_data", {"group_by": ["yaer"]}, '(psycopg2.errors.UndefinedColumn) column "yaer" does not exist', "other"),
+    ("execute_sql", {"sql": "SELECT YEAR"}, '(psycopg2.errors.UndefinedColumn) column "year" does not exist', "other"),
+    ("execute_sql", {"sql": "SELECT NULLIF(a, 0)"}, "Not authorized to call function NULLIF']} on Boston OpenData portal (HTTP 403)", "refused word"),
+    ("get_schema", {"resource_id": "x"}, 'Error: Not found: Resource "x" was not found.', "wrong ID"),
+    ("execute_sql", {"sql": 'SELECT 1 FROM "x"'}, '(psycopg2.errors.UndefinedTable) relation "x" does not exist', "wrong ID"),
+    ("execute_sql", {"sql": "SELEC 1"}, "syntax error", "other"),
+])
+def test_why_a_call_failed(tool: str, args: dict, reply: str, why: str) -> None:
+    assert why_failed(ToolCall(step=0, tool=f"ckan__{tool}", args=args, ok=False, error_class=FAILED, result_summary=""), reply) == why
+
+
+def test_the_reasons_are_counted_with_the_failures(places) -> None:
+    results = collect(places)
+    assert rows(results, "active")["c3"]["failed_by"] == {"other": 1} and rows(results, "active")["c1"]["failed_by"] == {}
+    assert all(sum(r["failed_by"].values()) == r["failed"] for part in ("questions", "claims") for r in results[part]["rows"] if r["setup"] in ("city", "active"))
+
+
 def test_noticing_a_doubt_that_is_there_and_one_that_is_not(places) -> None:
     assert lines(tables(collect(places))["noticed"]) == [
         ["AI on its own", "0 of 1", "0 of 2"], ["**AI with the City's copy**", "1 of 1", "0 of 2"], ["**AI with the active copy**", "0 of 1", "1 of 2"]]
@@ -401,12 +443,39 @@ def test_the_committed_report_matches_the_committed_results() -> None:
     assert fill(report, tables(results)) == report
 
 
+NAMELESS = {"police-dispatches-2013", "single-family-homes-2024", "income-restricted-homes-2022", "biggest-revenue-2027", "income-restricted-neighborhoods-2022",
+            "single-family-value-change-2025-2026", "school-budget-change-2026-2027", "city-emissions-change-2019-2020", "discretionary-spending-change-2023-2024",
+            "city-pay-change-2023-2024"}
+"""Questions whose own file had an empty `name` in the City's catalog on December 27."""
+
+
 def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
     report, results = (PAPERS / "REPORT.md").read_text(encoding="utf-8"), json.loads((PAPERS / "results.json").read_text(encoding="utf-8"))
     questions, claims = ([r for r in results[part]["rows"] if r["setup"] in ("city", "active") and r.get("kind") != "cannot"] for part in ("questions", "claims"))
     causes = {part: [(r["setup"], r["cause"]["whose"]) for r in rows if r["cause"]] for part, rows in (("A", questions), ("B", claims))}
     shaky, clean = ([r for r in questions + claims if bool(r["failed"]) is failed] for failed in (True, False))
+    why, by = Counter(), {}
+    for r in questions + claims:
+        why.update(r["failed_by"])
+    for setup in ("city", "active"):
+        right = sum(r["right"] for r in questions if r["setup"] == setup)
+        by[setup] = round(10 * right / sum(r["setup"] == setup for r in questions))
+    named = sum(why[k] for k in ("capitals", "refused word", "wrong ID", "filter"))
+    assert 0.7 < named / why.total() < 0.8 and "about three quarters of the" in report
+    second = {(r["setup"], r["item"]): r for r in results["questions"]["second"]}
+    cannot = [r["item"] for r in results["questions"]["rows"] if r["kind"] == "cannot" and r["setup"] == "alone"]
+    lucky = second["city", "single-family-homes-2024"]
+    assert lucky["right"] and lucky["said"]["value"] == 30434 and "30,441" in results["questions"]["answers"]["single-family-homes-2024"][0]["answer"]
+    first = {(r["setup"], r["item"]): r["right"] for r in questions}
+    named_ones = {item for _, item in first} - NAMELESS
     for said in (
+        f"the City's copy got {sum(first['city', q] for q in NAMELESS)} of those right, and {sum(first['city', q] for q in named_ones)} of the other {len(named_ones)}",
+        f"It got all {sum(first['active', q] for q in NAMELESS)} right",
+        f"the City's copy got {sum(second['city', q]['right'] for q in NAMELESS)} of those {len(NAMELESS)}",
+        *(f"about {n} in 10 right" for n in {min(by.values())}),
+        f"- **{why['capitals']}: a column name in capitals", f"- **{why['refused word']}: an SQL word", f"- **{why['wrong ID']}: an ID that isn't there", f"- **{why['filter']}: a filter",
+        f"every claim holds up would get {sum(r['answer'] == 'supported' for r in claims if r['setup'] == 'city')} of the 80 right",
+        f"the AI on its own said so for {sum(second['alone', q]['right'] for q in cannot)}",
         f"behind {causes['A'].count(('city', 'tool'))} of the {sum(s == 'city' for s, _ in causes['A'])} wrong answers with the City's copy",
         f"behind {sum(w == 'data' for _, w in causes['B'])} of the {len(causes['B'])} wrong answers",
         f"behind {sum(r['cause']['what'] == 'gave up' for r in questions + claims if r['cause'])} wrong answers, all with the active copy",
@@ -414,3 +483,11 @@ def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
         f"{sum(not r['right'] for r in shaky)} of {len(shaky)}, against {sum(not r['right'] for r in clean)} of {len(clean)}",
     ):
         assert said in report, said
+
+
+def test_every_link_to_a_fault_goes_somewhere() -> None:
+    """GitHub makes a heading's address from its words, so a new title breaks the links to it."""
+    heads = re.findall(r"^### (.+)$", (PAPERS / "TOOL_CHECKS.md").read_text(encoding="utf-8"), re.M)
+    there = {re.sub(r"[^\w\- ]", "", head.lower()).replace(" ", "-") for head in heads}
+    links = re.findall(r"TOOL_CHECKS\.md#([\w-]+)", (PAPERS / "REPORT.md").read_text(encoding="utf-8"))
+    assert links and set(links) <= there

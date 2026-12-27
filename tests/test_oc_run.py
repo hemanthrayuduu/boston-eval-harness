@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from contextlib import nullcontext
 from datetime import date
 from types import SimpleNamespace
 
@@ -19,6 +20,7 @@ from harness.cache import CachedModel, ResponseCache, cache_key
 from harness.config import RunConfig, RunIdentity
 from harness.errors import ProviderError
 from harness.quota import load_limits
+from harness.runlog import JsonlLog
 from harness.trace import LLMCall, SubmittedAnswer, Termination, Trajectory, read_trajectories
 from opencontext_eval import run as oc
 from opencontext_eval.answers import AnswerSheet
@@ -321,3 +323,77 @@ def test_a_paid_request_is_charged_and_logged_and_asking_again_is_free(tmp_path,
     assert ledger.spent() == pytest.approx((1000 * 0.10 + 100 * 0.50) / 1e6)
     [logged] = [json.loads(line) for line in (tmp_path / "out" / "requests.jsonl").read_text().splitlines()]
     assert logged["cost_usd"] == pytest.approx(ledger.spent())
+
+
+# -- the whole command: what it hands to each of its parts ------------------------------------
+
+LONG_AGO = date(2026, 1, 2)
+VERDICT = ("submit_verdict", {"verdict": "supported", "computed_value": -3.2, "reasoning": "Counted both years."})
+
+
+@pytest.fixture
+def whole(tmp_path, monkeypatch) -> SimpleNamespace:
+    """`_run_part` itself. Stand-ins for the City, the copies and the model write down what they get."""
+    seen = SimpleNamespace(prompts=[], calls=0, down=0, parts=tmp_path / "parts")
+    city = SimpleNamespace(url="http://127.0.0.1:1", outages=0, answer=None)
+
+    class Copy(StubCopy):
+        def call(self, name, arguments):
+            if seen.down:  # the City fails, and the copy passes that on as an error of its own
+                seen.down -= 1
+                city.outages += 1
+                return Reply(False, "HTTP 503")
+            return super().call(name, arguments)
+
+    class Model(TurnScript):
+        def respond(self, messages, tools, tool_choice=None):
+            seen.calls += 1
+            seen.prompts.append(messages[0].content)
+            return super().respond(messages, tools, tool_choice)
+
+    def stack(config, cache, toolset, *, log, ledger, label, replicate_index):
+        names = [t.name for t in toolset]
+        script = ([ASKS[0]] if SEARCH.name in names else []) + [ASKS[1] if "submit_answer" in names else VERDICT]
+        return CachedModel(Model(script), cache, {"model": "scripted", "tools": names, "setup": label.split("/")[2]}, replicate_index=replicate_index)
+
+    (tmp_path / "limits.toml").write_text("steps = 6\nclaims = 81\nquestions_usd = 0.6\n")
+    for name, stand_in in {
+        "PARTS": seen.parts, "LIMITS": tmp_path / "limits.toml", "git_state": lambda: CLEAN, "Recorder": lambda path: nullcontext(city), "claude_stack": stack,
+        "serve": lambda copy, url, folder: nullcontext(SimpleNamespace(url=url, restart=lambda: None)), "CopyClient": lambda url: Copy(),
+        "answers_for": lambda *of: SimpleNamespace(sha256="k" * 64),
+    }.items():
+        monkeypatch.setattr(oc, name, stand_in)
+    monkeypatch.setattr(shakedown, "ROOT", tmp_path)
+    for part in ("questions", "claims"):
+        open_part(part, today=LONG_AGO)
+    return seen
+
+
+def identities(folder) -> list[dict]:
+    return [json.loads(f.read_text())["identity"] for f in sorted(folder.rglob("run.json"))]
+
+
+@pytest.mark.parametrize("part, setups", [("questions", 3), ("claims", 2)])
+def test_every_setup_is_told_the_parts_day_and_keeps_to_the_settled_steps(whole, part: str, setups: int) -> None:
+    assert oc._run_part(part, None, 1) == 0
+    runs = identities(whole.parts / part)
+    assert len(runs) == setups and {r["config"]["step_budget"] for r in runs} == {6}
+    assert whole.prompts and all(LONG_AGO.isoformat() in p and date.today().isoformat() not in p for p in whole.prompts)
+
+
+def test_the_second_pass_asks_the_same_questions_anew(whole) -> None:
+    assert oc._run_part("questions", None, 1) == 0
+    first = whole.calls
+    assert oc._run_part("second", None, 1) == 0
+    assert whole.calls == 2 * first  # nothing came from the first pass's saved replies
+    assert Counter(r["replicate_index"] for r in identities(whole.parts / "questions")) == {0: 3, 1: 3}
+    assert not (whole.parts / "second").exists() and {r["data_day"] for r in identities(whole.parts / "questions")} == {LONG_AGO.isoformat()}
+
+
+def test_the_run_hears_of_an_outage_and_asks_that_question_again(whole) -> None:
+    whole.down = 1
+    assert oc._run_part("questions", ["city"], 1) == 0
+    folder = next((whole.parts / "questions" / "city-questions").iterdir())
+    assert "harness:PortalDown" in [a["error_class"] for a in JsonlLog(folder / "attempts.jsonl").read()]
+    (ended,) = read_trajectories(folder / "trajectories.jsonl")
+    assert all(c.ok for c in ended.tool_calls)
