@@ -4,6 +4,7 @@ of ours for handing in. The City's outages and a copy's crashes are never answer
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from datetime import date
 
 import pytest
@@ -12,11 +13,14 @@ from shakedown_helpers import TurnScript, call, identity, make_env
 from env.loop import ReactScaffold, Task, run_episode
 from env.models import ScriptedModel
 from env.tools import ToolSpec
+from harness.config import canonical_json, sha256_of
 from harness.runlog import JsonlLog
 from harness.runner import run
 from harness.trace import AnswerItem, SubmittedAnswer, Termination, read_trajectories
 from opencontext_eval.client import CopyDown, Reply
 from opencontext_eval.environment import (
+    CLAIM_PROMPT_ID,
+    QUESTION_PROMPT_ID,
     CopyCrashed,
     CopyEnvironment,
     LiveClaimScaffold,
@@ -227,6 +231,29 @@ def test_the_claim_instructions_differ_from_decembers_only_where_they_must(tmp_p
     back = live[0].content.replace("against the city's live open data", "against a pinned snapshot of the city's open data")
     back = back.replace("Today is 2026-12-26;", "The snapshot was taken on 2026-09-23;")
     assert back == december[0].content and "snapshot" not in live[0].content
+
+
+def test_the_instructions_are_the_frozen_ones(tmp_path) -> None:
+    """Frozen on 2026-12-26, after the trial and before any run that counts
+    (experiments/opencontext/PLAN.md). A change here needs a new prompt ID, and every
+    run that counts done again."""
+    env = environment(tmp_path, ending="submit_verdict")
+    question = QuestionTask("q1", "How many trees?")
+    told = {
+        "a question": QuestionScaffold(TODAY, alone=False).opening(question, env, 15)[0].content,
+        "a question, on its own": QuestionScaffold(TODAY, alone=True).opening(question, env, 15)[0].content,
+        "a claim": LiveClaimScaffold(TODAY).opening(CLAIM, env, 15)[0].content,
+        "handing in an answer": canonical_json(asdict(environment(tmp_path).specs()[-1])),
+        "handing in a verdict": canonical_json(asdict(env.specs()[-1])),
+    }
+    assert (QUESTION_PROMPT_ID, CLAIM_PROMPT_ID) == ("opencontext-question-1", "opencontext-claim-1")
+    assert {name: sha256_of(text)[:16] for name, text in told.items()} == {
+        "a question": "30ca28cdc942d946",
+        "a question, on its own": "0e3aa6960418bb16",
+        "a claim": "df157badf81a558b",
+        "handing in an answer": "50f96e7bf2d63b1f",
+        "handing in a verdict": "03813683c439e5a5",
+    }
 
 
 def test_limitation_notes_are_not_offered_with_live_data(tmp_path) -> None:

@@ -1,0 +1,59 @@
+# What will be run, and how it is judged
+
+Fixed on 2026-12-26, after a trial and before any run that counts. The reasons are in the [design](../../docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md). Part C, the [tool checks](TOOL_CHECKS.md), needs no AI and is done.
+
+## What the trial settled
+
+Five practice questions went to every setup and three practice claims to each copy: 21 runs, $0.05. None of them count.
+
+| Setup | Asked | Cost of each | Steps used |
+|---|---|---|---|
+| AI on its own | 5 questions | $0.0003 | 1 |
+| City's copy | 5 questions | $0.0016 | 6 to 7 |
+| City's copy | 3 claims | $0.0045 | 9 to 13 |
+| Active copy | 5 questions | $0.0019 | 5 to 7 |
+| Active copy | 3 claims | $0.0052 | 8 to 11 |
+
+- **Steps:** no run used all 15, so the limit stays at 15.
+- **Claims:** all 81 fit on both copies, so there is no need to drop to 40.
+- **Money:** $1.95 of the $2 is left. The claims should need at most $0.98 and the questions $0.28. $0.60 is set aside for the questions before the claims start, and $0.25 for runs that must be done again.
+- **Results:** with a copy, all ten answers were right. On its own, the AI said it couldn't answer, all five times.
+
+## What will be run
+
+| | Asked | Setups | Runs |
+|---|---|---|---|
+| **Part B** | 81 practice claims about crime, all with a clear answer | City's copy, active copy | 162 |
+| **Part A** | 60 residents' questions | AI on its own, City's copy, active copy | 180 |
+
+- **The AI** is Claude Haiku 5.5 at medium effort, the cheapest current Claude model.
+- **What it is told** is frozen. `test_the_instructions_are_the_frozen_ones` holds the fingerprint of every text of ours that the AI sees.
+- **The data** is the City's, live. Within a part, the same request always gets the same reply, so both copies see the same data.
+- **If there is money left after part A,** the 60 questions are asked a second time, to see how much answers vary. The first pass stays the headline.
+
+## What counts as right
+
+**Part B.** The AI's verdict matches ours, worked out from the City's data the same day. A claim that is no longer clear that day, or whose answer has flipped since December, is left out for everyone. For comparison, December's runs of the same AI are scored again on the same claims.
+
+**Part A.** Code decides, from the number or the list the AI hands in. No AI judges another.
+
+| Kind | Right when |
+|---|---|
+| Count | within 1% of a fair reading; exact below 100 |
+| Change | within 1 percentage point, in the right direction |
+| List | the same items, no more and no fewer, and any numbers within 1% |
+| Ranking | the same, in the same order; ties may swap |
+| Needs care | as above, against any fair reading |
+| Data can't say | it says so. These nine are always scored apart |
+
+A question left without an answer is wrong. One whose three tries all crashed the copy is the tool's failure. If the City's site was down, the question is asked again.
+
+## What happens to wrong answers
+
+Each gets one cause: **the tool, the AI or the data**. Code suggests it from the saved replies. The AI assistant doing this work then reads each one, and the owner checks ten before anything is published.
+
+If one of our own answers turns out wrong, the fix is logged and every setup is graded again. If our code changed what the AI saw, those runs are thrown away and redone for every setup.
+
+## How sure the result will be
+
+With 51 questions, a score is good to about 13 points either way. The two copies get the same questions and are compared one by one (an exact sign test). A gap under about 8 questions may be luck.
