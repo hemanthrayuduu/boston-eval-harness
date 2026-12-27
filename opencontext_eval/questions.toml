@@ -1,6 +1,7 @@
 # The 60 questions of part A: 15 counts, 12 lists, 12 changes, 12 that need care, 9 the City's data can't answer.
 # The rules are in questions.py (broken_rules) and in the design, section 9.1.
-# Not frozen yet. When it is, a line here says so, and no counted run starts before that.
+# Frozen after the owner read them. A fix made after this is logged in experiments/opencontext/PLAN.md, and every setup is graded again.
+frozen = "2026-12-27"
 
 # -- 15 counts ------------------------------------------------------------------------------
 

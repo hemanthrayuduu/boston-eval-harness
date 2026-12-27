@@ -4,7 +4,7 @@ Where the project stands, and what to do next. This is the working checklist.
 `docs/planning/ROADMAP-CLAIMBENCH.md` is the original design; this file tracks progress.
 Update it at the end of every work session.
 
-**Last updated:** 2026-12-26 · **Branch:** `opencontext-evaluation`, on this Mac only, on top of `main`.
+**Last updated:** 2026-12-27 · **Branch:** `opencontext-evaluation`, on this Mac only, on top of `main`.
 Everything before 2026-12-25 was built on `claude/eval-harness-roadmap-review-yr1bxk`.
 
 ---
@@ -13,7 +13,7 @@ Everything before 2026-12-25 was built on `claude/eval-harness-roadmap-review-yr
 
 | | |
 |---|---|
-| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. **Design approved 2026-12-26, with a $2 limit:** `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`. Built. Parts C and B are done, and the 60 questions of part A are written and waiting for you to read them (§5). |
+| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. **Design approved 2026-12-26, with a $2 limit:** `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`. Built. Parts C and B are done. You agreed to the 60 questions of part A on 2026-12-27, and it is running (§5). |
 | Original design | `docs/planning/ROADMAP-CLAIMBENCH.md`, the claim-verification benchmark. Built through its Phase 5. Its later phases wait on the OpenContext work. |
 | Code | ~12.5k lines of Python in 7 packages (`env/` 1.9k, `harness/` 2.4k, `specs/` 1.5k, `ingest/` 1.9k, `claims/` 1.6k, `experiments/` 0.5k, `opencontext_eval/` 2.8k) plus ~9.0k lines of tests (counted 2026-12-26) |
 | Tests | **1,249, all passing on macOS** (2026-12-26, DuckDB 2.0.0), including the 15 kill-and-resume cases. Linux passes in CI. About 300 are one check repeated per claim. All offline. |
@@ -23,7 +23,7 @@ Everything before 2026-12-25 was built on `claude/eval-harness-roadmap-review-yr
 | CI | **`.github/workflows/tests.yml`**: offline suite on ubuntu × py3.12+3.13 on every push, `uv sync --locked`, plus a `uv lock --check` job. **macOS runs only when started by hand** (since 2026-12-25): GitHub had no Mac machine free for two pushes in a row, which marked them as failed. Once machines were free, a crash-recovery test failed there too, on a different case each time. That was a fault in the test's kill switch, not in crash recovery: macOS lets a worker thread run on for a moment after it sends SIGKILL, long enough to save the response the kill was meant to lose. Fixed 2026-12-25 in `harness/failpoints.py` (the save slipped through in 55 of 120 local runs before, 0 of 300 after). Eval regression gates (pr_smoke replay, nightly, data_refresh) still to come. |
 
 **In one line:** the benchmark and its harness are built, tested, and proven live on Claude (§4n), and
-the reproducibility audit is written. **Next: you read the 60 questions, then part A of the OpenContext evaluation runs** (§5). The
+the reproducibility audit is written. **Next: part A of the OpenContext evaluation, then its report** (§5). The
 "underdetermined" labels still need work before any score on them is published (§4n, 1).
 
 Hitting the network was blocked in the environment where the code was written. **It works from
@@ -889,7 +889,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] Trial, $0.05
 - [x] Part B, 80 practice crime claims, $0.71. Right: 73 with the City's copy, 65 with the active copy, 6 for the same AI with no data, 75 with our own tools in December. None of the 22 wrong answers is the tool's fault. Results: `experiments/opencontext/results.json`, causes: `causes.toml`
 - [x] Write the 60 questions, and have three fresh AI sessions work them all out again (59 of 60 the same; the other had a second fair answer): `experiments/opencontext/QUESTIONS.md`
-- [ ] **You: read the 60 questions.** Nothing in part A runs before that
+- [x] **You: read the 60 questions.** Read and agreed 2026-12-27, and frozen the same day
 - [ ] **You: open the first fix under your name?** It would go to the active copy, `sgarcese/OpenContext`, as one issue and one pull request. Ready on this Mac, not sent: one line that makes filters work and takes that copy from 30 to 35 of the 40 checks. The fix is in `runs/opencontext/fixes/OpenContext` (branch `fix/ckan-filters`), and what would be posted is in `filters-issue.md` and `filters-pr.md` next to it. Rerun the checks on it: `python runs/notes/opencontext/check_fix.py`
 - [ ] Part A, the causes, and the report. Then **you: check ten of the wrong answers, and say whether to publish**
 - [ ] Before the branch is pushed: it lists faults the maintainers haven't been told about yet
