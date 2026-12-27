@@ -4,8 +4,8 @@ Where the project stands, and what to do next. This is the working checklist.
 `docs/planning/ROADMAP-CLAIMBENCH.md` is the original design; this file tracks progress.
 Update it at the end of every work session.
 
-**Last updated:** 2026-12-26 · **Branch:** `main`, since 2026-12-25. Everything before that was built on
-`claude/eval-harness-roadmap-review-yr1bxk`.
+**Last updated:** 2026-12-26 · **Branch:** `opencontext-evaluation`, on this Mac only, on top of `main`.
+Everything before 2026-12-25 was built on `claude/eval-harness-roadmap-review-yr1bxk`.
 
 ---
 
@@ -13,17 +13,17 @@ Update it at the end of every work session.
 
 | | |
 |---|---|
-| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. **Design approved 2026-12-26, with a $2 limit:** `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`. Being planned and built (§5). |
+| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. **Design approved 2026-12-26, with a $2 limit:** `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`. Built. Parts C and B are done, and the 60 questions of part A are written and waiting for you to read them (§5). |
 | Original design | `docs/planning/ROADMAP-CLAIMBENCH.md`, the claim-verification benchmark. Built through its Phase 5. Its later phases wait on the OpenContext work. |
-| Code | ~9.6k lines of Python in 6 packages (`env/` 1.9k, `harness/` 2.3k, `specs/` 1.5k, `ingest/` 1.9k, `claims/` 1.6k, `experiments/` 0.5k) plus ~6.7k lines of tests (counted 2026-12-25) |
-| Tests | **965, all passing on macOS** (2026-12-25, DuckDB 2.0.0), including the 15 kill-and-resume cases. Linux passes in CI. About 300 are one check repeated per claim. All offline. |
+| Code | ~12.5k lines of Python in 7 packages (`env/` 1.9k, `harness/` 2.4k, `specs/` 1.5k, `ingest/` 1.9k, `claims/` 1.6k, `experiments/` 0.5k, `opencontext_eval/` 2.8k) plus ~9.0k lines of tests (counted 2026-12-26) |
+| Tests | **1,233, all passing on macOS** (2026-12-26, DuckDB 2.0.0), including the 15 kill-and-resume cases. Linux passes in CI. About 300 are one check repeated per claim. All offline. |
 | Data | **Pulled, built and sealed 2026-12-24** on this Mac (§4n). 54 resources, 2,299,608 rows; build: 12 tables, 1,943,371 rows. `data/raw/` and `data/boston.duckdb` are gitignored; `data/manifest.json` is committed and sealed. Earlier snapshots: 2026-12-23 (§4m), 2026-09-23 (§4a, §4b). |
 | Claims | **Corpus v0.2.0: 151 claims** (unchanged; `specs/curves.jsonl` recomputed on the December snapshot, 8 labels moved — §4m). 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
-| LLM calls | **Shakedown done 2026-12-24 on Claude** (§4n, `experiments/SHAKEDOWN.md`): Haiku 5.5 and Sonnet 5.6 on all 100 dev claims, Opus 5.6 on 10. **$6.43 spent.** You allowed $2 more for OpenContext (2026-12-26), so the hard cap is now $8.43 (`python -m harness.shakedown budget`). Diagnostics only; no published result yet. The API key is in `.env`. |
+| LLM calls | **Shakedown done 2026-12-24 on Claude** (§4n, `experiments/SHAKEDOWN.md`): Haiku 5.5 and Sonnet 5.6 on all 100 dev claims, Opus 5.6 on 10. $6.43 spent. You allowed $2 more for OpenContext (2026-12-26), so the hard cap is now $8.43. **$7.19 spent in all, $0.76 of it on OpenContext** (`python -m harness.shakedown budget`). December's runs are diagnostics only; no published result yet. The API key is in `.env`. |
 | CI | **`.github/workflows/tests.yml`**: offline suite on ubuntu × py3.12+3.13 on every push, `uv sync --locked`, plus a `uv lock --check` job. **macOS runs only when started by hand** (since 2026-12-25): GitHub had no Mac machine free for two pushes in a row, which marked them as failed. Once machines were free, a crash-recovery test failed there too, on a different case each time. That was a fault in the test's kill switch, not in crash recovery: macOS lets a worker thread run on for a moment after it sends SIGKILL, long enough to save the response the kill was meant to lose. Fixed 2026-12-25 in `harness/failpoints.py` (the save slipped through in 55 of 120 local runs before, 0 of 300 after). Eval regression gates (pr_smoke replay, nightly, data_refresh) still to come. |
 
 **In one line:** the benchmark and its harness are built, tested, and proven live on Claude (§4n), and
-the reproducibility audit is written. **Next: build and run the OpenContext evaluation** (§5). The
+the reproducibility audit is written. **Next: you read the 60 questions, then part A of the OpenContext evaluation runs** (§5). The
 "underdetermined" labels still need work before any score on them is published (§4n, 1).
 
 Hitting the network was blocked in the environment where the code was written. **It works from
@@ -103,6 +103,11 @@ B1–B4 fixed 2026-09-22, B5 fixed 2026-09-23, B7 fixed 2026-09-27 (`303cf9f`, `
   `<db>.tmp` next to it, with no size bound. Before running agents at scale, set
   `max_temp_directory_size`, and possibly `temp_directory` to a per-run scratch dir, in
   `env/_worker.py`.
+- **B9 (found 2026-12-26, left alone). Most of December's run IDs can't be worked out again from their
+  saved settings.** Settings made with the default tool list are hashed with the list in its written
+  order; reading them back sorts it, which gives another ID (16 of 19 runs). The runs and their scores
+  are fine. Fixing it would change the ID of every run made with the default list, so don't unless the
+  runs are redone.
 
 ---
 
@@ -878,13 +883,16 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] **You: pick how to evaluate it.** Picked 2026-12-25: all three. In order: tool checks with no AI (C), 81 practice crime claims (B), then 60 resident questions, the main result (A)
 - [x] Design doc: `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`
 - [x] **You: approve the design.** Approved 2026-12-26: "yes but spend only $2". The cap in `harness/provider_limits.toml` is now $8.43 ($6.43 was spent before)
-- [ ] Implementation plan
-- [ ] Start both copies of OpenContext through the recorder
-- [ ] Part C, then **you: open the first fixes under your name?**
-- [ ] Trial of 16 runs to measure the real cost
-- [ ] Part B
-- [ ] Write and check the 60 questions, then **you: read them before they are frozen**
-- [ ] Part A, the causes, and the report, then **you: publish?**
+- [x] Implementation plan: `docs/superpowers/plans/2026-12-26-opencontext-evaluation.md` (11 tasks). Parts, limits and every change to the plan: `experiments/opencontext/PLAN.md`
+- [x] Start both copies of OpenContext through the recorder
+- [x] Part C, 40 checks of each copy with no AI: `experiments/opencontext/TOOL_CHECKS.md`. City's copy: 22 work, 5 give a missing or wrong answer with no warning. Active copy: 30 and 3. Nine faults explain every bad grade
+- [x] Trial, $0.05
+- [x] Part B, 80 practice crime claims, $0.71. Right: 73 with the City's copy, 65 with the active copy, 6 for the same AI with no data, 75 with our own tools in December. None of the 22 wrong answers is the tool's fault. Results: `experiments/opencontext/results.json`, causes: `causes.toml`
+- [x] Write the 60 questions, and have three fresh AI sessions work them all out again (59 of 60 the same; the other had a second fair answer): `experiments/opencontext/QUESTIONS.md`
+- [ ] **You: read the 60 questions.** Nothing in part A runs before that
+- [ ] **You: open the first fixes under your name?** They would go to the active copy, `sgarcese/OpenContext`
+- [ ] Part A, the causes, and the report. Then **you: check ten of the wrong answers, and say whether to publish**
+- [ ] Before the branch is pushed: it lists faults the maintainers haven't been told about yet
 
 ### Done: unblock and clean up
 - [x] **B1**: make the sandbox portable (DuckDB `memory_limit` plus a guarded rlimit). 251/251 on macOS.
@@ -1003,7 +1011,8 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-12-24 | `47f7d51`…`8920567` | Merged the other session's CI, DuckDB 2.0 and December work; dev/test split frozen when labels move; Linux CI green for the first time; claims state what they are judged on; non-domestic assault computed; scorer 1.1.0; fresh snapshot; Haiku re-run (86 of 100), Sonnet 28 of 100 before the account limit. 960 tests |
 | 2026-12-24 | `6679b6e` | Full Sonnet run (100 of 100); `false_alarm_rate`; claims without an answer key unmarked; found that 6 of 8 "underdetermined" labels are tolerance accidents. 963 tests |
 | 2026-12-25 | `b244009`…`c72c20f` | Repo opened up for visitors and merged to `main`: new README, planning documents moved to `docs/planning/`, `.env.example`, macOS CI by hand only. The audit re-run on September's snapshot reproduces all 39,016 rows, and now also compares direction on only the crimes both sources include: 69 of 152 reports, against 73 on raw totals. OpenContext chosen as the project to evaluate. 964 tests |
-| 2026-12-25 | (this commit) | Fixed the crash-recovery test that failed on macOS now and then: a failpoint now stops the thread that hit it until the kill lands. 965 tests |
+| 2026-12-25 | `1891061` | Fixed the crash-recovery test that failed on macOS now and then: a failpoint now stops the thread that hit it until the kill lands. 965 tests |
+| 2026-12-26 | `064337d`…(this commit) | OpenContext evaluation: design and plan, a recorder for the City's site, both copies run unchanged, parts C and B done with a cause for every wrong answer, and the 60 questions of part A written and worked out twice. 1,233 tests |
 
 ---
 

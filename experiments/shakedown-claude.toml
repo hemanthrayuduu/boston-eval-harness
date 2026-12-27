@@ -1,8 +1,8 @@
 # The paid shakedown runs, on Claude. A file of their own so that running the free
 # plan (shakedown.toml) can never spend money.
 #
-# Budget: $10 in all. harness/provider_limits.toml stops every run at $9.50, counted
-# across runs and resumes. See where it stands:  .venv/bin/python -m harness.shakedown budget
+# Budget: harness/provider_limits.toml holds one limit for everything ever spent, counted
+# across runs and resumes: $9.50 when these ran, $8.43 since 2026-12-26. See where it stands:  .venv/bin/python -m harness.shakedown budget
 #
 # Climb in this order; --limit N takes the first N claims, and a later, larger N
 # continues the same run without paying again for the claims already done:

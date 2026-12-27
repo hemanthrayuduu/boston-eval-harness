@@ -3,6 +3,7 @@
     python -m opencontext_eval.answers                      # every question in questions.toml, or practice.toml if there is none yet
     python -m opencontext_eval.answers practice --only ID   # one question of the practice set
     python -m opencontext_eval.answers --out FILE           # and keep them
+    python -m opencontext_eval.answers --page FILE          # and write them out for people to read
 
 Free, and read only. During a part of the evaluation the queries go through the same
 recording as everything else, so an answer and a copy's reply come from the same data.
@@ -27,7 +28,7 @@ from opencontext_eval.portal import Portal, PortalRefused
 from opencontext_eval.questions import PRACTICE, QUESTIONS, Question, Reading, load_questions, set_id
 from opencontext_eval.recorder import PortalOutage
 
-__all__ = ["AnswerSheet", "BadReading", "Worked", "number", "work_out"]
+__all__ = ["AnswerSheet", "BadReading", "Worked", "number", "page", "work_out"]
 
 
 class BadReading(ValueError):
@@ -150,6 +151,56 @@ def work_out(questions: Sequence[Question], portal: Portal, day: date, *, set_id
     return AnswerSheet(day, set_id, sheets["accept"], sheets["trap"])
 
 
+# -- for people to read ------------------------------------------------------------------------------
+
+_PAGE_TOP = """# The {many} questions
+
+Questions a resident of Boston might ask. In part A each setup gets all of them. The answers here are what the City's data gave on {day}. They are worked out again on the day of the run, because the City updates its data. The query behind each one is in [`questions.toml`](../../opencontext_eval/questions.toml).
+
+Three more AI sessions then worked them all out again. Each saw only its 20 questions and the City's site. 59 of the 60 answers came out the same. The other was one more fair way to count polling places, and it is accepted too. Five questions that could be read in two ways were reworded.
+
+How answers are marked: a count must be within 1%, and exact below 100. A change must be within 1 percentage point and in the right direction. A list must have the same items and no others, and a ranking must have them in the same order.
+"""
+_PAGE_PARTS = {"count": "Counts", "list": "Lists", "change": "Changes", "care": "Questions that need care", "cannot": "Questions the data can't answer"}
+
+
+def _said(question: Question, worked: Worked) -> str:
+    """An answer the way you would say it."""
+    if question.form == "change":
+        (_, before), (_, after) = worked.items
+        return f"{'up' if worked.value >= 0 else 'down'} {abs(worked.value):.1f}%, from {before:,.0f} to {after:,.0f}"
+    if question.form == "number":
+        return f"{worked.value:,.0f}"
+    return "; ".join(name if n is None else f"{name} {n:,.0f}" for name, n in worked.items)
+
+
+def _either(question: Question, ways: Sequence[Worked]) -> str:
+    each = [f"{_said(question, w)} ({w.reading})" for w in ways]
+    return each[0] if len(each) == 1 else f"{', '.join(each[:-1])} or {each[-1]}"
+
+
+def page(questions: Sequence[Question], sheet: AnswerSheet) -> str:
+    """Every question with its answer, in Markdown."""
+    lines, part = [_PAGE_TOP.format(many=len(questions), day=f"{sheet.day:%B} {sheet.day.day}, {sheet.day.year}")], None
+    for at, q in enumerate(questions, 1):
+        if q.kind != part:
+            part = q.kind
+            lines.append(f"## {_PAGE_PARTS[part]}\n")
+        accept, trap = sheet.accept[q.id], sheet.trap[q.id]
+        if q.kind == "cannot":
+            answer = "The City's data can't answer this"
+        elif len(accept) == 1:
+            answer = _said(q, accept[0])
+            answer = answer.capitalize() if q.form == "change" else answer
+        else:
+            answer = f"Any of these: {_either(q, accept)}"
+        lines.append(f"{at}. **{q.ask}**\n   {answer}.{f' {q.note}' if q.note else ''}")
+        if trap:
+            lines.append(f"   Easy to get wrong: {_either(q, trap)}.")
+        lines[-1] += "\n"
+    return "\n".join(lines)
+
+
 # -- command line ------------------------------------------------------------------------------------
 
 
@@ -168,6 +219,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("set", nargs="?", choices=sorted(files), default="questions" if QUESTIONS.exists() else "practice")
     parser.add_argument("--only", metavar="ID", action="append", help="only this question (can be given again)")
     parser.add_argument("--out", type=Path, metavar="FILE", help="keep the answers here")
+    parser.add_argument("--page", type=Path, metavar="FILE", help="write the questions and answers here, for people to read")
     args = parser.parse_args(argv)
     questions = [q for q in load_questions(files[args.set]) if args.only is None or q.id in args.only]
     if missing := set(args.only or ()) - {q.id for q in questions}:
@@ -188,6 +240,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.out:
         sheet.save(args.out)
         print(f"\nkept in {args.out}")
+    if args.page:
+        args.page.write_text(page(questions, sheet), encoding="utf-8")
+        print(f"\nwritten to {args.page}")
     return 0
 
 

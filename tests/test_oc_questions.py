@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 from opencontext_eval.answers import AnswerSheet, Worked
-from opencontext_eval.questions import PRACTICE, Question, Reading, broken_rules, load_questions, set_id
+from opencontext_eval.questions import PRACTICE, QUESTIONS, Question, Reading, broken_rules, load_questions, set_id
 
 ONE = (Reading(reading="as asked", sql="SELECT 1"),)
 TWO = (*ONE, Reading(reading="another way", sql="SELECT 2"))
@@ -116,3 +118,12 @@ def test_the_practice_file_loads_and_covers_every_kind() -> None:
     assert sorted(q.several_fair_answers for q in practice if q.kind == "care") == [False, True]
     assert len({q.id for q in practice}) == 8
     assert {q.kind for q in practice[:5]} == {"count", "list", "change", "care", "cannot"}, "the trial uses the first five"
+
+
+def test_the_60_questions_break_no_rule() -> None:
+    assert broken_rules(load_questions(QUESTIONS)) == []
+
+
+def test_the_page_people_read_has_exactly_the_questions_that_are_asked() -> None:
+    page = Path("experiments/opencontext/QUESTIONS.md").read_text(encoding="utf-8")
+    assert re.findall(r"^\d+\. \*\*(.+)\*\*$", page, re.M) == [q.ask for q in load_questions(QUESTIONS)]

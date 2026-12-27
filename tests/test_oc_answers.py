@@ -8,7 +8,7 @@ from datetime import date
 
 import pytest
 
-from opencontext_eval.answers import AnswerSheet, BadReading, Worked, number, work_out
+from opencontext_eval.answers import AnswerSheet, BadReading, Worked, number, page, work_out
 from opencontext_eval.portal import Portal
 from opencontext_eval.questions import Question, Reading
 from opencontext_eval.recorder import PortalOutage, PortalReply
@@ -127,3 +127,28 @@ def test_an_outage_is_not_a_bad_reading() -> None:
 
     with pytest.raises(PortalOutage, match="503"):
         work_out([ask()], Portal(down), TODAY)
+
+
+def test_the_page_gives_every_question_with_its_answers_in_plain_words() -> None:
+    questions = [ask(id="one", ask="How many permits?", accept=("a",), trap=("t",), note="One row is one permit."),
+                 ask(id="average", ask="How many people a day?", accept=("v",)),
+                 ask(id="ranked", ask="Which two?", kind="list", form="ranking", accept=("l",)),
+                 ask(id="named", ask="Which are they?", kind="list", form="list", accept=("m",)),
+                 ask(id="up", ask="By what percent?", kind="change", form="change", accept=("u",)),
+                 ask(id="down", ask="And by what percent?", kind="change", form="change", accept=("d",)),
+                 ask(id="either", ask="How many playgrounds?", kind="care", accept=("a", "b"), several_fair_answers=True),
+                 ask(id="none", ask="How many dogs?", kind="cannot", accept=(), note="Searched for: dog.")]
+    data = city(a=[{"n": 38513}], t=[{"n": "99"}], v=[{"n": "17395.721"}], b=[{"n": 133}],
+                l=[{"name": "Roxbury", "n": 27440}, {"name": "Dorchester", "n": 12}], m=[{"name": "Ash"}, {"name": "Elm"}],
+                u=[{"before": 200, "after": 225.6}], d=[{"before": 1000, "after": 932}])
+    text = page(questions, work_out(questions, data, TODAY))
+    assert "December 26, 2026" in text
+    assert "1. **How many permits?**\n   38,513. One row is one permit.\n   Easy to get wrong: 99 (reading t).\n" in text
+    assert "2. **How many people a day?**\n   17,396.\n" in text
+    assert "3. **Which two?**\n   Roxbury 27,440; Dorchester 12.\n" in text
+    assert "4. **Which are they?**\n   Ash; Elm.\n" in text
+    assert "5. **By what percent?**\n   Up 12.8%, from 200 to 226.\n" in text
+    assert "6. **And by what percent?**\n   Down 6.8%, from 1,000 to 932.\n" in text
+    assert "7. **How many playgrounds?**\n   Any of these: 38,513 (reading a) or 133 (reading b).\n" in text
+    assert "8. **How many dogs?**\n   The City's data can't answer this. Searched for: dog.\n" in text
+    assert [line for line in text.splitlines() if line.startswith("## ")] == ["## Counts", "## Lists", "## Changes", "## Questions that need care", "## Questions the data can't answer"]
