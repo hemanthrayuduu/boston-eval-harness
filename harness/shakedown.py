@@ -178,6 +178,18 @@ def open_ledger(provider: str, model: str) -> SpendLedger | None:
     return SpendLedger(ROOT / "budget" / f"{provider}.sqlite", cap_usd=cap) if cap is not None else None
 
 
+def claude_stack(config: RunConfig, cache: ResponseCache, toolset: Sequence[ToolSpec], *, log: JsonlLog,
+                 ledger: SpendLedger, label: str, replicate_index: int | None) -> CachedModel:
+    """Claude, with every request logged, charged to the ledger under ``label``, and kept.
+    ``replicate_index`` is None unless the run must not replay an earlier one's replies."""
+    claude = ClaudeModel(config.model, effort=config.effort or "", max_tokens=config.max_tokens, toolset=tuple(toolset))
+    claude.post_message = instrument(claude.post_message, log=log, provider="anthropic", model=config.model,
+                                     spend=SpendMeter(ledger, config.model, label))
+    key = {"provider": "anthropic", "model": config.model, "effort": config.effort, "max_tokens": config.max_tokens,
+           "toolset": sha256_of(canonical_json([t.as_function() for t in toolset]))}
+    return CachedModel(claude, cache, key, replicate_index=replicate_index)
+
+
 def build_model(planned: PlannedRun, cache: ResponseCache, toolset: Sequence[ToolSpec] = ()) -> CachedModel:
     """``toolset`` is every tool the scaffold can offer: Claude declares all of them on
     every request, even when the loop narrows the offer (see ``env.claude``)."""
@@ -188,12 +200,8 @@ def build_model(planned: PlannedRun, cache: ResponseCache, toolset: Sequence[Too
         ledger = open_ledger(config.provider, config.model)
         if ledger is None:
             raise ValueError("no max_usd for anthropic in provider_limits.toml: a paid provider needs a cap")
-        claude = ClaudeModel(config.model, effort=config.effort or "", max_tokens=config.max_tokens, toolset=tuple(toolset))
-        claude.post_message = instrument(claude.post_message, log=log, provider="anthropic", model=config.model,
-                                         spend=SpendMeter(ledger, config.model, f"{planned.name}/{planned.identity.short_run_id}"))
-        key = {"provider": "anthropic", "model": config.model, "effort": config.effort, "max_tokens": config.max_tokens,
-               "toolset": sha256_of(canonical_json([t.as_function() for t in toolset]))}
-        return CachedModel(claude, cache, key, replicate_index=replicate)
+        return claude_stack(config, cache, toolset, log=log, ledger=ledger,
+                            label=f"{planned.name}/{planned.identity.short_run_id}", replicate_index=replicate)
     if config.provider == "ollama":
         adapter: Any = OllamaModel(config.model, temperature=config.temperature, num_ctx=config.context_window)
         adapter.post_json = instrument(adapter.post_json, log=log, provider="ollama", model=config.model)
