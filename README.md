@@ -58,8 +58,8 @@ benchmark itself. The other 51 are held back, and no model has been run on them.
 ## What's next
 
 Testing [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's
-open-source tool that lets AI assistants query its open data. This is being planned; nothing has
-been run yet.
+open-source tool that lets AI assistants query its open data. The runs are done, and the report is
+being checked before it's published.
 
 ## How it works
 
@@ -100,7 +100,7 @@ uv sync --locked --extra dev
 uv run pytest
 ```
 
-The 965 tests take about a minute and need no API key, data or network access.
+The 1,260 tests take about a minute and need no API key, data or network access.
 
 To download the city's data and rebuild the answer key:
 
