@@ -139,6 +139,11 @@ class SpendLedger:
             ).fetchall()
         return {model: (n, settled, held) for model, n, settled, held in rows}
 
+    def by_run(self) -> dict[str, float]:
+        """run label -> USD, counted as in ``spent``."""
+        with self._lock:
+            return dict(self._conn.execute("SELECT run, sum(coalesce(actual_usd, reserved_usd)) FROM spend GROUP BY run ORDER BY run").fetchall())
+
     def close(self) -> None:
         self._conn.close()
 

@@ -81,3 +81,11 @@ def test_parallel_runs_cannot_pass_the_cap_together(tmp_path) -> None:
     [t.start() for t in threads]
     [t.join() for t in threads]
     assert len(admitted) == 10 and ledgers[0].spent() <= 1.0 + 1e-9
+
+
+def test_spending_can_be_told_apart_by_run(tmp_path) -> None:
+    ledger = SpendLedger(tmp_path / "s.sqlite", cap_usd=1.0)
+    ledger.settle(ledger.reserve(0.2, model=HAIKU, run="a/1"), 0.01)
+    ledger.settle(ledger.reserve(0.2, model=OPUS, run="a/1"), 0.02)
+    ledger.reserve(0.2, model=OPUS, run="b/2")  # sent and never settled: it stays at its worst case
+    assert ledger.by_run() == {"a/1": pytest.approx(0.03), "b/2": pytest.approx(0.2)}

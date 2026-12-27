@@ -4,18 +4,57 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from datetime import date
 
 import pytest
 
-from harness.trace import LLMCall, SubmittedVerdict, Termination, ToolCall, Trajectory
+from harness.budget import SpendLedger
+from harness.trace import AnswerItem, LLMCall, SubmittedAnswer, SubmittedVerdict, Termination, ToolCall, Trajectory
+from opencontext_eval.answers import AnswerSheet, Worked
 from opencontext_eval.client import Reply
 from opencontext_eval.environment import ReplyLog
-from opencontext_eval.report import Places, collect, suggestions, tables
+from opencontext_eval.questions import set_id
+from opencontext_eval.report import REPORT, RESULTS, Places, collect, fill, main, suggestions, tables
 from opencontext_eval.run import NotReady
 
 FAILED = "copy_error"
 SECRET = "Jane Roe, owner of 12 Main Street"
 LABELS = {"c1": "supported", "c2": "contradicted", "c3": "supported"}
+FOUR = """
+[[question]]
+id = "permits"
+kind = "count"
+form = "number"
+topic = "permits"
+ask = "How many permits?"
+accept = [{ reading = "by issue date", sql = "SELECT 1" }]
+trap = [{ reading = "by expiry date", sql = "SELECT 2" }]
+
+[[question]]
+id = "trees"
+kind = "list"
+form = "ranking"
+topic = "trees"
+ask = "Which two trees?"
+accept = [{ reading = "by name", sql = "SELECT 3" }]
+
+[[question]]
+id = "parks"
+kind = "care"
+form = "number"
+topic = "parks"
+ask = "How many playgrounds?"
+several_fair_answers = true
+accept = [{ reading = "playgrounds", sql = "SELECT 4" }, { reading = "parks with one", sql = "SELECT 5" }]
+
+[[question]]
+id = "dogs"
+kind = "cannot"
+form = "number"
+topic = "dogs"
+ask = "How many dogs?"
+note = "Searched for: dog."
+"""
 
 
 def verdict(claim: str, said: str | None, *calls: ToolCall, cost: float = 0.004, value: float | None = -3.2) -> Trajectory:
@@ -25,14 +64,23 @@ def verdict(claim: str, said: str | None, *calls: ToolCall, cost: float = 0.004,
                       termination=Termination.SUBMITTED if said else Termination.STEP_BUDGET)
 
 
+def answer(question: str, value: float | None = None, *calls: ToolCall, names: tuple[str, ...] = (), can: bool = True, several: bool = False, ends: bool = True,
+           cost: float = 0.002) -> Trajectory:
+    given = SubmittedAnswer(can_answer=can, value=value, items=tuple(AnswerItem(name=n) for n in names), several_fair_answers=several, answer="In short: that many.")
+    return Trajectory(claim_id=question, run_id="r", config_hash="c", tool_calls=calls, llm_calls=(LLMCall(step=0, model="m", prompt_hash="h", cost_usd=cost),),
+                      answer=given if ends else None, termination=Termination.SUBMITTED if ends else Termination.STEP_BUDGET)
+
+
 def asked(sql: str, ok: bool = True) -> ToolCall:
     return ToolCall(step=0, tool="ckan__execute_sql", args={"sql": sql}, ok=ok, error_class=None if ok else FAILED, result_summary=SECRET)
 
 
 @pytest.fixture
 def places(tmp_path) -> Places:
-    """Part B, finished: the City's copy got c2 wrong, the active copy c3."""
-    here = Places(parts=tmp_path / "parts", key=tmp_path / "claims-key.json", december=tmp_path / "december", causes=tmp_path / "causes.toml")
+    """Both parts, finished. Part B: the City's copy got c2 wrong, the active copy c3.
+    Part A: the City's copy got dogs wrong, the active copy permits and trees."""
+    here = Places(parts=tmp_path / "parts", key=tmp_path / "claims-key.json", december=tmp_path / "december", causes=tmp_path / "causes.toml",
+                  questions=tmp_path / "questions.toml", ledger=tmp_path / "ledger.sqlite")
     here.key.write_text(json.dumps({"day": "2026-12-26", "corpus": "0.2.0", "labels": LABELS, "left_out": {"c9": "was supported, is now contradicted"},
                                     "curves_sha256": "x"}))
     put(here, "claims", "city-claims", verdict("c1", "supported"), verdict("c2", "supported", asked("cut")), verdict("c3", "supported"),
@@ -41,7 +89,19 @@ def places(tmp_path) -> Places:
         replies={"bad": Reply(False, "HTTP 409")})
     for name, said in (("haiku-single-shot-dev", "unverifiable"), ("haiku-react-dev", "supported")):
         put(replace(here, parts=here.december), "", name, *(verdict(c, said) for c in (*LABELS, "c9", "c10")))
-    settle(here, ("city", "c2", "tool", "rows were left out"), ("active", "c3", "tool", "a call failed"))
+    here.questions.write_text(FOUR)
+    sheet(here, "before")
+    sheet(here, "after", playgrounds=150)
+    ask(here, "alone", *(answer(q, can=False) for q in ("permits", "trees", "parks", "dogs")))
+    ask(here, "city", answer("permits", 1000), answer("trees", names=("Elm", "Ash")), answer("parks", 150, several=True), answer("dogs", 9))
+    ask(here, "active", answer("permits", 1500, asked("late"), several=True), answer("trees", ends=False), answer("parks", 133), answer("dogs", can=False),
+        replies={"late": Reply(True, f"SQL Query Results: 1 record(s)\n\nRecord 1:\n  owner: {SECRET}\n  n: 1000")})
+    ledger = SpendLedger(here.ledger, cap_usd=10)
+    for label, usd in (("opencontext/trial/city-claims/1", 0.05), ("opencontext/claims/city-claims/2", 0.3), ("opencontext/claims/active-claims/3", 0.4),
+                       ("opencontext/questions/alone-questions/4", 0.02), ("haiku-react-dev/5", 6.0)):
+        ledger.settle(ledger.reserve(usd, model="m", run=label), usd)
+    ledger.close()
+    settle(here)
     curves = here.parts / "claims" / "day" / "specs" / "curves.jsonl"
     curves.parent.mkdir(parents=True)
     curves.write_text("".join(json.dumps({"claim_id": c, "outcomes": [{"counts": {"current": 90.0, "prior": 100.0}}, {"counts": None}]}) + "\n" for c in LABELS))
@@ -61,13 +121,37 @@ def put(places: Places, part: str, name: str, *ended: Trajectory, replies=None, 
         log.save("ckan__execute_sql", {"sql": sql}, reply)
 
 
-def settle(places: Places, *causes: tuple[str, str, str, str], part: str = "claims") -> None:
+B = (("city", "c2", "tool", "rows were left out"), ("active", "c3", "tool", "a call failed"))
+A = (("city", "dogs", "AI", "wrong table, dates or counting"), ("active", "permits", "AI", "had the right numbers and still got it wrong"), ("active", "trees", "AI", "gave up"))
+
+
+def settle(places: Places, *claims: tuple[str, str, str, str], questions: tuple[tuple[str, str, str, str], ...] = A) -> None:
     places.causes.write_text("".join(
-        f'[[cause]]\npart = "{part}"\nsetup = "{setup}"\nitem = "{item}"\nwhose = "{whose}"\nwhat = "{what}"\nnote = "why"\n\n' for setup, item, whose, what in causes))
+        f'[[cause]]\npart = "{part}"\nsetup = "{setup}"\nitem = "{item}"\nwhose = "{whose}"\nwhat = "{what}"\nnote = "why"\n\n'
+        for part, causes in (("claims", claims or B), ("questions", questions)) for setup, item, whose, what in causes))
 
 
-def rows(results: dict, setup: str) -> dict[str, dict]:
-    return {row["item"]: row for row in results["claims"]["rows"] if row["setup"] == setup}
+def sheet(places: Places, when: str, permits: float = 1000, playgrounds: float = 141) -> AnswerSheet:
+    made = AnswerSheet(date(2026, 12, 26 if when == "before" else 27), set_id(places.questions), {
+        "permits": (Worked("by issue date", permits, ()),), "trees": (Worked("by name", None, (("Elm", 5.0), ("Ash", 3.0))),),
+        "parks": (Worked("playgrounds", playgrounds, ()), Worked("parks with one", 133, ())), "dogs": ()},
+        {"permits": (Worked("by expiry date", 1500, ()),), "trees": (), "parks": (), "dogs": ()})
+    made.save(places.parts / "questions" / f"answers-{when}.json")
+    return made
+
+
+def ask(places: Places, setup: str, *ended: Trajectory, **more) -> None:
+    before = AnswerSheet.load(places.parts / "questions" / "answers-before.json")
+    put(places, "questions", f"{setup}-questions", *ended, **{"corpus_version": set_id(places.questions), "snapshot_sha256": before.sha256, **more})
+
+
+def rows(results: dict, setup: str, part: str = "claims") -> dict[str, dict]:
+    return {row["item"]: row for row in results[part]["rows"] if row["setup"] == setup}
+
+
+def lines(table: str) -> list[list[str]]:
+    """A table's rows, cell by cell, without its head."""
+    return [[cell.strip() for cell in line.strip("|").split("|")] for line in table.splitlines()[2:] if line.startswith("|")]
 
 
 # -- part B ---------------------------------------------------------------------------
@@ -135,6 +219,65 @@ def test_no_reply_text_reaches_the_results_file(places) -> None:
     assert SECRET not in json.dumps(collect(places))
 
 
+# -- part A ---------------------------------------------------------------------------
+
+
+def test_a_question_is_graded_against_the_answers_of_both_days(places) -> None:
+    results = collect(places)["questions"]
+    assert {(r["setup"], r["item"]) for r in results["rows"] if r["right"]} == {
+        ("alone", "dogs"), ("city", "permits"), ("city", "trees"), ("city", "parks"), ("active", "parks"), ("active", "dogs")}
+    assert (results["day"], results["again"]) == ("2026-12-26", "2026-12-27")
+    assert results["moved"] == [{"item": "parks", "reading": "playgrounds", "before": "141", "after": "150"}]
+
+
+def test_what_the_ai_handed_in_is_kept_with_the_grade(places) -> None:
+    row = rows(collect(places), "active", "questions")["permits"]
+    assert row == {
+        "setup": "active", "item": "permits", "kind": "count", "several": False, "right": False, "why": "gave 1,500, and it is 1,000", "reading": None,
+        "trap": "by expiry date", "steps": 1, "cost_usd": 0.002,
+        "said": {"can_answer": True, "value": 1500.0, "items": [], "several_fair_answers": True, "answer": "In short: that many.", "source": ""},
+        "cause": {"whose": "AI", "what": "had the right numbers and still got it wrong", "note": "why"}}
+    assert rows(collect(places), "active", "questions")["trees"]["said"] is None
+
+
+def test_a_question_left_without_an_answer_stops_everything(places) -> None:
+    ask(places, "city", answer("permits", 1000), answer("trees", names=("Elm", "Ash")), answer("dogs", 9))
+    with pytest.raises(NotReady, match=r"city-questions.*parks"):
+        collect(places)
+
+
+def test_the_questions_must_be_the_ones_that_were_asked(places) -> None:
+    places.questions.write_text(FOUR.replace("How many permits?", "How many permits in 2023?"))
+    with pytest.raises(NotReady, match="changed"):
+        collect(places)
+
+
+def test_the_answers_must_be_worked_out_again_after_the_last_run(places) -> None:
+    (places.parts / "questions" / "answers-after.json").unlink()
+    with pytest.raises(NotReady, match="answers-after.json"):
+        collect(places)
+
+
+def test_every_wrong_answer_to_a_question_needs_a_cause_unless_there_was_no_tool(places) -> None:
+    settle(places, questions=A[:2])
+    with pytest.raises(NotReady, match="active trees"):
+        collect(places)  # the AI on its own got three wrong, and none of them is asked for
+
+
+def test_a_second_pass_is_kept_apart(places) -> None:
+    assert collect(places)["questions"]["second"] is None
+    again = {"replicate_index": 1, "run_id": "xyz"}
+    ask(places, "alone", *(answer(q, can=False) for q in ("permits", "trees", "parks", "dogs")), **again)
+    ask(places, "city", answer("permits", 7), answer("trees", names=("Elm", "Ash")), answer("parks", 141), answer("dogs", can=False), **again)
+    with pytest.raises(NotReady, match="active-questions"):
+        collect(places)  # begun, and not finished
+    ask(places, "active", answer("permits", 1000), answer("trees", names=("Elm", "Ash")), answer("parks", 133), answer("dogs", can=False), **again)
+    results = collect(places)
+    assert rows(results, "city", "questions")["permits"]["right"]  # the first pass stays the headline
+    assert {(r["setup"], r["item"]) for r in results["questions"]["second"] if not r["right"] and r["setup"] != "alone"} == {("city", "permits")}
+    assert lines(tables(results)["again"]) == [["AI on its own", "0", "0", "3 of 3"], ["**AI with the City's copy**", "3", "2", "2 of 3"], ["**AI with the active copy**", "1", "3", "1 of 3"]]
+
+
 # -- causes still to settle ------------------------------------------------------------
 
 
@@ -142,8 +285,10 @@ def test_only_wrong_answers_without_a_cause_get_a_suggestion(places) -> None:
     assert suggestions(places) == ""
     places.causes.unlink()
     text = suggestions(places)
-    assert text.count("[[cause]]") == 2 and 'item = "c1"' not in text
+    assert text.count("[[cause]]") == 5 and 'item = "c1"' not in text
     assert 'item = "c2"\nwhose = "tool"\nwhat = "rows were left out"' in text and 'item = "c3"\nwhose = "tool"\nwhat = "a call failed"' in text
+    assert '# gave 1,500, and it is 1,000\n[[cause]]\npart = "questions"\nsetup = "active"\nitem = "permits"\nwhose = "AI"\nwhat = "had the right numbers' in text
+    assert 'item = "dogs"\nwhose = "AI"' in text and '# never handed in an answer\n' in text
     places.causes.write_text(text)
     assert {r["item"] for r in collect(places)["claims"]["rows"] if r["cause"]} == {"c2", "c3"}  # it reads back
 
@@ -156,3 +301,75 @@ def test_the_claims_table_puts_the_copies_between_decembers_two(places) -> None:
     assert [line.split("|")[1].strip() for line in lines[2:]] == [
         "AI on its own, December", "**AI with the City's copy**", "**AI with the active copy**", "AI with our own tools, December"]
     assert "| 2 of 3 (67%) |" in lines[3] and "21% to 94%" in lines[3]
+
+
+def test_the_nine_cannot_questions_are_never_added_to_the_fifty_one(places) -> None:
+    made = tables(collect(places))
+    assert lines(made["scores"]) == [
+        ["AI on its own", "0 of 3 (0%)", "0% to 56%", "0", "3", "1 of 1"],
+        ["**AI with the City's copy**", "3 of 3 (100%)", "44% to 100%", "0", "0", "0 of 1"],
+        ["**AI with the active copy**", "1 of 3 (33%)", "6% to 79%", "1", "1", "1 of 1"]]
+    assert lines(made["kinds"]) == [
+        ["Counts (1)", "0", "1", "0"], ["Lists (1)", "0", "1", "0"], ["Need care (1)", "0", "1", "1"], ["**All 3**", "**0**", "**3**", "**1**"],
+        ["The data can't say (1)", "1", "0", "1"]]
+    assert [line[2:4] for line in lines(made["causes"])][-1] == ["**0**", "**2**"]  # the City's copy got only dogs wrong
+    assert lines(made["compared"])[0] == ["Part A, 3 questions", "1", "2", "0", "0", "50%"]
+
+
+def test_the_causes_are_counted_by_part_and_copy(places) -> None:
+    counted = {line[1]: line[2:] for line in lines(tables(collect(places))["causes"])}
+    assert counted["a call failed"] == ["0", "0", "0", "1"] and counted["rows were left out"] == ["0", "0", "1", "0"]
+    assert counted["gave up"] == ["0", "1", "0", "0"] and counted["had the right numbers and still got it wrong"] == ["0", "1", "0", "0"]
+    assert len(counted) == 8  # the seven causes, and all of them together
+
+
+def test_noticing_a_doubt_that_is_there_and_one_that_is_not(places) -> None:
+    assert lines(tables(collect(places))["noticed"]) == [
+        ["AI on its own", "0 of 1", "0 of 2"], ["**AI with the City's copy**", "1 of 1", "0 of 2"], ["**AI with the active copy**", "0 of 1", "1 of 2"]]
+
+
+def test_the_money_table_says_what_was_really_paid(places) -> None:
+    results = collect(places)
+    assert results["paid_usd"] == {"claims": 0.7, "questions": 0.02, "trial": 0.05}  # December's $6 is not part of this
+    table = tables(results)["money"]
+    assert lines(table) == [["AI on its own", "$0.0020", "1.0", "", ""], ["**AI with the City's copy**", "$0.0020", "1.0", "$0.0040", "2.0"],
+                            ["**AI with the active copy**", "$0.0020", "1.0", "$0.0040", "2.0"]]
+    assert table.endswith("In all $0.77: $0.05 for the trial, $0.70 for part B and $0.02 for part A.")
+
+
+def test_an_answer_that_moved_is_listed(places) -> None:
+    results = collect(places)
+    assert lines(tables(results)["moved"]) == [["How many playgrounds?", "141", "150"]]
+    results["questions"]["moved"] = []
+    assert tables(results)["moved"] == "None of the answers changed between the first run and the last."
+
+
+# -- the report ------------------------------------------------------------------------------
+
+
+PAGE = "# Report\n\n<!-- table:one -->\n<!-- /table -->\n\nWords.\n\n<!-- table:two -->\nold\n<!-- /table -->\n"
+
+
+def test_the_tables_go_between_their_markers() -> None:
+    made = {"one": "| 1 |", "two": "| 2 |", "unused": "| 3 |"}
+    full = fill(PAGE, made)
+    assert full == "# Report\n\n<!-- table:one -->\n| 1 |\n<!-- /table -->\n\nWords.\n\n<!-- table:two -->\n| 2 |\n<!-- /table -->\n"
+    assert fill(full, made) == full
+
+
+def test_a_table_nobody_makes_and_a_marker_with_no_end_are_mistakes() -> None:
+    with pytest.raises(ValueError, match="two"):
+        fill(PAGE, {"one": "| 1 |"})
+    with pytest.raises(ValueError, match="end"):
+        fill(PAGE.replace("<!-- /table -->", "", 1), {"one": "", "two": ""})
+
+
+def test_the_check_says_when_the_report_is_out_of_date(places, tmp_path, monkeypatch) -> None:
+    results = collect(places)
+    monkeypatch.chdir(tmp_path)
+    RESULTS.parent.mkdir(parents=True)
+    RESULTS.write_text(json.dumps(results))
+    REPORT.write_text("<!-- table:scores -->\nold numbers\n<!-- /table -->\n")
+    assert main(["--check"]) == 1
+    REPORT.write_text(fill(REPORT.read_text(), tables(json.loads(RESULTS.read_text()))))
+    assert main(["--check"]) == 0
