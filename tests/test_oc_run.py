@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 from shakedown_helpers import TurnScript
@@ -20,10 +21,11 @@ from harness.errors import ProviderError
 from harness.quota import load_limits
 from harness.trace import LLMCall, SubmittedAnswer, Termination, Trajectory, read_trajectories
 from opencontext_eval import run as oc
+from opencontext_eval.answers import AnswerSheet
 from opencontext_eval.client import CopyDown, Reply
 from opencontext_eval.environment import QuestionTask
 from opencontext_eval.portal import Portal
-from opencontext_eval.questions import Question, Reading
+from opencontext_eval.questions import PRACTICE, Question, Reading, set_id
 from opencontext_eval.recorder import PortalReply
 from opencontext_eval.run import Job, NotReady, Settled, answers_for, carry_out, claims_for, money_for, open_part, plan_money, used_all_steps
 
@@ -179,6 +181,16 @@ def test_the_trial_is_five_kinds_of_question_and_three_claims_that_do_not_count(
     assert set(claims) <= set(claims_in("dev", load_split()))
 
 
+def test_the_trial_tries_every_setup(tmp_path) -> None:
+    """The AI on its own has its own instructions, and they are frozen with the rest."""
+    questions, claims = oc.trial_items()
+    part = open_part("trial", tmp_path, DAY)
+    AnswerSheet(day=DAY, set_id=set_id(PRACTICE), accept={}, trap={}).save(part.folder / "answers-before.json")
+    jobs = oc._jobs("trial", SimpleNamespace(answer=None), part, None, questions, claims, None)
+    assert [j.name for j in jobs] == ["alone-questions", "city-questions", "active-questions", "city-claims", "active-claims"]
+    assert {len(j.tasks) for j in jobs if j.kind == "questions"} == {5} and {j.purpose for j in jobs} == {"shakedown"}
+
+
 def test_claims_whose_answer_moved_are_left_out(tmp_path) -> None:
     lines = [json.loads(line) for line in (shakedown.Path("specs/curves.jsonl")).read_text().splitlines()]
     clear = claims_for(81)
@@ -198,15 +210,17 @@ def test_claims_whose_answer_moved_are_left_out(tmp_path) -> None:
 
 @pytest.mark.parametrize("cost, claims, fits", [(0.002, 81, True), (0.006, 40, True), (0.02, 40, False)])
 def test_claims_shrink_before_questions_do(cost, claims, fits) -> None:
-    per_run = {(setup, kind): cost for setup in ("city", "active") for kind in ("questions", "claims")}
+    per_run = {(setup, kind): cost for setup in ("city", "active") for kind in ("questions", "claims")} | {("alone", "questions"): 0.001}
     plan = plan_money(per_run, 1.95)
     assert (plan.claims, plan.fits) == (claims, fits)
-    assert plan.left_usd == 1.95 and plan.questions_usd > 1.25 * 60 * 2 * cost
+    assert plan.left_usd == 1.95 and plan.questions_usd == pytest.approx(1.25 * 60 * (2 * cost + 0.001))
 
 
-def test_no_plan_is_made_from_a_trial_that_is_not_finished() -> None:
-    with pytest.raises(NotReady, match="active, claims"):
-        plan_money({("city", "questions"): 0.01, ("active", "questions"): 0.01, ("city", "claims"): 0.01}, 1.95)
+@pytest.mark.parametrize("missing", [("active", "claims"), ("alone", "questions")])
+def test_no_plan_is_made_from_a_trial_that_is_not_finished(missing) -> None:
+    every = [("alone", "questions"), ("city", "questions"), ("active", "questions"), ("city", "claims"), ("active", "claims")]
+    with pytest.raises(NotReady, match=", ".join(missing)):
+        plan_money({each: 0.001 for each in every if each != missing}, 1.95)
 
 
 def test_the_questions_money_is_out_of_reach_while_claims_run(tmp_path, monkeypatch) -> None:

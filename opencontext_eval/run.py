@@ -1,6 +1,6 @@
 """Runs a part of the evaluation. It picks up where it stopped, and keeps to the money.
 
-    python -m opencontext_eval.run trial        # 5 practice questions and 3 claims on each copy
+    python -m opencontext_eval.run trial        # 5 practice questions on every setup, 3 claims on each copy
     python -m opencontext_eval.run money        # what the trial cost, and what fits. Free
     python -m opencontext_eval.run key CURVES   # the day's answers for the claims, from a fresh specs.run. Free
     python -m opencontext_eval.run claims       # part B
@@ -73,6 +73,9 @@ PARTS = Path("runs/opencontext/parts")
 LIMITS = Path("experiments/opencontext/limits.toml")
 CLAIMS_KEY = Path("experiments/opencontext/claims-key.json")
 
+SETUPS = ("alone", *COPIES)
+"""The AI on its own, then with each copy. Questions go to all three, claims only to the copies."""
+
 MODEL, EFFORT, MAX_TOKENS = "claude-haiku-5-5", "medium", 8192
 STEPS = 15
 """For the trial. What counts uses the number settled after it (``limits.toml``)."""
@@ -85,8 +88,6 @@ KEEP_USD = 0.25
 """Kept for runs that have to be done again."""
 TRIAL_USD = 0.40
 """The most one start of the trial may spend. We expect $0.05 to $0.25."""
-_ALONE_USD = 0.001
-"""A guess: one short request. The trial doesn't run this setup."""
 
 
 class NotReady(RuntimeError):
@@ -285,11 +286,10 @@ class MoneyPlan:
 
 def plan_money(per_run: Mapping[tuple[str, str], float], left_usd: float, *, keep: float = KEEP_USD, margin: float = 1.25) -> MoneyPlan:
     """Part A first: all 60 questions. Then as many claims as the rest pays for: 81, or 40."""
-    for setup in COPIES:
-        for kind in ("questions", "claims"):
-            if (setup, kind) not in per_run:
-                raise NotReady(f"the trial has nothing finished for {setup}, {kind}")
-    questions = margin * 60 * (sum(per_run[setup, "questions"] for setup in COPIES) + per_run.get(("alone", "questions"), _ALONE_USD))
+    for setup, kind in [(s, "questions") for s in SETUPS] + [(s, "claims") for s in COPIES]:
+        if (setup, kind) not in per_run:
+            raise NotReady(f"the trial has nothing finished for {setup}, {kind}")
+    questions = margin * 60 * sum(per_run[setup, "questions"] for setup in SETUPS)
     for claims in (81, 40):
         claims_usd = margin * claims * sum(per_run[setup, "claims"] for setup in COPIES)
         if questions + claims_usd + keep <= left_usd:
@@ -351,8 +351,7 @@ def _jobs(what: str, recorder: Recorder, part: Part, settled: Settled | None, qu
         name = set_id(PRACTICE if what == "trial" else QUESTIONS)
         sheet = answers_for(part, questions, Portal(recorder.answer), name)
         tasks = tuple(QuestionTask(q.id, q.ask) for q in questions)[:limit]
-        setups = tuple(COPIES) if what == "trial" else ("alone", *COPIES)
-        jobs += [Job(part, setup, "questions", tasks, key_sha256=sheet.sha256, corpus=name, replicate=int(what == "second"), **counts) for setup in setups]
+        jobs += [Job(part, setup, "questions", tasks, key_sha256=sheet.sha256, corpus=name, replicate=int(what == "second"), **counts) for setup in SETUPS]
     if claims:
         key = hashlib.sha256((CURVES_PATH if what == "trial" else CLAIMS_KEY).read_bytes()).hexdigest()
         jobs += [Job(part, setup, "claims", _claim_tasks(claims, part.day)[:limit], key_sha256=key, corpus=CORPUS_VERSION, **counts) for setup in COPIES]
@@ -427,7 +426,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="what", required=True)
     for what in ("trial", "claims", "questions", "second"):
         command = sub.add_parser(what)
-        command.add_argument("--setup", action="append", choices=["alone", *COPIES], help="only this one (can be given again)")
+        command.add_argument("--setup", action="append", choices=SETUPS, help="only this one (can be given again)")
         command.add_argument("--limit", type=int, metavar="N", help="only the first N of each kind")
     sub.add_parser("money")
     key = sub.add_parser("key")
