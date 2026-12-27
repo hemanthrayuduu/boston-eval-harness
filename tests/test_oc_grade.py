@@ -118,6 +118,22 @@ def test_a_name_people_also_use_counts_when_the_question_lists_it() -> None:
     assert not grade(question("list", "list"), gave(items=(("seaport", None), ("Roxbury", None))), [key]).right
 
 
+@pytest.mark.parametrize("january", ["2023-01 (January)", "January (2023-01)", "2023-01 (Jan)", "Jan (22,501 requests)"])
+def test_a_name_may_come_with_a_code_or_a_note_in_brackets(january) -> None:
+    """In part A both copies got all twelve months right and called them "2023-01 (January)"."""
+    q = question("list", "list", with_numbers=True, spellings={"Jan": "January"})
+    key = sheet(listed(("January", 22501), ("February", 19275)))
+    assert grade(q, gave(items=((january, 22501), ("February", 19275))), [key]).right
+    assert not grade(q, gave(items=((january, 19275), ("February", 22501))), [key]).right
+
+
+def test_a_name_with_another_in_brackets_is_one_item_and_the_first_one_counts() -> None:
+    key = sheet(listed(("Dorchester", 5), ("Roxbury", 4)))
+    assert grade(question("list", "ranking"), gave(items=(("Dorchester (Roxbury)", None), ("Roxbury", None))), [key]).right
+    alone = grade(question("list", "ranking"), gave(items=(("Dorchester (Roxbury)", None),)), [key])
+    assert not alone.right and alone.why == "left out Roxbury"
+
+
 def test_ties_may_swap_in_a_ranking_and_nothing_else_may() -> None:
     q, key = question("list", "ranking"), sheet(listed(("a", 9), ("b", 5), ("c", 5), ("d", 1)))
     assert grade(q, gave(items=(("a", None), ("b", None), ("c", None), ("d", None))), [key]).right

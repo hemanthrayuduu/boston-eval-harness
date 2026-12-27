@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 __all__ = ["CAUSES", "EXACT_BELOW", "GRADER_VERSION", "Cause", "Grade", "grade", "interval", "name_key", "sign_test", "suggest_cause", "would_be_right"]
 
-GRADER_VERSION = "1.0.0"
+GRADER_VERSION = "1.1.0"
 """Part of a run's identity. Change it when any rule here changes."""
 
 EXACT_BELOW = 100
@@ -55,6 +55,20 @@ def name_key(name: str) -> str:
     return "".join(c for c in name.casefold().replace("&", " and ") if c.isalnum())
 
 
+def _known_as(name: str) -> Iterator[str]:
+    """As given, then without its brackets, then what is in them: "2023-01 (January)" is
+    January, whichever of the two the City uses."""
+    yield name_key(name)
+    yield name_key(re.sub(r"\([^()]*\)", " ", name))
+    yield from map(name_key, re.findall(r"\(([^()]*)\)", name))
+
+
+def _stands_for(name: str, right: Mapping[str, object], also: Mapping[str, str]) -> str:
+    """The one right item this name means, or its own key if it means none of them."""
+    keys = [also.get(key, key) for key in _known_as(name)]
+    return next((key for key in keys if key in right), keys[0])
+
+
 def _close(given: float, key: float) -> bool:
     return abs(given - key) <= (abs(key) * _WITHIN if abs(key) >= EXACT_BELOW else 0.0) + _ROUNDING
 
@@ -76,8 +90,8 @@ def _wrong_with_list(question: Question, given: Sequence[AnswerItem], key: Worke
     if not given:
         return "gave no list"
     also = {name_key(said): name_key(meant) for said, meant in question.spellings.items()}
-    names = [also.get(name_key(i.name), name_key(i.name)) for i in given]
     right = {name_key(name): (name, n) for name, n in key.items}
+    names = [_stands_for(i.name, right, also) for i in given]
     problems = []
     if missing := [name for k, (name, _) in right.items() if k not in names]:
         problems.append(f"left out {_some(missing)}")
