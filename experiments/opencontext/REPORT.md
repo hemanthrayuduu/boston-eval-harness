@@ -24,7 +24,7 @@ Nine of the 60 questions can't be answered from the City's data, and the right a
 
    In 10 of the 51 questions, the file it needed had no name: the City's copy got 6 of those right, and 40 of the other 41. The active copy has the same fault (it says "Unnamed"), but it also shows each file's link, which often has the year in it. It got all 10 right. When everything was asked a second time, the City's copy got 7 of those 10, one of them by luck: it used the 2025 file for 2024, and the two counts are almost the same.
 
-   **Fix:** a few lines of code. We have them written and tested for the active copy, but we haven't run the AI with them yet.
+   **Fix:** a few lines of code. We [sent them to the active copy](https://github.com/sgarcese/OpenContext/pull/67) on December 29. We haven't run the AI with them yet.
 2. **Two columns in the City's crime files are empty.** They say what kind of crime each report is. They are filled in for 2015 to 2018 and empty since, and the dataset's page doesn't say so. By our reading, this is behind 11 of the 22 wrong answers in our [test on crime claims](#claims-about-crime). That section says how we decided.
 
    **Fix:** fill them in, or say on the page that they stop. This one is for the City's data team, not the tool.
@@ -33,7 +33,7 @@ Nine of the 60 questions can't be answered from the City's data, and the right a
    **Possible fix:** show only the file name at the end of each link. The full links put the file's ID and the dataset's side by side, which may be how they get mixed. We haven't tested that.
 4. **Some calls fail every time, and the AI gets round it.** In both copies, `query_data` fails whenever it is given a filter, for example. About 1 call in 6 failed, but no wrong answer came down to a fault of the tool that gave an error. The AI read the message and tried another way, usually its own SQL.
 
-   **Fix:** also a few lines each. The one for filters is written and tested too, again for the active copy. These should save steps and money more than answers.
+   **Fix:** also a few lines each. The one for filters is [sent too](https://github.com/sgarcese/OpenContext/pull/69). These should save steps and money more than answers.
 
 So the faults to fix first are the ones that leave something out without saying so. The AI usually got round an error. It often couldn't get round a fact it was never given.
 

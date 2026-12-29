@@ -4,7 +4,7 @@ Where the project stands, and what to do next. This is the working checklist.
 `docs/planning/ROADMAP-CLAIMBENCH.md` is the original design; this file tracks progress.
 Update it at the end of every work session.
 
-**Last updated:** 2026-12-27 · **Branch:** `opencontext-evaluation`, on this Mac only, on top of `main`.
+**Last updated:** 2026-12-29 · **Branch:** `opencontext-evaluation`, on this Mac only, on top of `main`.
 Everything before 2026-12-25 was built on `claude/eval-harness-roadmap-review-yr1bxk`.
 
 ---
@@ -893,7 +893,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] Part A, the 60 questions, run twice, $0.68. Right, of the 51 that can be answered: 46 with the City's copy, 49 with the active copy, 1 without the tool (the second time 48, 51 and 1). With either copy, the AI also said so all nine times the data can't answer. One fault, named files listed as "None", is behind 4 of the 5 wrong answers with the City's copy
 - [x] The report: `experiments/opencontext/REPORT.md`. Its tables come from `results.json` (`python -m opencontext_eval.report`), and tests hold the page to it
 - [ ] **You: check ten of the 29 wrong answers.** They were drawn at random: `runs/notes/opencontext/ten-to-check.md`, on this Mac only. Then change the sentence in the report that says this check is still to come
-- [ ] **You: open two fixes under your name?** Both are for the active copy, `sgarcese/OpenContext`, one issue and one pull request each. Ready on this Mac, not sent, in `runs/opencontext/fixes/`:
+- [x] Two fixes sent to the active copy, `sgarcese/OpenContext`, on 2026-12-29 with the owner's yes: file names ([issue 66](https://github.com/sgarcese/OpenContext/issues/66), [pull request 67](https://github.com/sgarcese/OpenContext/pull/67)) and filters ([issue 68](https://github.com/sgarcese/OpenContext/issues/68), [pull request 69](https://github.com/sgarcese/OpenContext/pull/69)). Their automatic tests wait for a maintainer's go-ahead. Answer any review there:
   - **File names** (branch `fix/ckan-resource-names`, `names-issue.md`, `names-pr.md`): shows the names of 394 files now listed as "None" or "Unnamed". This is the fault that cost the most answers
   - **Filters** (branch `fix/ckan-filters`, `filters-issue.md`, `filters-pr.md`): one line that makes filters work. That copy goes from 30 to 35 of the first 40 checks
 - [ ] **You: say whether to publish.** That means pushing this branch and adding a short part to the README. The branch lists faults the maintainers haven't heard about, so they should hear first
@@ -1021,6 +1021,7 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-12-26 | `064337d`…`0b0b21d` | OpenContext evaluation: design and plan, a recorder for the City's site, both copies run unchanged, parts C and B done with a cause for every wrong answer, and the 60 questions of part A written and worked out twice. Then the code that grades part A and fills the report's tables. 1,249 tests |
 | 2026-12-27 | `b810f63`…(this commit) | Part A run twice, every wrong answer read, and the report written. On the way: names with a code in brackets count as the name; the reply store keeps the order of an AI's arguments (a rerun had gone another way because of it, and is set aside); a 41st tool check, for file names. Two fixes for the active copy built and tested here, not sent. 1,260 tests |
 | 2026-12-27 | (this commit) | A fresh AI session checked the whole branch and the report against the raw runs. No score changed. Corrected: a false "filters never work" (they work in `aggregate_data`), the uneven December comparison, a miscount of wrong IDs (81, not 70), and several sentences stronger than the evidence. Fixed: looking at one tool check wiped the day's saved replies; a changed copy could be started under the old name; the "run it again" steps stopped halfway. New: `report score`, and tests of how `run.py` joins its parts (seven deliberate breakages, all caught). 1,280 tests |
+| 2026-12-29 | (this commit) | The two fixes went to `sgarcese/OpenContext`: issues 66 and 68, pull requests 67 and 69. The report links to them. 1,280 tests |
 
 ---
 
