@@ -296,6 +296,37 @@ class TestOpenAICompatibleAdapter:
         assert response.tool_calls[0] == ToolRequest("call_1", "query", {"sql": "SELECT 1"})
         assert (response.tokens_in, response.tokens_out, response.provider_fingerprint) == (1200, 40, "SomeHost")
 
+    def sent_by(self, env, messages=(Message("user", "u"),), reply=None, **kwargs) -> tuple[dict, object]:
+        """What one turn sends, and what comes of the reply."""
+        sent: dict = {}
+        model = self.model(lambda url, payload, headers, timeout: sent.update(payload) or reply or self.RESPONSE, **kwargs)
+        return sent, model.respond(messages, env.specs())
+
+    def test_without_a_temperature_the_model_keeps_its_makers_setting(self, env) -> None:
+        assert "temperature" not in self.sent_by(env, temperature=None)[0]
+        assert self.sent_by(env)[0]["temperature"] == 0.0
+
+    def test_the_models_own_thinking_goes_back_with_its_turn(self, env) -> None:
+        thinking = [{"type": "reasoning.text", "text": "Look first.", "index": 0}, {"type": "reasoning.encrypted", "data": "x", "index": 1}]
+        [choice] = self.RESPONSE["choices"]
+        _, thought = self.sent_by(env, reply={**self.RESPONSE, "choices": [{"message": {**choice["message"], "reasoning_details": thinking}}]})
+        assert thought.provider_content == tuple(thinking)
+        turn = Message("assistant", "", tool_calls=thought.tool_calls, provider_content=thought.provider_content)
+        sent, plain = self.sent_by(env, [Message("user", "u"), turn, Message("assistant", "no thinking here")])
+        assert sent["messages"][1]["reasoning_details"] == thinking and "reasoning_details" not in sent["messages"][2]
+        assert plain.provider_content == ()
+
+    def test_a_free_model_can_never_cost_anything(self, env) -> None:
+        from env.models import OpenAICompatibleModel, ProviderError
+
+        assert self.sent_by(env)[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0}}  # OpenRouter itself refuses anything dearer
+        with pytest.raises(ProviderError, match="free") as stopped:
+            self.sent_by(env, reply={**self.RESPONSE, "usage": {"prompt_tokens": 9, "completion_tokens": 9, "cost": 0.002}})
+        assert stopped.value.kind == "quota_exhausted"  # the kind that ends the whole run
+        paid: dict = {}
+        OpenAICompatibleModel("maker/paid", api_key="k", post_chat=lambda url, payload, *rest: paid.update(payload) or self.RESPONSE).respond([Message("user", "u")], env.specs())
+        assert "provider" not in paid
+
     def test_rate_limit_is_retried_then_succeeds(self, env) -> None:
         from env.models import ProviderError
 

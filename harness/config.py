@@ -74,8 +74,9 @@ class RunConfig(BaseModel):
 
     model: str
     model_digest: str | None = None
-    """Content hash pinning a self-hosted model (e.g. an Ollama digest). Required
-    when `model` carries no date."""
+    """What pins the version when `model` carries no date: the content hash of a
+    self-hosted model (e.g. an Ollama digest), or the provider's own permanent, dated
+    name for it (OpenRouter's ``canonical_slug``)."""
     temperature: float | None = Field(default=0.0, ge=0.0, le=2.0)
     """None means it is not sent: the Claude 5 models reject it."""
     effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None

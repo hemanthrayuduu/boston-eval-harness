@@ -7,6 +7,10 @@
     python -m opencontext_eval.run questions    # part A
     python -m opencontext_eval.run second       # part A's questions once more
 
+``trial`` and ``questions`` can also ask a free model at OpenRouter instead of Claude, with
+``--model maker/name:free``. Its runs go in a folder of their own,
+``runs/opencontext/models/<maker>_<name>/``. Any other ID is refused, so no credit is spent.
+
 ``--setup city`` runs only that one, ``--limit 2`` only the first two of each kind; a
 later, larger run goes on from there. Exit codes: 0 complete, 3 stopped early (run the
 same command again), 1 something was given up or isn't ready.
@@ -23,6 +27,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 import sys
 import tomllib
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -37,17 +42,18 @@ from claims.corpus import CORPUS_VERSION, load_corpus
 from claims.split import claims_in, load_split
 from env.limitations import load_limitations
 from env.loop import Model, Task
+from env.models import PROVIDERS
 from env.tools import ToolSpec
 from harness import shakedown
 from harness.budget import SpendLedger
 from harness.cache import ResponseCache
 from harness.config import RunConfig, RunIdentity
 from harness.ground_truth import CURVES_PATH, load_ground_truth
-from harness.quota import load_limits
+from harness.quota import QuotaGate, load_limits
 from harness.runlog import JsonlLog
 from harness.runner import RunOutcome, run
 from harness.score import SCORER_VERSION
-from harness.shakedown import claude_stack, git_state, run_dirs
+from harness.shakedown import claude_stack, git_state, hosted_stack, open_gate, run_dirs
 from harness.trace import Trajectory, read_trajectories
 from opencontext_eval.answers import AnswerSheet, BadReading, work_out
 from opencontext_eval.client import CopyClient
@@ -66,10 +72,12 @@ from opencontext_eval.questions import PRACTICE, QUESTIONS, Question, load_quest
 from opencontext_eval.recorder import PortalOutage, Recorder
 from opencontext_eval.servers import COPIES, StartFailed, serve
 
-__all__ = ["Job", "MoneyPlan", "NotReady", "Part", "Settled", "answers_for", "carry_out", "claims_for", "claims_key", "money_for", "open_part",
-           "paid_model", "plan_money", "trial_costs", "trial_items", "used_all_steps"]
+__all__ = ["AI", "CLAUDE", "Job", "MoneyPlan", "NotReady", "Part", "Settled", "answers_for", "carry_out", "claims_for", "claims_key", "folder_of", "free_ai",
+           "free_model", "listed_models", "money_for", "open_part", "paid_model", "plan_money", "trial_costs", "trial_items", "used_all_steps"]
 
 PARTS = Path("runs/opencontext/parts")
+MODELS = Path("runs/opencontext/models")
+"""Other AIs, a folder each, laid out like PARTS. The runs in PARTS are never touched by them."""
 LIMITS = Path("experiments/opencontext/limits.toml")
 CLAIMS_KEY = Path("experiments/opencontext/claims-key.json")
 
@@ -92,6 +100,51 @@ TRIAL_USD = 0.40
 
 class NotReady(RuntimeError):
     """Something has to be done before this can run."""
+
+
+# -- who is asked ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class AI:
+    model: str
+    provider: str
+    effort: str | None = None
+    version: str | None = None
+    """The provider's permanent name for it, with a date, where ``model`` alone doesn't fix the version."""
+
+
+CLAUDE = AI(MODEL, "anthropic", effort=EFFORT)
+
+
+def listed_models() -> list[dict[str, Any]]:
+    """What OpenRouter offers today. Anyone may ask: no key is sent."""
+    import requests
+
+    reply = requests.get(f"{PROVIDERS['openrouter']['base_url']}/models", timeout=60)
+    reply.raise_for_status()
+    return reply.json()["data"]
+
+
+def free_ai(model: str) -> AI:
+    """A free model at OpenRouter. The owner's credit there raises the daily limit; it is not
+    for spending, so anything with a price is refused."""
+    if not model.endswith(":free"):
+        raise NotReady(f"{model}: only a model whose ID ends in :free may be asked, so that no credit is spent")
+    listed = next((m for m in listed_models() if m["id"] == model), None)
+    if listed is None:
+        raise NotReady(f"{model}: OpenRouter doesn't offer it today")
+    if any(float(price) for price in listed["pricing"].values()):
+        raise NotReady(f"{model}: it has a price now: {listed['pricing']}")
+    if "tools" not in listed["supported_parameters"]:
+        raise NotReady(f"{model}: it can't use tools")
+    if not re.search(r"\d{8}$", listed["canonical_slug"]):
+        raise NotReady(f"{model}: OpenRouter gives no dated name for its version, only {listed['canonical_slug']}")
+    return AI(model, "openrouter", version=listed["canonical_slug"])
+
+
+def folder_of(model: str) -> Path:
+    return MODELS / model.removesuffix(":free").replace("/", "_")
 
 
 # -- a part ---------------------------------------------------------------------------------
@@ -129,6 +182,7 @@ class Job:
     corpus: str
     """Which version of the questions or claims."""
     replicate: int = 0
+    ai: AI = CLAUDE
 
     @property
     def name(self) -> str:
@@ -137,7 +191,8 @@ class Job:
 
 def _identity(job: Job, toolset: Sequence[ToolSpec], git: tuple[str, bool]) -> RunIdentity:
     config = RunConfig(
-        model=MODEL, provider="anthropic", temperature=None, effort=EFFORT, max_tokens=MAX_TOKENS, step_budget=job.steps,
+        model=job.ai.model, model_digest=job.ai.version, provider=job.ai.provider, temperature=None, effort=job.ai.effort,
+        max_tokens=MAX_TOKENS, step_budget=job.steps,
         prompt_template_id=QUESTION_PROMPT_ID if job.kind == "questions" else CLAIM_PROMPT_ID,
         tools_enabled=tuple(t.name for t in toolset), purpose=job.purpose)
     return RunIdentity(
@@ -170,10 +225,11 @@ def carry_out(
     env.replies = ReplyLog(folder / "replies.jsonl")
     model = model_for(job, identity, toolset, folder)
     # One pass asks each unanswered item once. What failed for a passing reason is asked
-    # again here, not left for the next command. An outage at the City costs no attempt.
+    # again here, not left for the next command. An outage costs no attempt, at the City or
+    # at the AI's provider.
     for _ in range(_PASSES):
         outcome = run(identity, job.tasks, model=model, env=env, scaffold=scaffold, out_dir=folder,
-                      concurrency=at_once, max_seconds=_LONGEST_S, not_counted=("harness:PortalDown",))
+                      concurrency=at_once, max_seconds=_LONGEST_S, not_counted=("harness:PortalDown", "infra:transient"))
         if outcome.stopped or not outcome.incomplete:
             break
     return outcome, folder
@@ -286,6 +342,14 @@ def paid_model(cache: ResponseCache, ledger: SpendLedger) -> ModelFor:
     return build
 
 
+def free_model(cache: ResponseCache, gate: QuotaGate) -> ModelFor:
+    """One gate for every setup: the limits are the account's, not each run's."""
+    def build(job: Job, identity: RunIdentity, toolset: Sequence[ToolSpec], folder: Path) -> Model:
+        return hosted_stack(identity.config, cache, log=JsonlLog(folder / "requests.jsonl"), gate=gate, replicate_index=job.replicate or None)
+
+    return build
+
+
 @dataclass(frozen=True)
 class MoneyPlan:
     claims: int
@@ -354,9 +418,9 @@ def _day_key() -> dict[str, Any]:
     return json.loads(CLAIMS_KEY.read_text(encoding="utf-8"))
 
 
-def _jobs(what: str, recorder: Recorder, part: Part, settled: Settled | None, questions: Sequence[Question], claims: Sequence[str], limit: int | None) -> list[Job]:
+def _jobs(what: str, recorder: Recorder, part: Part, settled: Settled | None, questions: Sequence[Question], claims: Sequence[str], limit: int | None, ai: AI = CLAUDE) -> list[Job]:
     """Everything this part asks, for every setup."""
-    counts: dict[str, Any] = {"purpose": "shakedown" if what == "trial" else "publish", "steps": settled.steps if settled else STEPS}
+    counts: dict[str, Any] = {"purpose": "shakedown" if what == "trial" else "publish", "steps": settled.steps if settled else STEPS, "ai": ai}
     jobs = []
     if questions:
         name = set_id(PRACTICE if what == "trial" else QUESTIONS)
@@ -369,11 +433,13 @@ def _jobs(what: str, recorder: Recorder, part: Part, settled: Settled | None, qu
     return jobs
 
 
-def _run_part(what: str, setups: Sequence[str] | None, limit: int | None) -> int:
-    git = git_state()
+def _run_part(what: str, setups: Sequence[str] | None, limit: int | None, model: str | None = None) -> int:
+    git, ai = git_state(), free_ai(model) if model else CLAUDE
     settled = None
     if what == "trial":
         questions, claims = trial_items()
+        if model:
+            claims = ()  # it will only be asked questions
     else:
         settled = load_settled()
         if what == "claims":
@@ -384,23 +450,31 @@ def _run_part(what: str, setups: Sequence[str] | None, limit: int | None) -> int
         if git[1]:
             raise NotReady("commit first: a run that counts is tied to a commit, and there are changes that aren't in one")
 
-    part = open_part("questions" if what == "second" else what)
-    ledger, cache = money_for(what, settled), ResponseCache(shakedown.ROOT / "cache" / "responses.sqlite")
+    part = open_part("questions" if what == "second" else what, folder_of(model) if model else None)
+    cache = ResponseCache(shakedown.ROOT / "cache" / "responses.sqlite")
     codes = []
     with ExitStack() as stack:
-        stack.callback(ledger.close)
         stack.callback(cache.close)
+        if model:
+            gate = open_gate(ai.provider, ai.model)
+            model_for = free_model(cache, gate)
+            before = after = lambda: f"{gate.left_today()} free requests left today"
+        else:
+            ledger = money_for(what, settled)
+            stack.callback(ledger.close)
+            model_for = paid_model(cache, ledger)
+            before, after = lambda: f"${ledger.cap_usd - ledger.spent():.2f} to spend here", lambda: f"${ledger.spent():.4f} spent in all"
         recorder = stack.enter_context(Recorder(part.folder / "portal.sqlite"))
-        jobs = [j for j in _jobs(what, recorder, part, settled, questions, claims, limit) if setups is None or j.setup in setups]
+        jobs = [j for j in _jobs(what, recorder, part, settled, questions, claims, limit, ai) if setups is None or j.setup in setups]
         running = {name: stack.enter_context(serve(COPIES[name], recorder.url, part.folder / "servers"))
                    for name in dict.fromkeys(j.setup for j in jobs) if name in COPIES}
-        print(f"{part.name}, {part.day}: {', '.join(f'{j.name} ({len(j.tasks)})' for j in jobs)}. ${ledger.cap_usd - ledger.spent():.2f} to spend here.", flush=True)
+        print(f"{part.name}, {part.day}: {', '.join(f'{j.name} ({len(j.tasks)})' for j in jobs)}. {before()}.", flush=True)
 
         def one_setup(setup: str) -> None:
             server = running.get(setup)
             for job in (j for j in jobs if j.setup == setup):
                 outcome, folder = carry_out(
-                    job, client=CopyClient(server.url) if server else None, model_for=paid_model(cache, ledger), git=git,
+                    job, client=CopyClient(server.url) if server else None, model_for=model_for, git=git,
                     outages=lambda: recorder.outages, revive=server.restart if server else lambda: None)
                 codes.append(0 if outcome.complete else 3 if outcome.stopped or not outcome.gave_up else 1)
                 cost = sum(t.total_cost_usd for t in read_trajectories(folder / "trajectories.jsonl"))
@@ -412,7 +486,7 @@ def _run_part(what: str, setups: Sequence[str] | None, limit: int | None) -> int
         # The setups run side by side, so that both copies meet the City on equal terms.
         with ThreadPoolExecutor(max(1, len({j.setup for j in jobs}))) as pool:
             list(pool.map(one_setup, dict.fromkeys(j.setup for j in jobs)))
-        print(f"the City failed to answer {recorder.outages} requests. ${ledger.spent():.4f} spent in all.")
+        print(f"the City failed to answer {recorder.outages} requests. {after()}.")
     return 1 if 1 in codes else 3 if 3 in codes else 0
 
 
@@ -439,6 +513,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         command = sub.add_parser(what)
         command.add_argument("--setup", action="append", choices=SETUPS, help="only this one (can be given again)")
         command.add_argument("--limit", type=int, metavar="N", help="only the first N of each kind")
+        if what in ("trial", "questions"):
+            command.add_argument("--model", metavar="ID", help="a free model at OpenRouter to ask instead of Claude, such as maker/name:free")
     sub.add_parser("money")
     key = sub.add_parser("key")
     key.add_argument("curves", type=Path, help="curves.jsonl from a fresh python -m specs.run")
@@ -451,7 +527,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             CLAIMS_KEY.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
             print(f"{len(found['labels'])} claims in {CLAIMS_KEY}; left out: {found['left_out'] or 'none'}")
             return 0
-        return _run_part(args.what, args.setup, args.limit)
+        return _run_part(args.what, args.setup, args.limit, getattr(args, "model", None))
     except (NotReady, StartFailed, BadReading) as err:
         print(f"stopped: {err}", file=sys.stderr)
         return 1

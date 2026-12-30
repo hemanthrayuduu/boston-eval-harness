@@ -76,7 +76,8 @@ class Message:
     also take a flag."""
     provider_content: tuple[dict[str, Any], ...] = ()
     """For assistant messages: the provider's own content blocks, for a provider that
-    needs them back verbatim (Claude's signed thinking). Empty for the others."""
+    needs them back verbatim (Claude's signed thinking, OpenRouter's
+    ``reasoning_details``). Empty for the others."""
 
     def canonical(self) -> dict[str, Any]:
         # The last two appear only when set, so other providers' cache keys and

@@ -7,6 +7,7 @@ import json
 from collections import Counter
 from contextlib import nullcontext
 from datetime import date
+from json import dumps
 from types import SimpleNamespace
 
 import pytest
@@ -122,6 +123,16 @@ def test_an_outage_never_uses_up_a_questions_attempts(tmp_path) -> None:
     assert len((folder / "attempts.jsonl").read_text().splitlines()) > 3
     outcome, _ = carry_out(job(tmp_path, 1), client=StubCopy(), model_for=cached(tmp_path, Meter()), git=CLEAN)
     assert outcome.complete
+
+
+def test_a_busy_provider_never_uses_up_a_questions_attempts(tmp_path) -> None:
+    class Busy(TurnScript):
+        def respond(self, messages, tools, tool_choice=None):
+            raise ProviderError("temporarily rate-limited upstream", status=429)
+
+    outcome, folder = carry_out(job(tmp_path, 1), client=StubCopy(), model_for=cached(tmp_path, Busy(ASKS)), git=CLEAN)
+    assert outcome.incomplete == ("q0",) and not outcome.gave_up
+    assert len((folder / "attempts.jsonl").read_text().splitlines()) > 3
 
 
 def test_a_question_that_keeps_crashing_the_copy_is_given_up_after_three_tries(tmp_path) -> None:
@@ -397,3 +408,66 @@ def test_the_run_hears_of_an_outage_and_asks_that_question_again(whole) -> None:
     assert "harness:PortalDown" in [a["error_class"] for a in JsonlLog(folder / "attempts.jsonl").read()]
     (ended,) = read_trajectories(folder / "trajectories.jsonl")
     assert all(c.ok for c in ended.tool_calls)
+
+
+# -- a free model from another company, instead of Claude ---------------------------------------
+
+FREE = "maker/thinker-9:free"
+LISTED = {"id": FREE, "canonical_slug": "maker/thinker-9-20261015", "pricing": {"prompt": "0", "completion": "0"}, "supported_parameters": ["tools", "tool_choice"]}
+
+
+@pytest.fixture
+def free(whole, tmp_path, monkeypatch) -> SimpleNamespace:
+    """`_run_part` with a free model. OpenRouter is a stand-in that writes down what it is sent, and answers like a model."""
+    whole.sent, whole.runs = [], tmp_path / "models" / "maker_thinker-9"
+
+    def post(url, json, headers, timeout):
+        whole.sent.append(json)
+        looks = SEARCH.name in [t["function"]["name"] for t in json["tools"]] and not any(m["role"] == "tool" for m in json["messages"])
+        name, arguments = ASKS[0] if looks else ASKS[1]
+        call = {"id": f"c{len(whole.sent)}", "type": "function", "function": {"name": name, "arguments": dumps(arguments)}}
+        body = {"id": "gen-1", "model": FREE, "choices": [{"message": {"content": "", "tool_calls": [call]}, "finish_reason": "tool_calls"}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 10, "cost": 0}}
+        return SimpleNamespace(status_code=200, headers={}, text="", json=lambda: body)
+
+    monkeypatch.setattr("requests.post", post)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setattr(oc, "listed_models", lambda: [LISTED])
+    monkeypatch.setattr(oc, "MODELS", tmp_path / "models")
+    monkeypatch.setattr(oc, "money_for", lambda *of: pytest.fail("the money has no part in this"))
+    return whole
+
+
+def test_a_free_model_gets_a_folder_of_its_own_and_is_known_by_its_fixed_version(free) -> None:
+    assert oc._run_part("questions", None, 1, FREE) == 0
+    configs = [r["config"] for r in identities(free.runs / "questions")]
+    assert len(configs) == 3 and {c["purpose"] for c in configs} == {"publish"} and {c["step_budget"] for c in configs} == {6}
+    assert {(c["model"], c["model_digest"], c["provider"], c["temperature"], c["effort"]) for c in configs} == {(FREE, "maker/thinker-9-20261015", "openrouter", None, None)}
+    assert not identities(free.parts)  # what the report is made from is not touched
+
+
+def test_every_setup_draws_on_one_daily_allowance(free, tmp_path) -> None:
+    assert oc._run_part("questions", None, 2, FREE) == 0
+    assert json.loads((tmp_path / "quota" / "openrouter.json").read_text())["requests"] == len(free.sent) == 2 * (1 + 2 + 2)
+
+
+def test_a_free_models_trial_is_the_practice_questions_and_no_claims(free) -> None:
+    assert oc._run_part("trial", ["city"], None, FREE) == 0
+    [run] = identities(free.runs / "trial")
+    assert run["config"]["purpose"] == "shakedown" and run["corpus_version"] == set_id(PRACTICE)
+    [ended] = [list(read_trajectories(f)) for f in free.runs.rglob("trajectories.jsonl")]
+    assert len(ended) == 5
+
+
+def test_only_a_model_that_costs_nothing_and_has_a_fixed_version_is_asked(monkeypatch, free, capsys) -> None:
+    for model, changed, why in [("maker/thinker-9", {}, ":free"), ("maker/other:free", {}, "today"), (FREE, {"pricing": {"prompt": "0", "completion": "0.0000004"}}, "price"),
+                                (FREE, {"supported_parameters": ["temperature"]}, "tools"), (FREE, {"canonical_slug": "maker/thinker-9"}, "version")]:
+        monkeypatch.setattr(oc, "listed_models", lambda changed=changed: [{**LISTED, **changed}])
+        assert oc.main(["questions", "--model", model]) == 1 and why in capsys.readouterr().err
+    assert not free.sent and not free.runs.exists()
+
+
+def test_the_list_of_models_is_asked_for_without_the_key(monkeypatch) -> None:
+    asked = []
+    monkeypatch.setattr("requests.get", lambda url, **more: asked.append((url, more)) or SimpleNamespace(json=lambda: {"data": [LISTED]}, raise_for_status=lambda: None))
+    assert oc.listed_models() == [LISTED] and asked[0][0] == "https://openrouter.ai/api/v1/models" and "headers" not in asked[0][1]

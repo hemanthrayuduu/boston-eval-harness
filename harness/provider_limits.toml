@@ -7,9 +7,9 @@
 # max_usd: for a paid provider, the most to spend in all, across every run (harness/budget.py).
 # A per-model override is a sub-table: [groq."openai/gpt-oss-20b"].
 
-[openrouter]            # ":free" models, no purchased credit; 50 a day is account-wide
-rpm = 20
-rpd = 50
+[openrouter]            # ":free" models, account-wide. 1,000 a day once $10 of credit has been bought
+rpm = 20                # (it was, on 2026-12-29); 50 a day before that. The credit itself is not for
+rpd = 1000              # spending: env/models.py lets a ":free" model cost nothing.
 shared = true
 
 [groq]                  # free tier, per model

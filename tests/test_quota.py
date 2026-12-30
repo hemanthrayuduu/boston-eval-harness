@@ -52,6 +52,16 @@ def test_daily_counts_survive_a_restart_the_same_day_and_reset_the_next(tmp_path
     gate(tmp_path, clock, rpd=1).before_request(1)
 
 
+def test_what_is_left_of_the_day(tmp_path) -> None:
+    clock = Clock()
+    g = gate(tmp_path, clock, rpd=3)
+    g.before_request(1)
+    assert g.left_today() == 2
+    clock.t += 86400
+    assert g.left_today() == 3  # a new day, though nothing has been sent in it yet
+    assert gate(tmp_path, clock).left_today() is None  # no daily limit
+
+
 def test_the_daily_token_quota(tmp_path) -> None:
     g = gate(tmp_path, Clock(), tpd=100)
     g.record(60, g.before_request(60))
@@ -89,7 +99,7 @@ def test_state_is_written_atomically_and_a_corrupt_file_says_what_to_do(tmp_path
 
 def test_the_committed_limits_parse() -> None:
     assert load_limits("groq", "openai/gpt-oss-20b") == Limits(rpm=30, rpd=1000, tpm=8000, tpd=200000)
-    assert load_limits("openrouter", "anything:free") == Limits(rpm=20, rpd=50, shared=True)
+    assert load_limits("openrouter", "anything:free") == Limits(rpm=20, rpd=1000, shared=True)
     assert load_limits("ollama", "llama3.2:3b") == Limits()
 
 

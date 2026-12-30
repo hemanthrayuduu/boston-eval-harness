@@ -101,6 +101,14 @@ class QuotaGate:
         tmp.write_text(json.dumps(self._state, sort_keys=True), encoding="utf-8")
         os.replace(tmp, self.state_path)  # atomic: a kill leaves the old file or the new one
 
+    def left_today(self) -> int | None:
+        """How many requests the day still allows. None: no daily limit."""
+        if self.limits.rpd is None:
+            return None
+        with self._lock:
+            used = self._state["requests"] if self._state["day"] == _utc_day(self.clock()) else 0
+        return max(0, self.limits.rpd - used)
+
     def before_request(self, est_tokens: int) -> int:
         limits = self.limits
         while True:
