@@ -60,7 +60,7 @@ NAMELESS = {"police-dispatches-2013", "single-family-homes-2024", "income-restri
 """Questions whose own file had an empty `name` in the City's catalog on December 27, 2026."""
 
 
-AIS: dict[str, str] = {}
+AIS = {"nvidia/nemotron-3.5-super-vl:free": "Nemotron 3.5 Super VL, by NVIDIA", "particle-ai/particle-1:free": "Particle-1, by Particle AI"}
 """What the report calls the other AIs, by their ID at OpenRouter."""
 
 

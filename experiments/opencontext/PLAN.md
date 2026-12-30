@@ -79,3 +79,17 @@ Everything above was run with one AI, Claude Haiku 5.5. The same 60 questions no
 - **What is left out.** The claims are not run. Nobody reads these AIs' wrong answers one by one, so they get no causes.
 - **What can't be promised.** A free service can change or stop without notice, so someone else may not get the same result. Its host may keep what it is sent, which is only our questions and the City's public data.
 - **Cost.** Nothing. The code refuses any model that isn't free.
+
+**What the practice showed, the same day.** Four models answered, and each got all five right, so failed requests decide the order:
+
+| Model | Right | Failed requests |
+|---|---|---|
+| Nemotron 3.5 Super VL, by NVIDIA | 5 of 5 | 0 of 42 |
+| Nemotron 3.5 Lightning, by NVIDIA | 5 of 5 | 1 of 43 |
+| Nemotron 3 Ultra, by NVIDIA | 5 of 5 | 1 of 56 |
+| Particle-1, by Particle AI | 5 of 5 | 14 of 55 |
+| GLM 5.3, Gemma 4 31B, Intellect-4 | too busy to finish one | nearly all |
+
+**Nemotron 3.5 Super VL goes first and Particle-1 second.** Five questions this easy show which models work here, not which is best.
+
+We didn't keep to the rule that every model that answers gets the practice. Twelve free models can use tools, and five were left out: three small ones (LFM3 1.7B, Nemotron 3 Nano Omni, Gemma 4 26B), Toolcall, which never writes text, and Flint 1.1. OpenRouter lists Flint without the setting our test uses to make a model hand in an answer on its last step.
