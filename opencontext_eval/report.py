@@ -21,7 +21,7 @@ import sys
 import tomllib
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,7 @@ from opencontext_eval.answers import AnswerSheet, Worked, in_words
 from opencontext_eval.environment import ReplyLog
 from opencontext_eval.grade import CAUSES, GRADER_VERSION, Cause, Grade, grade, interval, sign_test, suggest_cause
 from opencontext_eval.questions import QUESTIONS, Question, load_questions, set_id
-from opencontext_eval.run import CLAIMS_KEY, PARTS, SETUPS, NotReady
+from opencontext_eval.run import CLAIMS_KEY, MODELS, PARTS, SETUPS, NotReady, folder_of
 from opencontext_eval.servers import COPIES
 
 __all__ = ["Places", "collect", "fill", "score", "suggestions", "tables", "why_failed"]
@@ -54,6 +54,15 @@ NAMES = {
 }
 _OPPOSITE = {"supported": "contradicted", "contradicted": "supported"}
 
+NAMELESS = {"police-dispatches-2013", "single-family-homes-2024", "income-restricted-homes-2022", "biggest-revenue-2027", "income-restricted-neighborhoods-2022",
+            "single-family-value-change-2025-2026", "school-budget-change-2026-2027", "city-emissions-change-2019-2020", "discretionary-spending-change-2023-2024",
+            "city-pay-change-2023-2024"}
+"""Questions whose own file had an empty `name` in the City's catalog on December 27, 2026."""
+
+
+AIS: dict[str, str] = {}
+"""What the report calls the other AIs, by their ID at OpenRouter."""
+
 
 @dataclass(frozen=True)
 class Places:
@@ -65,6 +74,7 @@ class Places:
     causes: Path = Path("experiments/opencontext/causes.toml")
     questions: Path = QUESTIONS
     ledger: Path = Path("runs/budget/anthropic.sqlite")
+    models: Path = MODELS
 
 
 # -- reading the runs -------------------------------------------------------------------------
@@ -269,12 +279,29 @@ def _paid(ledger: Path) -> dict[str, float]:
     return {part: round(usd, 4) for part, usd in sorted(parts.items())}
 
 
+def _others(places: Places) -> list[dict[str, Any]]:
+    """The other AIs that were asked the questions, each graded with the answers of its own
+    day. One that hasn't finished stops everything: left out quietly, it would never be missed."""
+    questions, kept, found = load_questions(places.questions), ("setup", "item", "kind", "right", "why", "said", "steps", "calls", "failed"), []
+    for part in sorted(places.models.glob("*/questions")):
+        there = replace(places, parts=part.parent)
+        try:
+            sheets = _day_answers(there)
+            runs = _question_runs(there, questions, sheets[0])
+        except NotReady as err:
+            raise NotReady(f"{part.parent.name}: {err}") from err
+        about = runs["alone"].identity
+        found.append({"model": about["config"]["model"], "version": about["config"]["model_digest"], "day": about["data_day"],
+                      "rows": [{name: row[name] for name in kept} for setup, ran in runs.items() for row in _question_rows(setup, ran, questions, sheets)]})
+    return found
+
+
 def collect(places: Places = Places()) -> dict[str, Any]:
     results = {}
     for part, read in (("questions", _questions), ("claims", _claims)):
         results[part], runs = read(places)
         _give_causes(results[part]["rows"], _settled(places.causes, part), {s: r.crashed for s, r in runs.items() if s in COPIES})
-    return {**results, "paid_usd": _paid(places.ledger)}
+    return {**results, "others": _others(places), "paid_usd": _paid(places.ledger)}
 
 
 def score(places: Places = Places()) -> str:
@@ -337,6 +364,20 @@ def _scores_table(answerable: Sequence[Mapping[str, Any]], cannot: Sequence[Mapp
         wrong = Counter("gave one" if r["said"] and r["said"]["can_answer"] else "gave none" for r in rows if not r["right"])
         lines.append([NAMES[setup], *_share(rows), str(wrong["gave one"]), str(wrong["gave none"]), f"{sum(r['right'] for r in apart)} of {len(apart)}"])
     return _table(["", "Right", "Likely range", "Gave a wrong answer", "Gave no answer", "Said so when the data can't answer"], lines)
+
+
+def _others_table(claude: Sequence[Mapping[str, Any]], others: Sequence[Mapping[str, Any]]) -> str:
+    def right(rows: Iterable[Mapping[str, Any]]) -> str:
+        marks = [r["right"] for r in rows]
+        return f"{sum(marks)} of {len(marks)}"
+
+    lines = []
+    for name, rows in [("Claude Haiku 5.5", claude), *((AIS.get(ai["model"], ai["model"].removesuffix(":free")), ai["rows"]) for ai in others)]:
+        answerable, cannot = [r for r in rows if r["kind"] != "cannot"], [r for r in rows if r["kind"] == "cannot"]
+        said_so = [sum(r["right"] for r in _of(cannot, setup)) for setup in SETUPS]
+        lines.append([name, *(right(_of(answerable, setup)) for setup in SETUPS), *(right(r for r in _of(answerable, setup) if r["item"] in NAMELESS) for setup in COPIES),
+                      f"{said_so[0]}, {said_so[1]} and {said_so[2]} of {len(_of(cannot, 'alone'))}"])
+    return _table(["AI", "On its own", "With the City's copy", "With the active copy", "File has no name: City's copy", "File has no name: active copy", "Said so when the data can't answer"], lines)
 
 
 _KINDS = {"count": "Counts", "list": "Lists", "change": "Changes", "care": "Need care"}
@@ -434,7 +475,11 @@ def tables(results: Mapping[str, Any]) -> dict[str, str]:
             "causes": _causes_table(answerable, claims), "noticed": _noticed_table(answerable), "claims": _claims_table(results["claims"]),
             "wrong": _wrong_table(questions), "failed": _failed_table(answerable, claims),
             "money": _money_table(results), "moved": _moved_table(questions)}
-    return made | ({"again": _again_table(answerable, questions["second"])} if questions["second"] else {})
+    if questions["second"]:
+        made["again"] = _again_table(answerable, questions["second"])
+    if results.get("others"):
+        made["others"] = _others_table(questions["rows"], results["others"])
+    return made
 
 
 _PLACE = re.compile(r"(<!-- table:(\w+) -->\n).*?(<!-- /table -->)", re.S)
@@ -453,6 +498,7 @@ def fill(report: str, made: Mapping[str, str]) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m opencontext_eval.report", description="Collect the results, and make the report's tables.")
     parser.add_argument("what", nargs="?", choices=["score", "suggest"], help="score: only the 60 questions, from your own runs. suggest: a first guess at each cause that isn't settled yet")
+    parser.add_argument("--model", metavar="ID", help="with score: the free model you asked instead of Claude")
     parser.add_argument("--check", action="store_true", help="only check that the report's tables say what the results say")
     args = parser.parse_args(argv)
     if args.check:
@@ -462,7 +508,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0 if same else 1
     try:
         if args.what == "score":
-            print(score())
+            print(score(Places(parts=folder_of(args.model)) if args.model else Places()))
             return 0
         if args.what == "suggest":
             print(suggestions() or "every wrong answer has its cause")

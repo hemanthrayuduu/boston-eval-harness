@@ -14,6 +14,7 @@ import pytest
 
 from harness.budget import SpendLedger
 from harness.trace import AnswerItem, LLMCall, SubmittedAnswer, SubmittedVerdict, Termination, ToolCall, Trajectory
+from opencontext_eval import report as oc_report
 from opencontext_eval.answers import AnswerSheet, Worked
 from opencontext_eval.client import Reply
 from opencontext_eval.environment import ReplyLog
@@ -85,7 +86,7 @@ def places(tmp_path) -> Places:
     """Both parts, finished. Part B: the City's copy got c2 wrong, the active copy c3.
     Part A: the City's copy got dogs wrong, the active copy permits and trees."""
     here = Places(parts=tmp_path / "parts", key=tmp_path / "claims-key.json", december=tmp_path / "december", causes=tmp_path / "causes.toml",
-                  questions=tmp_path / "questions.toml", ledger=tmp_path / "ledger.sqlite")
+                  questions=tmp_path / "questions.toml", ledger=tmp_path / "ledger.sqlite", models=tmp_path / "models")
     here.key.write_text(json.dumps({"day": "2026-12-26", "corpus": "0.2.0", "labels": LABELS, "left_out": {"c9": "was supported, is now contradicted"},
                                     "curves_sha256": "x"}))
     put(here, "claims", "city-claims", verdict("c1", "supported"), verdict("c2", "supported", asked("cut")), verdict("c3", "supported"),
@@ -157,6 +158,47 @@ def rows(results: dict, setup: str, part: str = "claims") -> dict[str, dict]:
 def lines(table: str) -> list[list[str]]:
     """A table's rows, cell by cell, without its head."""
     return [[cell.strip() for cell in line.strip("|").split("|")] for line in table.splitlines()[2:] if line.startswith("|")]
+
+
+# -- other AIs --------------------------------------------------------------------------
+
+
+def another(places: Places, *setups: str) -> None:
+    """A free model that was asked the same questions, on a day of its own."""
+    there = replace(places, parts=places.models / "maker_thinker-9")
+    for when in ("before", "after"):
+        sheet(there, when)
+    unable = {q: answer(q, can=False) for q in ("permits", "trees", "parks", "dogs")}
+    said = {"alone": unable, "city": unable | {"permits": answer("permits", 1000), "trees": answer("trees", names=("Elm",))},
+            "active": unable | {"permits": answer("permits", 1000), "trees": answer("trees", names=("Elm", "Ash")), "parks": answer("parks", 141, several=True)}}
+    for setup in setups:
+        ask(there, setup, *said[setup].values(), data_day="2026-12-30", config={"purpose": "publish", "model": "maker/thinker-9:free", "model_digest": "maker/thinker-9-20261015"})
+
+
+def test_another_ai_is_graded_the_same_way_and_changes_nothing_else(places, monkeypatch) -> None:
+    before = collect(places)
+    assert before["others"] == [] and "others" not in tables(before)
+    another(places, "alone", "city", "active")
+    (places.models / "maker_tiny" / "trial").mkdir(parents=True)  # only practised: no part of this
+    after = collect(places)
+    [thinker] = after.pop("others")
+    assert before.pop("others") == [] and after == before
+    assert (thinker["model"], thinker["version"], thinker["day"]) == ("maker/thinker-9:free", "maker/thinker-9-20261015", "2026-12-30")
+    monkeypatch.setattr(oc_report, "NAMELESS", {"trees"})
+    claude, other = lines(tables({**after, "others": [thinker]})["others"])
+    assert claude == ["Claude Haiku 5.5", "0 of 3", "3 of 3", "1 of 3", "1 of 1", "0 of 1", "1, 0 and 1 of 1"]
+    assert other == ["maker/thinker-9", "0 of 3", "1 of 3", "3 of 3", "0 of 1", "1 of 1", "1, 1 and 1 of 1"]
+
+
+def test_another_ai_that_has_not_finished_is_named_not_dropped(places) -> None:
+    another(places, "alone", "city")
+    with pytest.raises(NotReady, match="maker_thinker-9: active-questions"):
+        collect(places)
+
+
+def test_another_ais_score_is_read_from_its_own_folder(monkeypatch, tmp_path, capsys) -> None:
+    monkeypatch.setattr("opencontext_eval.run.MODELS", tmp_path)
+    assert oc_report.main(["score", "--model", "maker/thinker-9:free"]) == 1 and "answers-before.json is missing" in capsys.readouterr().err
 
 
 # -- part B ---------------------------------------------------------------------------
@@ -443,12 +485,6 @@ def test_the_committed_report_matches_the_committed_results() -> None:
     assert fill(report, tables(results)) == report
 
 
-NAMELESS = {"police-dispatches-2013", "single-family-homes-2024", "income-restricted-homes-2022", "biggest-revenue-2027", "income-restricted-neighborhoods-2022",
-            "single-family-value-change-2025-2026", "school-budget-change-2026-2027", "city-emissions-change-2019-2020", "discretionary-spending-change-2023-2024",
-            "city-pay-change-2023-2024"}
-"""Questions whose own file had an empty `name` in the City's catalog on December 27."""
-
-
 def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
     report, results = (PAPERS / "REPORT.md").read_text(encoding="utf-8"), json.loads((PAPERS / "results.json").read_text(encoding="utf-8"))
     questions, claims = ([r for r in results[part]["rows"] if r["setup"] in ("city", "active") and r.get("kind") != "cannot"] for part in ("questions", "claims"))
@@ -467,11 +503,11 @@ def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
     lucky = second["city", "single-family-homes-2024"]
     assert lucky["right"] and lucky["said"]["value"] == 30434 and "30,441" in results["questions"]["answers"]["single-family-homes-2024"][0]["answer"]
     first = {(r["setup"], r["item"]): r["right"] for r in questions}
-    named_ones = {item for _, item in first} - NAMELESS
+    named_ones = {item for _, item in first} - oc_report.NAMELESS
     for said in (
-        f"the City's copy got {sum(first['city', q] for q in NAMELESS)} of those right, and {sum(first['city', q] for q in named_ones)} of the other {len(named_ones)}",
-        f"It got all {sum(first['active', q] for q in NAMELESS)} right",
-        f"the City's copy got {sum(second['city', q]['right'] for q in NAMELESS)} of those {len(NAMELESS)}",
+        f"the City's copy got {sum(first['city', q] for q in oc_report.NAMELESS)} of those right, and {sum(first['city', q] for q in named_ones)} of the other {len(named_ones)}",
+        f"It got all {sum(first['active', q] for q in oc_report.NAMELESS)} right",
+        f"the City's copy got {sum(second['city', q]['right'] for q in oc_report.NAMELESS)} of those {len(oc_report.NAMELESS)}",
         *(f"about {n} in 10 right" for n in {min(by.values())}),
         f"- **{why['capitals']}: a column name in capitals", f"- **{why['refused word']}: an SQL word", f"- **{why['wrong ID']}: an ID that isn't there", f"- **{why['filter']}: a filter",
         f"every claim holds up would get {sum(r['answer'] == 'supported' for r in claims if r['setup'] == 'city')} of the 80 right",
