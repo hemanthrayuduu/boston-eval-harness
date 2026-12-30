@@ -74,7 +74,7 @@ Everything above was run with one AI, Claude Haiku 5.5. The same 60 questions no
 
 - **The same test.** The same questions, instructions, step limit, three setups and grading. Each AI has its own day, with that day's right answers worked out before and after. One pass each.
 - **Its maker's settings.** No temperature is sent. Its own thinking is passed back to it between steps, as Claude's is.
-- **Which AIs.** One can take part if it is free, can use tools, has a dated version and answers when we try it. Each of those gets the five practice questions on the City's copy. The one with the most right goes first. A tie goes to the one with fewer failed requests, because a full run needs about 850. If there is a second AI, it comes from another company.
+- **Which AIs.** One can take part if it is free, can use tools, has a dated version and answers when we try it. Each of those gets the five practice questions on the City's copy. The one with the most right goes first. A tie goes to the one with fewer failed requests, because a full run needs about 850. If that is a tie too, the faster one goes first. If there is a second AI, it comes from another company.
 - **Busy services.** Free models are often busy. A request that fails for that reason is sent again, and the question doesn't lose a try.
 - **What is left out.** The claims are not run. Nobody reads these AIs' wrong answers one by one, so they get no causes.
 - **What can't be promised.** A free service can change or stop without notice, so someone else may not get the same result. Its host may keep what it is sent, which is only our questions and the City's public data.
