@@ -151,10 +151,14 @@ class QuotaGate:
                 wait = max(0.5, 60 - (now - self._window[0][0]))
             self.sleep(wait)  # outside the lock: record() must not block on this
 
-    def record(self, tokens: int, reserved: int) -> None:
+    def record(self, tokens: int, reserved: int, *, refused: bool = False) -> None:
         """Correct a prior reservation from ``before_request`` to the tokens the
-        response actually used. Does not touch ``requests``/``run_requests``:
-        admission already counted them."""
+        response actually used. Admission already counted the request; ``refused``, when
+        the provider only said it was too busy, takes it off the day again. OpenRouter
+        doesn't count those either (seen on 2026-12-29). If a provider does, it says so
+        itself, and that stops the run."""
         with self._lock:
             self._state["tokens"] += tokens - reserved
+            if refused:
+                self._state["requests"] = max(0, self._state["requests"] - 1)
             self._save()

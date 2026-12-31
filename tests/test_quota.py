@@ -62,6 +62,14 @@ def test_what_is_left_of_the_day(tmp_path) -> None:
     assert gate(tmp_path, clock).left_today() is None  # no daily limit
 
 
+def test_a_request_the_provider_turned_away_is_not_one_of_the_days(tmp_path) -> None:
+    g = gate(tmp_path, Clock(), rpd=2)
+    g.record(0, g.before_request(10), refused=True)
+    assert g.left_today() == 2
+    g.record(0, g.before_request(10))  # a dropped connection: it may have been answered
+    assert g.left_today() == 1
+
+
 def test_the_daily_token_quota(tmp_path) -> None:
     g = gate(tmp_path, Clock(), tpd=100)
     g.record(60, g.before_request(60))

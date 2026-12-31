@@ -120,7 +120,9 @@ def instrument(
             data = post(url, payload, *rest)
         except Exception as err:
             if gate is not None:
-                gate.record(0, reserved)
+                # Turned away with a status, it was never one of the day's. A timeout or a
+                # dropped connection may have been answered, so that one stays counted.
+                gate.record(0, reserved, refused=getattr(err, "status", None) is not None)
             if spend is not None and hold is not None:
                 spend.failed(hold, err)
             log.write({**base, **empty, "outcome": "error", "status": getattr(err, "status", None),

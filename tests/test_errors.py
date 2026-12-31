@@ -70,6 +70,23 @@ class TestOpenAICompatibleHardening:
             self.model(poster).respond([Message("user", "u")], [])
         assert info.value.kind == "quota_exhausted" and len(calls) == 1
 
+    def test_a_reply_that_breaks_off_halfway_is_asked_for_again(self, monkeypatch) -> None:
+        from env.models import OpenAICompatibleModel
+
+        body = {"choices": [{"message": {"content": "hello"}}]}
+        answers = iter([requests.exceptions.ChunkedEncodingError("Response ended prematurely"), body])
+
+        def post(url, **sent):
+            if isinstance(answer := next(answers), Exception):
+                raise answer
+            response = requests.Response()
+            response.status_code, response._content = 200, json.dumps(answer).encode()
+            return response
+
+        monkeypatch.setattr("requests.post", post)
+        model = OpenAICompatibleModel("m:free", provider="openrouter", api_key="k", sleep=lambda s: None)
+        assert model.respond([Message("user", "u")], []).content == "hello"
+
     def test_an_embedded_quota_error_is_not_retried(self) -> None:
         calls = []
 

@@ -189,7 +189,7 @@ def _post_chat_with_requests(url: str, payload: dict[str, Any], headers: dict[st
 
     try:
         response = requests.post(url, json=payload, headers=headers, timeout=timeout)
-    except (requests.Timeout, requests.ConnectionError) as err:
+    except (requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as err:
         raise ProviderError(f"transport failure: {err}", transient=True) from err
     if response.status_code >= 400:
         retry_after = response.headers.get("Retry-After")
