@@ -196,6 +196,19 @@ def test_another_ai_that_has_not_finished_is_named_not_dropped(places) -> None:
         collect(places)
 
 
+def test_an_ai_that_is_still_running_is_left_out_only_by_name_and_the_results_say_so(places) -> None:
+    another(places, "alone", "city")
+    results = collect(replace(places, unfinished=("maker/thinker-9:free",)))
+    assert results["others"] == [] and results["unfinished"] == ["maker/thinker-9:free"]
+
+
+def test_another_ais_moved_answers_are_kept_with_its_run(places) -> None:
+    another(places, "alone", "city", "active")
+    assert collect(places)["others"][0]["moved"] == []
+    sheet(replace(places, parts=places.models / "maker_thinker-9"), "after", permits=1003)
+    assert collect(places)["others"][0]["moved"] == [{"item": "permits", "reading": "by issue date", "before": "1,000", "after": "1,003"}]
+
+
 def test_another_ais_score_is_read_from_its_own_folder(monkeypatch, tmp_path, capsys) -> None:
     monkeypatch.setattr("opencontext_eval.run.MODELS", tmp_path)
     assert oc_report.main(["score", "--model", "maker/thinker-9:free"]) == 1 and "answers-before.json is missing" in capsys.readouterr().err
@@ -519,6 +532,26 @@ def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
         f"{sum(not r['right'] for r in shaky)} of {len(shaky)}, against {sum(not r['right'] for r in clean)} of {len(clean)}",
     ):
         assert said in report, said
+
+
+def test_what_the_report_says_about_the_other_ais_matches_too() -> None:
+    report, results = (PAPERS / "REPORT.md").read_text(encoding="utf-8"), json.loads((PAPERS / "results.json").read_text(encoding="utf-8"))
+    assert all(oc_report.AIS[model].split(",")[0] in report for model in results["unfinished"])  # nobody is left out quietly
+    marks = [{(r["setup"], r["item"]): r["right"] for r in rows if r["kind"] != "cannot"} for rows in (results["questions"]["rows"], results["others"][0]["rows"])]
+    claude, nemotron = ({at for at, right in ai.items() if at[0] != "alone" and not right} for ai in marks)
+    unnamed = {(setup, item) for setup, item in nemotron if setup == "city" and item in oc_report.NAMELESS}
+    only = {setup: sum(marks[1][setup, item] and not marks[1][other, item] for s, item in marks[1] if s == setup) for setup, other in (("city", "active"), ("active", "city"))}
+    assert results["others"][0]["model"].startswith("nvidia/nemotron-3.5-super-vl") and unnamed <= claude
+    for said in (
+        f"it got {len(unnamed)} of the {len(oc_report.NAMELESS)} questions wrong whose file has no name",
+        f"Claude gave {len(claude)} wrong answers with a copy. Nemotron got {len(nemotron & claude)} of those wrong as well",
+        f"{only['active']} questions came out right only with the active copy, and {only['city']} only with the City's",
+        f"about 1 time in {round(1 / oc_report.sign_test(only['active'], only['city']))}",
+        f"the right answers to {len({m['item'] for m in results['others'][0]['moved']})} questions had moved",
+    ):
+        assert said in report, said
+    for quote in ("the yearly downloadable files are unnamed", "I could not map specific resources to 2023 and 2024"):
+        assert quote in report and any(r["said"] and quote in r["said"]["answer"] for r in results["others"][0]["rows"])
 
 
 def test_every_link_to_a_fault_goes_somewhere() -> None:

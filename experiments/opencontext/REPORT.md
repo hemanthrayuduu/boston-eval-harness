@@ -12,7 +12,7 @@
 
 On its own, the AI was told that it had no access to data and should answer from what it knows. It couldn't search the web either. It mostly said it couldn't answer, which was honest.
 
-The AI is Claude Haiku 5.5, the cheapest current Claude model, so a stronger one may do better. The runs were made on December 26 and 27, 2026, and cost $1.44.
+The AI is Claude Haiku 5.5, the cheapest current Claude model, so a stronger one may do better. The runs were made on December 26 and 27, 2026, and cost $1.44. A second AI, from another company, [came out about the same](#does-it-hold-for-another-ai).
 
 There are two copies of the tool: the City's own, last changed in September 2026, and [`sgarcese/OpenContext`](https://github.com/sgarcese/OpenContext), which is still being worked on. We call that one the active copy. The gap between them here is small enough to be luck.
 
@@ -212,6 +212,26 @@ Runs with a failed call did end wrong more often: 27 of 170, against 2 of 92. Ha
   On the nine that the data can't answer, the AI on its own said so for 6 the second time. With either copy it was all nine again.
 - **The City's data changes daily.** We worked out the right answers before the first run and again after the last, about a quarter of an hour later. None had changed, and they were the same the day before.
 
+## Does it hold for another AI?
+
+So far, yes. On December 29 and 30 we gave the same 60 questions to Nemotron 3.5 Super VL, a free model by NVIDIA. It got the same instructions, and the same code marked its answers.
+
+<!-- table:others -->
+| AI | On its own | With the City's copy | With the active copy | File has no name: City's copy | File has no name: active copy | Said so when the data can't answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Haiku 5.5 | 1 of 51 | 46 of 51 | 49 of 51 | 6 of 10 | 10 of 10 | 7, 9 and 9 of 9 |
+| Nemotron 3.5 Super VL, by NVIDIA | 0 of 51 | 44 of 51 | 49 of 51 | 7 of 10 | 10 of 10 | 9, 9 and 9 of 9 |
+<!-- /table -->
+
+- **The tool makes the same difference.** With it, about 9 in 10 right. Without it, none.
+- **Files with no name stop this AI too.** With the City's copy, it got 3 of the 10 questions wrong whose file has no name. Claude had got the same three wrong. For two of them it said why: "the yearly downloadable files are unnamed" about homes, and "I could not map specific resources to 2023 and 2024" about City pay. With the active copy, both AIs got all ten.
+- **They often fail in the same places.** Claude gave 7 wrong answers with a copy. Nemotron got 5 of those wrong as well.
+- **The active copy came out ahead again.** 6 questions came out right only with the active copy, and 1 only with the City's. That can still be luck: chance alone gives a gap this big about 1 time in 8.
+
+We read what it handed in for each wrong answer, but not every step it took, so these answers have no causes. Free models are limited to 1,000 requests a day, which is why this took two days. By the end, the right answers to 2 questions had moved slightly, because the City's data changes daily. Either value counted as right.
+
+A third AI, Particle-1 by Particle AI, is still being asked.
+
 ## How it was done
 
 - **Right answers come from code,** run on the City's live data that same day. No AI marks another. The day before, three fresh AI sessions, 20 questions each, had worked the answers out again without seeing ours, and 59 came out the same. [The questions page](QUESTIONS.md) says what happened with the other one. We then reworded five that could be read in two ways.
@@ -228,7 +248,7 @@ The main changes on the way:
 
 ## Limits
 
-- **One AI, one setting.** Another model may do better, or go wrong in other ways. The AI tested and the assistant that built the test are both Claude models, which is one more reason to let code do the marking.
+- **Two AIs, one setting each.** Others may do better, or go wrong in other ways. The causes on this page come from Claude's runs only. The assistant that built the test is a Claude model too, which is one more reason to let code do the marking.
 - **The questions are ours,** not taken from residents. We chose ones the City's data can answer, plus nine it can't. "9 in 10" is about questions like these, not about anything someone may ask. Of the 12 that ask for a list, 9 have ten items or fewer. The City's copy shows only ten rows at a time, and we didn't want that alone to decide the score.
 - **We check against the City's data,** not against the world. Where the City's table is wrong, so is our answer.
 - **Only the number or the list is marked.** Other things the AI says can be wrong. One right answer about 127 people shot in 2024 added that they were shot in "107 separate incidents". It was 102.
@@ -258,6 +278,8 @@ uv run python -m opencontext_eval.answers questions   # today's right answers: n
 uv run python -m opencontext_eval.run questions       # the 60 questions: about $0.35, with an Anthropic key in .env
 uv run python -m opencontext_eval.report score        # how your run did
 ```
+
+To ask a free model instead, add `--model` and its ID at OpenRouter to the last two, for example `--model nvidia/nemotron-3.5-super-vl:free`. That costs nothing and takes about 1,150 requests. OpenRouter [allows 50 a day](https://openrouter.ai/docs/api-reference/limits), or 1,000 once you have bought $10 of credit.
 
 These write only to `runs/`, which is not in git. To check this page against the results kept here, run `uv run python -m opencontext_eval.report --check`.
 

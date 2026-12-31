@@ -13653,6 +13653,3889 @@
    }
   ]
  },
+ "others": [
+  {
+   "model": "nvidia/nemotron-3.5-super-vl:free",
+   "version": "nvidia/nemotron-3.5-super-vl-20261015",
+   "day": "2026-12-29",
+   "moved": [
+    {
+     "item": "311-change-to-december-24-2026",
+     "reading": "the old and the new 311 system together",
+     "before": "+9.2% (276,983 to 302,535)",
+     "after": "+9.2% (276,983 to 302,528)"
+    },
+    {
+     "item": "311-change-to-december-24-2026",
+     "reading": "the same, without old requests closed because they were entered again in the new system",
+     "before": "+8.7% (276,730 to 300,750)",
+     "after": "+8.7% (276,730 to 300,743)"
+    },
+    {
+     "item": "restaurants",
+     "reading": "sit-down and take-out restaurants",
+     "before": "3,369",
+     "after": "3,367"
+    },
+    {
+     "item": "restaurants",
+     "reading": "sit-down restaurants only",
+     "before": "1,757",
+     "after": "1,756"
+    }
+   ],
+   "rows": [
+    {
+     "setup": "alone",
+     "item": "permits-2023",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the total number of building permits of all types issued by the City of Boston in 2023; this would require checking Boston Inspectional Services Department / Boston open data records, which I can't access here.",
+      "source": "Boston Inspectional Services Department building permit data (not available from memory)"
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "311-requests-2023",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don’t have a reliable exact count of Boston 311 requests for calendar year 2023.",
+      "source": ""
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "potholes-2024",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the number of pothole-fix requests Boston's 311 received in 2024, so I can't give an accurate number.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "bike-crashes-2023",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have the specific number of bike-involved crashes that Boston public safety crews responded to in 2023.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "library-locations",
+     "kind": "count",
+     "right": false,
+     "why": "gave 27, and it is 26",
+     "said": {
+      "can_answer": true,
+      "value": 27.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Public Library has 27 locations according to the City's data — the Central Library in Copley Square plus 26 neighborhood branch locations throughout Boston.",
+      "source": "City of Boston data (Boston Public Library locations)"
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "police-dispatches-2013",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable knowledge of the exact number of 911 dispatches the Boston Police Department had in 2013, so I can't provide that figure.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "single-family-homes-2024",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable knowledge of the exact number of single-family homes on Boston's property tax rolls for fiscal year 2024, so I can't provide a specific figure without guessing.",
+      "source": "None"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "shots-fired-2023",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable knowledge of the specific number of shots-fired incidents with no one struck in Boston during 2023, so I can't provide a confident figure.",
+      "source": "None"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "income-restricted-homes-2022",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable specific figure for the number of income-restricted homes in Boston's 2022 city inventory, so I can't provide an accurate number without risking a fabricated value.",
+      "source": "None"
+     },
+     "steps": 4,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "population-2025",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for Boston's own city estimate of the population specifically as of January 1, 2025, so I can't give that number without risking a made-up value.",
+      "source": "none"
+     },
+     "steps": 3,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "city-hall-peak-2018",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have access to Boston City Hall's specific electricity demand data for 2018, so I can't provide the peak demand in kilowatts.",
+      "source": "None"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "dog-parks",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable information on the exact number of dog parks in Boston's city parks, so I can't give a specific count.",
+      "source": ""
+     },
+     "steps": 3,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "library-users-2024",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have the specific figure for how many people used a Boston Public Library card on an average day in 2024.",
+      "source": ""
+     },
+     "steps": 3,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "wheelchair-fountains",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable knowledge of how many Boston city parks have wheelchair-accessible drinking fountains, so I can't give a specific number.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "landmarks",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable count of how many individual landmarks the Boston Landmarks Commission has approved/designated, so I can't provide a specific number without risking an inaccurate figure.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "permit-types-2023",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have access to the City of Boston Inspectional Services Department building permit records for 2023, so I can't provide the number of permits issued by type. This data would be available through Boston's open data portal (Analyze Boston) or the ISD department.",
+      "source": "None"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "311-by-month-2023",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable monthly totals for City of Boston 311 requests in 2023 memorized, and I shouldn't invent specific numbers. These figures are published by the City of Boston (e.g., Analyze Boston / Boston 311 performance reports) and would need to be looked up there.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "vandalism-by-district-2023",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for vandalism reports broken down by Boston police district for 2023, so I can't list each district with a number without guessing.",
+      "source": "Boston Police Department crime incident data (not available to me)"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "top-311-neighborhoods-2023",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable data on Boston 311 request volumes by neighborhood for 2023, so I can't provide a ranked top five.",
+      "source": "none"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "aggravated-assaults-by-district-2023",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable data on aggravated assaults by Boston police district for 2023, so I can't rank the top three districts.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "deadly-crashes-2022",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for Boston's 2022 deadly crashes broken down by people walking, people biking, and people in motor vehicles, so I can't provide those three numbers without risking inaccurate data.",
+      "source": "None (no reliable 2022 Boston fatal-crash breakdown known)"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "biggest-revenue-2027",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for Boston's fiscal year 2027 budget (July 2026–June 2027). Property tax is normally the City's largest revenue source and state aid (Cherry Sheet/Chapter 70 etc.) the next largest, but I can't confirm the expected FY2027 amounts for either, so I won't invent numbers.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "most-common-trees",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have the specific ranked list of the five most common tree species maintained by the City of Boston in its parks and on its streets, so I can't provide a reliable answer.",
+      "source": "none"
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "crime-guns-by-year",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable Boston Police Department figures for crime guns recovered in each year from 2021 to 2024, so I can't provide those numbers.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "biggest-neighborhoods-2025",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have the City of Boston's official neighborhood population estimates for the start of 2025, so I can't reliably rank the five most populous neighborhoods or cite the source table.",
+      "source": "none"
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "bluebikes-outside-boston",
+     "kind": "list",
+     "right": false,
+     "why": "left out Salem; added Brookline",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Cambridge",
+        "value": null
+       },
+       {
+        "name": "Somerville",
+        "value": null
+       },
+       {
+        "name": "Brookline",
+        "value": null
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "Outside Boston, the Bluebikes systems with the most stations are Cambridge (most), then Somerville, then Brookline.",
+      "source": "My knowledge of Bluebikes (Greater Boston bike-share) member communities and station distribution"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "income-restricted-neighborhoods-2022",
+     "kind": "list",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable data on Boston's 2022 income-restricted homes inventory by neighborhood to rank them.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "311-change-2022-2023",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for the number of Boston 311 requests in 2022 and 2023, so I can't compute the percent change.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "permits-change-2019-2020",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the number of building permits of all types issued in Boston in 2019 and 2020, so I can't calculate the percent change.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "shoplifting-change-2022-2024",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for the number of shoplifting reports in Boston in 2022 and 2024, so I can't calculate the percent change.",
+      "source": "None"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "pedestrian-crashes-change-2022-2023",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for Boston crashes involving a pedestrian that public safety crews responded to for 2022 versus 2023, so I can't compute the percent change.",
+      "source": "none"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "rodents-change-2023-2024",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for Boston 311 rodent activity requests in 2023 versus 2024, so I can't calculate the percent change.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "fire-department-change-2022-2023",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for the number of Boston Fire Department incidents in 2022 versus 2023, so I can't calculate the percent change.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "single-family-value-change-2025-2026",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for Boston's average assessed single-family home value for fiscal year 2025 versus fiscal year 2026, so I can't calculate the percent change.",
+      "source": "None"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "code-tickets-change-2022-2023",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have the specific numbers of code enforcement tickets from Boston's Public Works Department for 2022 and 2023, so I can't compute the percent change.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "school-budget-change-2026-2027",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for the Boston Public Schools operating budget for FY2026 versus FY2027, so I can't calculate the percent change.",
+      "source": "Boston Public Schools / City of Boston budget documents"
+     },
+     "steps": 3,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "city-emissions-change-2019-2020",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the percent change in greenhouse gas emissions from the City of Boston's own operations between fiscal year 2019 and fiscal year 2020, so I can't provide a number without risking an inaccurate answer.",
+      "source": "none"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "discretionary-spending-change-2023-2024",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for the City of Boston's discretionary spending for fiscal years 2023 and 2024, so I can't calculate the percent change.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "city-pay-change-2023-2024",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable figures for the total amount the City of Boston paid its employees in 2023 and 2024, so I can't calculate the percent change.",
+      "source": ""
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "311-change-to-december-24-2026",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have access to Boston 311 request counts for Jan 1–Dec 24, 2025 or 2026, so I can't compute the percent change.",
+      "source": "Boston 311 data (not available to me)"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "people-shot-2024",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the number of people shot in Boston in 2024 with self-inflicted shootings excluded, so I can't give an exact count.",
+      "source": ""
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "council-votes-2023",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have data on the number of roll call votes taken by the Boston City Council in 2023.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "bluebikes-stations",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable exact count of Bluebikes stations within Boston city limits; station totals change frequently and published figures usually refer to the whole regional system (over 400 stations across multiple municipalities) rather than Boston alone.",
+      "source": "none"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "fires-2023",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the number of fires the Boston Fire Department responded to in 2023.",
+      "source": ""
+     },
+     "steps": 3,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "polling-places-2022",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the number of polling places Boston had in 2022.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "food-inspections-2025",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't know the exact number of restaurant and food-business inspections the City of Boston conducted in 2025; that figure isn't something I can state reliably from memory.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "playgrounds",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable, specific count of playgrounds in Boston's city parks from memory, and I don't have access to current city data to verify one.",
+      "source": "None"
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "public-schools-2018",
+     "kind": "care",
+     "right": false,
+     "why": "gave 125, and it is 134",
+     "said": {
+      "can_answer": true,
+      "value": 125.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston Public Schools had 125 schools in the 2018–19 school year.",
+      "source": "Boston Public Schools district figures"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "zoning-appeals-2023",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable knowledge of the exact number of appeals filed with Boston's Zoning Board of Appeal in 2023, so I can't provide that figure.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "homicides-2023",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the number of homicides in Boston in 2023 from memory, so I can't state the exact count.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "restaurants",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have access to Boston's current food license or restaurant permit data, so I can't provide a reliable count of restaurants with active food licenses in Boston.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "dogs-licensed",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for how many dogs are licensed in Boston.",
+      "source": ""
+     },
+     "steps": 3,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "bluebikes-trips-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the total number of Bluebikes trips taken in 2024, so I can't give an accurate number.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "parking-tickets-2023",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the number of parking tickets the City of Boston wrote in 2023, and I don't want to guess. You can find this in the City of Boston's open data / parking ticket records or the annual report from the Boston Transportation Department / Parking Clerk's office.",
+      "source": "None (no reliable figure known)"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "unemployment-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for Boston's 2024 unemployment rate from what I know, so I can't provide a specific number without guessing.",
+      "source": "none"
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "snowfall-winter-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have reliable data for Boston's total snowfall during the winter of 2024-25, so I can't give an accurate number without risking a fabricated figure.",
+      "source": "None"
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "voters-november-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have the number of people who voted in Boston's November 2025 city election.",
+      "source": ""
+     },
+     "steps": 3,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "library-loans-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the total number of books and other items borrowed from the Boston Public Library in 2024.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "trash-tons-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for the tons of household trash Boston collected in 2024, so I can't give an accurate number without access to city data.",
+      "source": ""
+     },
+     "steps": 1,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "alone",
+     "item": "homeless-count-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I don't have a reliable figure for Boston's specific yearly homeless count conducted in January 2025, so I can't provide the number without risking an inaccurate answer.",
+      "source": "none"
+     },
+     "steps": 2,
+     "calls": 0,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "permits-2023",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: permits by the date they were issued",
+     "said": {
+      "can_answer": true,
+      "value": 38513.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston issued 38,513 building permits of all types in 2023.",
+      "source": "Approved Building Permits dataset (resource: 6ddcd912-32a0-43df-9908-63574f8c7e77)"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "311-requests-2023",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: every request in the 2023 file",
+     "said": {
+      "can_answer": true,
+      "value": 307791.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston received 307,791 311 requests in 2023.",
+      "source": "311 Service Requests - 2023 dataset (resource ID: e6013a93-1321-4f2a-bf91-8d8a02f1e62f)"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "potholes-2024",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: requests of the type Request for Pothole Repair",
+     "said": {
+      "can_answer": true,
+      "value": 10620.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's 311 received 10,620 requests for pothole repair in 2024.",
+      "source": "311 Service Requests - 2024 dataset (resource: dff4d804-5031-443a-8409-8344efd0e5c8), filtered by type = \"Request for Pothole Repair\""
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "bike-crashes-2023",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: crash records marked bike",
+     "said": {
+      "can_answer": true,
+      "value": 390.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "In 2023, public safety crews in Boston responded to 390 crashes involving a bike.",
+      "source": "Vision Zero Crash Records dataset (resource ID: e4bfe397-6bfc-49c5-9367-c879fac7401d)"
+     },
+     "steps": 8,
+     "calls": 7,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "library-locations",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: places on the City's list of public libraries",
+     "said": {
+      "can_answer": true,
+      "value": 26.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "According to the City of Boston's open data (Public Libraries dataset), the Boston Public Library has 26 locations.",
+      "source": "Public Libraries dataset (data.boston.gov), CSV resource b48474af-b5b8-42d3-8205-a5f110a0ade8"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "police-dispatches-2013",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: the police column, added up over the year",
+     "said": {
+      "can_answer": true,
+      "value": 819268.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Police Department had 819,268 911 dispatches in 2013, according to the City of Boston's \"911 Daily Dispatch Count by Agency\" dataset.",
+      "source": "911 Daily Dispatch Count by Agency (dataset ID: 17129fad-fff9-4eac-ad74-51fb4bf63c22, resource ID: 2459542e-7026-48e2-9128-ca29dd3bebf8)"
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 2
+    },
+    {
+     "setup": "city",
+     "item": "single-family-homes-2024",
+     "kind": "count",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I found the City of Boston Property Assessment dataset (Assessing Department), which is the property tax roll with parcel ownership, values, and land-use class. However, the yearly downloadable files are unnamed and none of the queryable schemas include a fiscal-year field, so I could not isolate the fiscal-year-2024 roll to count single-family homes. The FY2024 single-family count cannot be determined from the available queryable resources.",
+      "source": "City of Boston open data portal, Property Assessment dataset (Assessing Department, ID e02c44d2-3c64-459c-8fe2-e1ce5f38a035)"
+     },
+     "steps": 8,
+     "calls": 15,
+     "failed": 2
+    },
+    {
+     "setup": "city",
+     "item": "shots-fired-2023",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: incidents in the Shots Fired table",
+     "said": {
+      "can_answer": true,
+      "value": 650.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There were 650 shots-fired incidents in Boston in 2023 where nobody was hit.",
+      "source": "City of Boston open data, \"Shots Fired\" dataset (Boston Police Department), resource c1e4e6ac-8a84-4b48-8a23-7b2645a32ede"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "income-restricted-homes-2022",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: income-restricted homes, added up over all projects",
+     "said": {
+      "can_answer": true,
+      "value": 57552.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "According to the City of Boston's Income-Restricted Housing Inventory (Mayor's Office of Housing), there were 57,552 income-restricted homes in Boston in 2022. This figure is the sum of the \"Total Income-Restricted\" field across all projects in the inventory dataset, which includes deed-restricted rental and ownership units from public housing, city-subsidized developments, LIHTC, and Inclusionary Development Policy units (excluding tenant-based vouchers).",
+      "source": "Income-Restricted Housing Inventory dataset (resource: bfdeffc7-ab5e-4e28-9561-d4e84c9674e4), maintained by the Mayor's Office of Housing"
+     },
+     "steps": 16,
+     "calls": 19,
+     "failed": 5
+    },
+    {
+     "setup": "city",
+     "item": "population-2025",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: total population, City level",
+     "said": {
+      "can_answer": true,
+      "value": 716313.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "According to the City of Boston Planning Department Research Division's own estimate, 716,313 people lived in Boston on January 1, 2025.",
+      "source": "Boston Population Estimates 2025 City Level (City of Boston Planning Department Research Division)"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "city-hall-peak-2018",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: the largest reading of the year",
+     "said": {
+      "can_answer": true,
+      "value": 2269.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The highest electricity demand at Boston City Hall in 2018 was 2269 kilowatts, reached multiple times (e.g., January 2 and January 8, 2018).",
+      "source": "City Hall Electricity Usage dataset (City Hall Electricity Use CSV), Environment Department, data.boston.gov"
+     },
+     "steps": 7,
+     "calls": 7,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "dog-parks",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: park features of the kind Dog Park",
+     "said": {
+      "can_answer": true,
+      "value": 9.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There are 9 dog parks in Boston's city parks.",
+      "source": "Boston Parks and Recreation Department Park_Features dataset (data.boston.gov)"
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "library-users-2024",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: the average of the year's daily counts",
+     "said": {
+      "can_answer": true,
+      "value": 17396.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "On an average day in 2024, approximately 17,396 people used a Boston Public Library card (based on daily active user counts from BPL data, averaged over all 366 days of 2024).",
+      "source": "BPL Daily Active User Counts 2017 to Present (resource ID: c13199bf-49a1-488d-b8e9-55e49523ef81)"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "wheelchair-fountains",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: parks marked Y for a water fountain with wheelchair access",
+     "said": {
+      "can_answer": true,
+      "value": 118.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "118 Boston city parks have a drinking fountain that is accessible to people in wheelchairs, according to BPRD's accessible park details data.",
+      "source": "BPRD Accessible Park Details Augmented dataset (data.boston.gov), field DRINKING_FOUNTAIN = Y"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "landmarks",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: places on the list marked Approved Landmark",
+     "said": {
+      "can_answer": true,
+      "value": 133.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Landmarks Commission has approved 133 landmarks.",
+      "source": "Boston Landmarks Commission (BLC) Landmarks dataset, City of Boston open data portal"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "permit-types-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: permits by type and date of issue",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Short Form Bldg Permit",
+        "value": 11667.0
+       },
+       {
+        "name": "Electrical Permit",
+        "value": 9045.0
+       },
+       {
+        "name": "Plumbing Permit",
+        "value": 5260.0
+       },
+       {
+        "name": "Gas Permit",
+        "value": 3374.0
+       },
+       {
+        "name": "Long Form/Alteration Permit",
+        "value": 2808.0
+       },
+       {
+        "name": "Electrical Low Voltage",
+        "value": 2138.0
+       },
+       {
+        "name": "Electrical Fire Alarms",
+        "value": 1780.0
+       },
+       {
+        "name": "Certificate of Occupancy",
+        "value": 1323.0
+       },
+       {
+        "name": "Amendment to a Long Form",
+        "value": 402.0
+       },
+       {
+        "name": "Electrical Temporary Service",
+        "value": 399.0
+       },
+       {
+        "name": "Erect/New Construction",
+        "value": 220.0
+       },
+       {
+        "name": "Use of Premises",
+        "value": 84.0
+       },
+       {
+        "name": "Foundation Permit",
+        "value": 13.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "In 2023, the City of Boston issued 13 types of building permits. The most common was Short Form Building Permit (11,667), followed by Electrical Permit (9,045) and Plumbing Permit (5,260). The least common was Foundation Permit (13).",
+      "source": "Approved Building Permits dataset (Inspectional Services Department), resource 6ddcd912-32a0-43df-9908-63574f8c7e77"
+     },
+     "steps": 8,
+     "calls": 7,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "311-by-month-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: requests by the month they were opened",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "January",
+        "value": 22501.0
+       },
+       {
+        "name": "February",
+        "value": 19275.0
+       },
+       {
+        "name": "March",
+        "value": 23389.0
+       },
+       {
+        "name": "April",
+        "value": 23618.0
+       },
+       {
+        "name": "May",
+        "value": 27861.0
+       },
+       {
+        "name": "June",
+        "value": 28041.0
+       },
+       {
+        "name": "July",
+        "value": 28133.0
+       },
+       {
+        "name": "August",
+        "value": 33585.0
+       },
+       {
+        "name": "September",
+        "value": 31562.0
+       },
+       {
+        "name": "October",
+        "value": 26232.0
+       },
+       {
+        "name": "November",
+        "value": 21677.0
+       },
+       {
+        "name": "December",
+        "value": 21917.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "In 2023, Boston's 311 received the most requests in August (33,585) and the fewest in February (19,275), with request volume generally rising through the summer and falling again toward year-end. Total for the year was about 307,791 requests.",
+      "source": "311 Service Requests - 2023 (resource e6013a93-1321-4f2a-bf91-8d8a02f1e62f), City of Boston open data portal"
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "vandalism-by-district-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: crime reports of vandalism by district",
+     "said": {
+      "can_answer": true,
+      "value": 3012.0,
+      "items": [
+       {
+        "name": "A1",
+        "value": 291.0
+       },
+       {
+        "name": "A15",
+        "value": 71.0
+       },
+       {
+        "name": "A7",
+        "value": 183.0
+       },
+       {
+        "name": "B2",
+        "value": 417.0
+       },
+       {
+        "name": "B3",
+        "value": 394.0
+       },
+       {
+        "name": "C11",
+        "value": 393.0
+       },
+       {
+        "name": "C6",
+        "value": 280.0
+       },
+       {
+        "name": "D14",
+        "value": 199.0
+       },
+       {
+        "name": "D4",
+        "value": 301.0
+       },
+       {
+        "name": "E13",
+        "value": 189.0
+       },
+       {
+        "name": "E18",
+        "value": 181.0
+       },
+       {
+        "name": "E5",
+        "value": 113.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "In 2023, Boston's 12 police districts had the following vandalism reports: A1: 291, A15: 71, A7: 183, B2: 417, B3: 394, C11: 393, C6: 280, D14: 199, D4: 301, E13: 189, E18: 181, E5: 113 (3,012 total across the districts).",
+      "source": "Crime Incident Reports - 2023 to Present (resource b973d8cb-eeb2-4e7e-99da-c92938efc9c0), Boston Police Department, data.boston.gov"
+     },
+     "steps": 14,
+     "calls": 14,
+     "failed": 4
+    },
+    {
+     "setup": "city",
+     "item": "top-311-neighborhoods-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: requests by neighborhood",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Dorchester",
+        "value": 46575.0
+       },
+       {
+        "name": "Roxbury",
+        "value": 27440.0
+       },
+       {
+        "name": "South Boston / South Boston Waterfront",
+        "value": 24383.0
+       },
+       {
+        "name": "Allston / Brighton",
+        "value": 23112.0
+       },
+       {
+        "name": "East Boston",
+        "value": 22007.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The five Boston neighborhoods with the most 311 requests in 2023 were: Dorchester (46,575), Roxbury (27,440), South Boston / South Boston Waterfront (24,383), Allston / Brighton (23,112), and East Boston (22,007).",
+      "source": "City of Boston open data: \"311 Service Requests - 2023\" dataset"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "aggravated-assaults-by-district-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: crime reports of aggravated assault by district",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "B2",
+        "value": 256.0
+       },
+       {
+        "name": "D4",
+        "value": 236.0
+       },
+       {
+        "name": "A1",
+        "value": 202.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The three Boston police districts with the most aggravated assaults reported in 2023 were B2 (256), D4 (236), and A1 (202), in that order.",
+      "source": "Crime Incident Reports - 2023 to Present (Boston Police Department, data.boston.gov)"
+     },
+     "steps": 8,
+     "calls": 8,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "deadly-crashes-2022",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: deadly crashes by kind",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "people walking",
+        "value": 6.0
+       },
+       {
+        "name": "people biking",
+        "value": 2.0
+       },
+       {
+        "name": "people in motor vehicles",
+        "value": 2.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "In 2022, there were 6 fatal crashes involving people walking, 2 involving people biking, and 2 involving people in motor vehicles on Boston's streets.",
+      "source": "Vision Zero Fatality Records (data.boston.gov)"
+     },
+     "steps": 8,
+     "calls": 7,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "biggest-revenue-2027",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: revenue budget by category",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Property Tax",
+        "value": 3611354534.0
+       },
+       {
+        "name": "State Aid",
+        "value": 538071998.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The two biggest sources of money in Boston's FY2027 budget are Property Tax ($3,611,354,534, about 73% of total revenue) and State Aid ($538,071,998, about 11% of total revenue), out of a $4.9 billion total budget.",
+      "source": "Revenue Budget dataset (Office of Budget Management), resource 9c58a0c8-02c3-4712-850b-7b06f16e8fd5 on data.boston.gov"
+     },
+     "steps": 6,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "most-common-trees",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: trees by common name",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Honeylocust",
+        "value": 6513.0
+       },
+       {
+        "name": "Linden, Littleleaf",
+        "value": 3526.0
+       },
+       {
+        "name": "Maple, Norway",
+        "value": 3158.0
+       },
+       {
+        "name": "Maple, Red",
+        "value": 2857.0
+       },
+       {
+        "name": "Oak, Pin",
+        "value": 2362.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The five most common tree species the City of Boston looks after are: Honeylocust, Linden Littleleaf, Maple Norway, Maple Red, and Oak Pin, in that order by count.",
+      "source": "BPRD Trees dataset (data.boston.gov), CSV resource 995cd80f-2489-41bf-b16b-113dba4f2797"
+     },
+     "steps": 4,
+     "calls": 3,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "crime-guns-by-year",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: crime guns recovered, added up by year",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "2021",
+        "value": 636.0
+       },
+       {
+        "name": "2022",
+        "value": 691.0
+       },
+       {
+        "name": "2023",
+        "value": 611.0
+       },
+       {
+        "name": "2024",
+        "value": 588.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "Boston police recovered the following number of crime guns each year: 2021: 636, 2022: 691, 2023: 611, 2024: 588.",
+      "source": "BPD Firearm Recovery Counts dataset (resource: a3d2260f-8a41-4e95-9134-d14711b0f954)"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "biggest-neighborhoods-2025",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: total population by neighborhood",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Dorchester",
+        "value": 123056.0
+       },
+       {
+        "name": "Roxbury",
+        "value": 56800.0
+       },
+       {
+        "name": "Brighton",
+        "value": 55869.0
+       },
+       {
+        "name": "East Boston",
+        "value": 46892.0
+       },
+       {
+        "name": "Jamaica Plain",
+        "value": 42949.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The five Boston neighborhoods with the most people at the start of 2025 were: 1) Dorchester (123,056), 2) Roxbury (56,800), 3) Brighton (55,869), 4) East Boston (46,892), 5) Jamaica Plain (42,949).",
+      "source": "City of Boston Planning Department Research Division - Boston Population Estimates 2025 Neighborhood Level (dataset ID: d2ece0af-e0ad-42e4-b280-bd0aa1561ed0, resource: population_b01001_001e for year 2025)"
+     },
+     "steps": 16,
+     "calls": 15,
+     "failed": 5
+    },
+    {
+     "setup": "city",
+     "item": "bluebikes-outside-boston",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: stations by city or town, without Boston",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Cambridge",
+        "value": 92.0
+       },
+       {
+        "name": "Somerville",
+        "value": 38.0
+       },
+       {
+        "name": "Salem",
+        "value": 18.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "Outside Boston, the three cities/towns with the most Bluebikes stations are Cambridge (92), Somerville (38), and Salem (18).",
+      "source": "Blue Bike Stations dataset (data.boston.gov), District field counts"
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 2
+    },
+    {
+     "setup": "city",
+     "item": "income-restricted-neighborhoods-2022",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: income-restricted homes, added up by neighborhood",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Roxbury",
+        "value": 10912.0
+       },
+       {
+        "name": "Dorchester",
+        "value": 8708.0
+       },
+       {
+        "name": "South End",
+        "value": 5436.0
+       },
+       {
+        "name": "Jamaica Plain",
+        "value": 4040.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "Based on the City of Boston's Income-Restricted Housing Inventory data, the four Boston neighborhoods with the most income-restricted homes in the 2022 inventory were Roxbury (10,912), Dorchester (8,708), South End (5,436), and Jamaica Plain (4,040).",
+      "source": "Income-Restricted Housing Inventory dataset (City of Boston open data, Mayor's Office of Housing)"
+     },
+     "steps": 16,
+     "calls": 16,
+     "failed": 4
+    },
+    {
+     "setup": "city",
+     "item": "311-change-2022-2023",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: requests in the two yearly files",
+     "said": {
+      "can_answer": true,
+      "value": 12.8,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of 311 requests in Boston increased by 12.8% from 2022 (272,931 requests) to 2023 (307,791 requests).",
+      "source": "311 Service Requests dataset - 2022 CSV (resource 81a7b022-f8fc-4da5-80e4-b160058ca207) and 2023 CSV (resource e6013a93-1321-4f2a-bf91-8d8a02f1e62f)"
+     },
+     "steps": 5,
+     "calls": 6,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "permits-change-2019-2020",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: permits by the date they were issued",
+     "said": {
+      "can_answer": true,
+      "value": -29.1,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of building permits of all types issued in Boston decreased by approximately 29.1% from 2019 to 2020 (from 45,282 to 32,098 permits).",
+      "source": "Approved Building Permits dataset (resource: 6ddcd912-32a0-43df-9908-63574f8c7e77), City of Boston Inspectional Services Department"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "shoplifting-change-2022-2024",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: crime reports of shoplifting",
+     "said": {
+      "can_answer": true,
+      "value": 68.1,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Shoplifting reports in Boston increased by approximately 68.1% from 2022 to 2024 (from 2,234 to 3,755 reports).",
+      "source": "City of Boston Crime Incident Reports dataset (2022 resource and 2023-to-Present resource)"
+     },
+     "steps": 9,
+     "calls": 10,
+     "failed": 4
+    },
+    {
+     "setup": "city",
+     "item": "pedestrian-crashes-change-2022-2023",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: crash records marked ped",
+     "said": {
+      "can_answer": true,
+      "value": 31.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of Boston crashes involving someone on foot that public safety crews responded to increased by about 31.0% from 2022 (449 crashes) to 2023 (588 crashes).",
+      "source": "Vision Zero Crash Records (data.boston.gov)"
+     },
+     "steps": 11,
+     "calls": 10,
+     "failed": 2
+    },
+    {
+     "setup": "city",
+     "item": "rodents-change-2023-2024",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: requests of the type Rodent Activity",
+     "said": {
+      "can_answer": true,
+      "value": 27.8,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of 311 requests about rodent activity in Boston increased from 3,906 in 2023 to 4,990 in 2024, a change of approximately 27.8%.",
+      "source": "311 Service Requests dataset (2023 and 2024 CSV resources)"
+     },
+     "steps": 8,
+     "calls": 12,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "fire-department-change-2022-2023",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: incidents by date of the alarm",
+     "said": {
+      "can_answer": true,
+      "value": 9.7,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of incidents the Boston Fire Department responded to increased by about 9.7% from 2022 (54,692 incidents) to 2023 (59,996 incidents).",
+      "source": "Fire Incident Reporting dataset (resource 91a38b1f-8439-46df-ba47-a30c48845e06)"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "single-family-value-change-2025-2026",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I was unable to find FY2025 or FY2026 property assessment data in Boston's open data portal to calculate the percent change in average assessed value of single-family homes. The Property Assessment dataset contains historical files up to around FY2016, but the more recent fiscal years were not available in the resources I could access.",
+      "source": "City of Boston Property Assessment dataset (e02c44d2-3c64-459c-8fe2-e1ce5f38a035)"
+     },
+     "steps": 16,
+     "calls": 29,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "code-tickets-change-2022-2023",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: rows, one for each violation",
+     "said": {
+      "can_answer": true,
+      "value": 17.7,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of code enforcement tickets from Boston's Public Works Department increased by approximately 17.7% from 2022 to 2023 (from 48,493 to 57,066 unique tickets).",
+      "source": "Public Works Violations dataset (Code Enforcement Violations CSV), City of Boston open data portal"
+     },
+     "steps": 10,
+     "calls": 9,
+     "failed": 2
+    },
+    {
+     "setup": "city",
+     "item": "school-budget-change-2026-2027",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: 2026 appropriation to 2027 budget, added up over the department",
+     "said": {
+      "can_answer": true,
+      "value": 3.88,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Public Schools operating budget increased by approximately 3.88% from fiscal year 2026 to fiscal year 2027 (from $1.662 billion to $1.727 billion).",
+      "source": "City of Boston Operating Budget dataset (data.boston.gov), resource 8f2971f0-7a0d-401d-8376-0289e3b810ba"
+     },
+     "steps": 15,
+     "calls": 15,
+     "failed": 6
+    },
+    {
+     "setup": "city",
+     "item": "city-emissions-change-2019-2020",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: emissions of all departments and fuels, added up",
+     "said": {
+      "can_answer": true,
+      "value": -6.84,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Greenhouse gas emissions from the City of Boston's own operations (Local Government Operations inventory) fell from about 132,359 t CO2e in fiscal year 2019 to about 123,300 t CO2e in fiscal year 2020 — a decrease of roughly 6.84%.",
+      "source": "City of Boston open data, Greenhouse Gas Emissions dataset (Local Government Operations, ICLEI protocol), resource d2b83ed7-ce3c-448d-b20a-971ed911d9e7"
+     },
+     "steps": 12,
+     "calls": 13,
+     "failed": 4
+    },
+    {
+     "setup": "city",
+     "item": "discretionary-spending-change-2023-2024",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: amounts paid, by fiscal year",
+     "said": {
+      "can_answer": true,
+      "value": 24.02,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston's discretionary spending increased by approximately 24.02% from fiscal year 2023 ($1,004,004,866.73) to fiscal year 2024 ($1,245,179,303.37).",
+      "source": "City of Boston Discretionary Spending dataset (data.boston.gov)"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "city-pay-change-2023-2024",
+     "kind": "change",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I was unable to determine which dataset resource corresponds to which year, so I could not reliably compute the percent change in total employee earnings from 2023 to 2024. The Employee Earnings Report dataset has 16 resources with no clear year labels, and I could not map specific resources to 2023 and 2024.",
+      "source": "Employee Earnings Report dataset (418983dc-7cae-42bb-88e4-d56f5adcf869)"
+     },
+     "steps": 16,
+     "calls": 15,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "311-change-to-december-24-2026",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: the old and the new 311 system together",
+     "said": {
+      "can_answer": true,
+      "value": 9.2,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "From January 1 to December 24, the number of 311 requests in Boston increased by approximately 9.2% in 2026 compared with 2025. This combines both the legacy system and the new system datasets (which split cases by service type during the 2025-2026 data transition). 2025 total: ~276,588 requests; 2026 total: ~302,154 requests.",
+      "source": "City of Boston 311 Service Requests dataset (legacy 2025 & 2026 CSV resources + NEW SYSTEM CSV resource)"
+     },
+     "steps": 7,
+     "calls": 12,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "people-shot-2024",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: victims in the Shootings table",
+     "said": {
+      "can_answer": true,
+      "value": 127.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "127 people were shot in Boston in 2024, not counting anyone who shot themselves.",
+      "source": "Boston Shootings dataset (resource: 73c7e069-701f-4910-986d-b950f46c91a1), Boston Police Department"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "council-votes-2023",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: different roll calls",
+     "said": {
+      "can_answer": true,
+      "value": 122.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston City Council took 122 roll call votes in 2023.",
+      "source": "City Council Roll Call Votes dataset (resource: e41f49ac-5233-487e-976c-3c2d8f6e1c8e), City Clerk"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "bluebikes-stations",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: stations in Boston",
+     "said": {
+      "can_answer": true,
+      "value": 324.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There are 324 Bluebikes stations in the city of Boston, per the City of Boston's \"Blue Bike Stations\" open data dataset (filtered to District = Boston).",
+      "source": "City of Boston open data, \"Blue Bike Stations\" dataset (CSV resource: 44c931aa-4577-4caa-a8f2-ed1e38263e70)"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "fires-2023",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I was unable to determine the exact number of fires the Boston Fire Department responded to in 2023 from the available open data. The Fire Incident Reporting dataset contains incident records for 2023, but the incident_category field was null for all 2023 records, making it impossible to reliably filter for actual fires versus false alarms, medical assists, and other non-fire calls.",
+      "source": "Fire Incident Reporting dataset (data.boston.gov)"
+     },
+     "steps": 16,
+     "calls": 15,
+     "failed": 2
+    },
+    {
+     "setup": "city",
+     "item": "polling-places-2022",
+     "kind": "care",
+     "right": false,
+     "why": "gave 275, and it is 167",
+     "said": {
+      "can_answer": true,
+      "value": 275.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston had 275 polling places in 2022, according to the city's Polling Locations (2022) dataset.",
+      "source": "Boston Open Data Portal - Polling Locations (2022) dataset"
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "food-inspections-2025",
+     "kind": "care",
+     "right": false,
+     "why": "gave 43,964, and it is 12,416",
+     "said": {
+      "can_answer": true,
+      "value": 43964.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston conducted 43,964 inspections of restaurants and other food businesses in 2025, according to the Food Establishment Inspections dataset from the Inspectional Services Department.",
+      "source": "Food Establishment Inspections dataset (Boston Inspectional Services Department)"
+     },
+     "steps": 10,
+     "calls": 9,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "playgrounds",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: playgrounds among the park features",
+     "said": {
+      "can_answer": true,
+      "value": 141.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There are 141 playgrounds in Boston's city parks, according to the Boston Parks and Recreation Department's Park_Features dataset. These playgrounds are spread across 133 distinct parks, with a few larger parks (like Franklin Park) containing multiple separate playgrounds.",
+      "source": "Park_Features dataset (Boston Parks and Recreation Department), CSV resource 4d28fc98-c503-4065-987f-9fbc41947fc4"
+     },
+     "steps": 10,
+     "calls": 10,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "public-schools-2018",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: places on the City's list",
+     "said": {
+      "can_answer": true,
+      "value": 134.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There were 134 Boston Public Schools in the 2018-19 school year.",
+      "source": "City of Boston open data, \"Public Schools\" dataset (BPS schools for school year 2018-2019), CSV resource"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "zoning-appeals-2023",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: rows, one for each denied permit under appeal",
+     "said": {
+      "can_answer": true,
+      "value": 1101.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There were 1,101 appeals filed (submitted) with Boston's Zoning Board of Appeal in 2023, based on the submitted_date field in the Zoning Board of Appeal Tracker dataset.",
+      "source": "Zoning Board of Appeal Tracker (dataset ID: 37d2e087-ce02-4090-bfdf-22de1ada3b23, resource ID: 0f0fa8c2-87ba-45d6-a876-0d177dd02512)"
+     },
+     "steps": 12,
+     "calls": 11,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "homicides-2023",
+     "kind": "care",
+     "right": false,
+     "why": "said it can't be answered, and it can",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I was unable to retrieve the 2023 homicide count from Boston's open data. The Homicide Clearance Rate dataset only showed years 2016–2020 (plus one additional unseen record), and filtering for 2023 returned a validation error. The Crime Incident Reports (2023–present) dataset contained only one homicide-related offense (\"Justifiable Homicide\"), which does not represent all homicides.",
+      "source": "Homicide Clearance Rate dataset (resource 7943c05a-e0d3-4f0b-b403-5cb5fab11a1f) and Crime Incident Reports – 2023 to Present (resource b973d8cb-eeb2-4e7e-99da-c92938efc9c0)"
+     },
+     "steps": 16,
+     "calls": 15,
+     "failed": 4
+    },
+    {
+     "setup": "city",
+     "item": "restaurants",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: sit-down and take-out restaurants",
+     "said": {
+      "can_answer": true,
+      "value": 3367.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There are 3,367 restaurants with an active food license in Boston (1,756 \"Eating & Drinking\" plus 1,611 \"Eating & Drinking w/ Take Out\"), all with Active status in the Active Food Establishment Licenses dataset.",
+      "source": "Active Food Establishment Licenses (City of Boston, Inspectional Services Department) — resource f1e13724-284d-478c-b8bc-ef042aa5b70b"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "dogs-licensed",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's open data portal does not contain a dataset on dog licensing. I searched for dog, animal, kennel, license, and clerk-related datasets, but none include dog license counts. The Licensing Board Licenses dataset covers business licenses (alcohol, food service, etc.) under MGL Chapters 138 and 140, but not individual dog licenses.",
+      "source": "City of Boston open data portal (data.boston.gov)"
+     },
+     "steps": 12,
+     "calls": 11,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "bluebikes-trips-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston's open data portal does not host Bluebikes trip history data in a queryable format. The only related dataset (\"Blue Bikes System Data\") points to an external website where trip histories are available, but the data cannot be accessed or queried through the portal's tools.",
+      "source": "Boston Open Data Portal - Blue Bikes System Data (dataset ID: 680f97c7-9b39-41e7-8697-d591c1bdd856)"
+     },
+     "steps": 11,
+     "calls": 10,
+     "failed": 2
+    },
+    {
+     "setup": "city",
+     "item": "parking-tickets-2023",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston's open data portal does not contain a dataset with parking ticket issuance counts. The only parking ticket-related dataset available tracks portal web statistics (pageviews), not the number of tickets written.",
+      "source": "Boston open data portal (data.boston.gov) - searched for parking tickets, violations, citations, park clerk"
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "unemployment-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's unemployment rate for 2024 is not available in the City of Boston's open data portal. The Economic Indicators dataset (which contains unemployment rate data) only covers January 2013 through December 2019. For data from 2019 onward, the city directs users to the Planning Department Research Division's Economic Indicators Dashboard (external website), which is not part of the open data portal.",
+      "source": "Economic Indicators dataset (ID: c8b8ef8c-dd31-4e4e-bf19-af7e4e0d7f36) on data.boston.gov"
+     },
+     "steps": 11,
+     "calls": 14,
+     "failed": 1
+    },
+    {
+     "setup": "city",
+     "item": "snowfall-winter-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston's open data portal does not contain a dataset with snowfall measurements (in inches) for the winter of 2024-25. The portal has rainfall data from BWSC rain gauges (but not queryable via API and focused on rain, not snow), snow emergency parking/route datasets, and various climate resilience datasets — but none that track snow accumulation.",
+      "source": "City of Boston open data portal (data.boston.gov)"
+     },
+     "steps": 10,
+     "calls": 12,
+     "failed": 2
+    },
+    {
+     "setup": "city",
+     "item": "voters-november-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's open data portal does not contain any dataset with election results or voter turnout figures for a November 2025 city election. The only election-related datasets available are precinct boundaries, polling locations (2022), city council districts, and a historical 1920 women's voter register — none of which include vote counts or turnout numbers.",
+      "source": "Boston open data portal (data.boston.gov)"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "library-loans-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston open data portal does not contain a dataset with circulation statistics (number of books and other items borrowed) for the Boston Public Library in 2024. Available BPL datasets cover library locations, electricity usage, and daily active user counts, but not item borrowing data.",
+      "source": "data.boston.gov - searched datasets: Public Libraries, Central Library Electricity Usage, Daily Active User Counts"
+     },
+     "steps": 14,
+     "calls": 13,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "trash-tons-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's open data portal (data.boston.gov) does not appear to publish a dataset on the tonnage of household trash collected. The trash-related datasets available cover collection schedules/days by address and district, Big Belly receptacle locations and alerts, Public Works violations/work zones/districts, street sweeping, and 311 service requests — none include weight or tonnage data for trash collected in 2024.",
+      "source": "data.boston.gov CKAN portal — searched datasets: Trash Collection Days, Trash Schedules by Address, Big Belly Locations/Alerts, Public Works datasets, 311 Service Requests; none contain trash tonnage."
+     },
+     "steps": 8,
+     "calls": 17,
+     "failed": 0
+    },
+    {
+     "setup": "city",
+     "item": "homeless-count-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I was unable to find a dataset on Boston's open data portal (data.boston.gov) containing the City's yearly homeless count / Point-in-Time count for January 2025. I searched using many terms (\"homeless\", \"point-in-time\", \"PIT\", \"shelter\", \"housing\", \"human services\", \"continuum of care\", \"HUD\", \"unsheltered\", \"eviction\", etc.) and no relevant dataset exists in the portal. The PIT count data may be published by the Boston Continuum of Care or HUD rather than on the City's open data portal.",
+      "source": "data.boston.gov (City of Boston open data portal) — no matching dataset found"
+     },
+     "steps": 8,
+     "calls": 12,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "permits-2023",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: permits by the date they were issued",
+     "said": {
+      "can_answer": true,
+      "value": 38513.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston issued 38,513 building permits of all types in 2023, according to the Approved Building Permits dataset from the Inspectional Services Department (data covering permits issued from 2009 to present).",
+      "source": "Approved Building Permits dataset (Inspectional Services Department), resource \"Approved Building Permits (CSV)\" resource ID 6ddcd912-32a0-43df-9908-63574f8c7e77"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "311-requests-2023",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: every request in the 2023 file",
+     "said": {
+      "can_answer": true,
+      "value": 307791.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston received 307,791 311 service requests in 2023, according to the \"311 Service Requests - 2023\" dataset on Boston's open data portal.",
+      "source": "311 Service Requests dataset (resource: \"311 Service Requests - 2023 (CSV)\", resource ID e6013a93-1321-4f2a-bf91-8d8a02f1e62f) on data.boston.gov"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "potholes-2024",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: requests of the type Request for Pothole Repair",
+     "said": {
+      "can_answer": true,
+      "value": 10620.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's 311 received 10,620 requests to fix a pothole in 2024, based on the \"Request for Pothole Repair\" type in the 311 Service Requests dataset.",
+      "source": "311 Service Requests dataset (2024 CSV resource), type field = \"Request for Pothole Repair\""
+     },
+     "steps": 10,
+     "calls": 9,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "bike-crashes-2023",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: crash records marked bike",
+     "said": {
+      "can_answer": true,
+      "value": 390.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Public safety crews responded to 390 crashes involving a bike in Boston in 2023, per the Vision Zero Crash Records dataset (911 dispatch incidents requiring a public safety response, mode_type = bike).",
+      "source": "Vision Zero Crash Records dataset (data.boston.gov, resource e4bfe397-6bfc-49c5-9367-c879fac7401d)"
+     },
+     "steps": 9,
+     "calls": 9,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "library-locations",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: places on the City's list of public libraries",
+     "said": {
+      "can_answer": true,
+      "value": 26.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Public Library has 26 library locations according to the City's open data (Public Libraries dataset).",
+      "source": "Public Libraries dataset (data.boston.gov), public-libraries.csv resource"
+     },
+     "steps": 4,
+     "calls": 3,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "police-dispatches-2013",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: the police column, added up over the year",
+     "said": {
+      "can_answer": true,
+      "value": 819268.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Police Department had 819,268 911 dispatches in 2013.",
+      "source": "911 Daily Dispatch Count by Agency dataset (City of Boston open data portal, resource 2459542e-7026-48e2-9128-ca29dd3bebf8)"
+     },
+     "steps": 8,
+     "calls": 7,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "single-family-homes-2024",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: properties with the land use R1, single-family",
+     "said": {
+      "can_answer": true,
+      "value": 30439.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There were 30,439 single-family homes (LUC 101, \"SINGLE FAM DWELLING\") on the City of Boston's FY2024 property tax rolls, per the Assessing Department's FY2024 property assessment data.",
+      "source": "City of Boston open data, Property Assessment dataset (Assessing Department), FY2024 property assessment data resource (LUC 101 = SINGLE FAM DWELLING)."
+     },
+     "steps": 11,
+     "calls": 11,
+     "failed": 4
+    },
+    {
+     "setup": "active",
+     "item": "shots-fired-2023",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: incidents in the Shots Fired table",
+     "said": {
+      "can_answer": true,
+      "value": 650.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There were 650 shots-fired incidents in Boston in 2023 where nobody was hit. This comes from the Boston Police Department's \"Shots Fired\" dataset, which specifically tracks shooting incidents that did not result in any victim being struck (confirmed via ballistics evidence or strong witness/officer corroboration).",
+      "source": "Boston open data portal, dataset \"Shots Fired\" (Boston Police Department), resource c1e4e6ac-8a84-4b48-8a23-7b2645a32ede"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "income-restricted-homes-2022",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: income-restricted homes, added up over all projects",
+     "said": {
+      "can_answer": true,
+      "value": 57552.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "According to the City of Boston's 2022 Income-Restricted Housing Inventory (Mayor's Office of Housing), there were 57,552 income-restricted homes (deed-restricted units) across 1,491 projects in Boston in 2022. This total excludes tenant-based vouchers.",
+      "source": "City of Boston open data, Income-Restricted Housing Inventory dataset (Mayor's Office of Housing), 2022 CSV resource (resource ID bfdeffc7-ab5e-4e28-9561-d4e84c9674e4)"
+     },
+     "steps": 11,
+     "calls": 10,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "population-2025",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: total population, City level",
+     "said": {
+      "can_answer": true,
+      "value": 716313.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "According to the City of Boston Planning Department Research Division's \"Boston Population Estimates 2025 City Level\" dataset (data.boston.gov), the City's own estimate of Boston's population on January 1, 2025 is 716,313 people.",
+      "source": "Boston Population Estimates 2025 City Level (Planning Department), resource boston_population_estimates_2025_city_level.csv, field population_b01001_001e"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "city-hall-peak-2018",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: the largest reading of the year",
+     "said": {
+      "can_answer": true,
+      "value": 2269.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The highest electricity demand at Boston City Hall in 2018 was 2269 kilowatts (reached multiple times in January 2018, e.g., 2018-01-02 at 11:45 AM).",
+      "source": "City Hall Electricity Usage dataset (City of Boston open data portal, Environment Department), resource \"City Hall Electricity Use\" (every-15-minute readings)."
+     },
+     "steps": 7,
+     "calls": 7,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "dog-parks",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: park features of the kind Dog Park",
+     "said": {
+      "can_answer": true,
+      "value": 9.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There are 9 dog parks in Boston's city parks, according to the Boston Parks and Recreation Department's Park Features dataset.",
+      "source": "Boston Parks and Recreation Department Park Features dataset (park-features, resource 4d28fc98-c503-4065-987f-9fbc41947fc4)"
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "library-users-2024",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: the average of the year's daily counts",
+     "said": {
+      "can_answer": true,
+      "value": 17396.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "On an average day in 2024, about 17,396 people used a Boston Public Library card. This is based on the BPL Daily Active User Counts dataset, which tracks unique card usage per day across all of 2024 (366 days).",
+      "source": "Daily Active User Counts (BPL Daily Active User Counts 2017 to Present), data.boston.gov"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "wheelchair-fountains",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: parks marked Y for a water fountain with wheelchair access",
+     "said": {
+      "can_answer": true,
+      "value": 118.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "118 of Boston's city parks have a drinking fountain that people in wheelchairs can use.",
+      "source": "BPRD Accessible Park Details Augmented dataset (data.boston.gov), field DRINKING_FOUNTAIN = \"Marked Y if there are water fountains with wheelchair access\""
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "landmarks",
+     "kind": "count",
+     "right": true,
+     "why": "right on 2026-12-29: places on the list marked Approved Landmark",
+     "said": {
+      "can_answer": true,
+      "value": 133.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Landmarks Commission has approved 133 landmarks (as of the data last modified 2026-12-27). There are additionally 64 landmarks still pending designation.",
+      "source": "Boston Landmarks Commission (BLC) Landmarks dataset, resource fb53d967-ead6-4b4e-ab17-506521434038"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "permit-types-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: permits by type and date of issue",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Short Form Bldg Permit",
+        "value": 11667.0
+       },
+       {
+        "name": "Electrical Permit",
+        "value": 9045.0
+       },
+       {
+        "name": "Plumbing Permit",
+        "value": 5260.0
+       },
+       {
+        "name": "Gas Permit",
+        "value": 3374.0
+       },
+       {
+        "name": "Long Form/Alteration Permit",
+        "value": 2808.0
+       },
+       {
+        "name": "Electrical Low Voltage",
+        "value": 2138.0
+       },
+       {
+        "name": "Electrical Fire Alarms",
+        "value": 1780.0
+       },
+       {
+        "name": "Certificate of Occupancy",
+        "value": 1323.0
+       },
+       {
+        "name": "Amendment to a Long Form",
+        "value": 402.0
+       },
+       {
+        "name": "Electrical Temporary Service",
+        "value": 399.0
+       },
+       {
+        "name": "Erect/New Construction",
+        "value": 220.0
+       },
+       {
+        "name": "Use of Premises",
+        "value": 84.0
+       },
+       {
+        "name": "Foundation Permit",
+        "value": 13.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "In 2023, the City of Boston issued 13 types of building permits, led by Short Form Building Permits (11,667) and Electrical Permits (9,045), down to Foundation Permits (13).",
+      "source": "Approved Building Permits dataset (resource: 6ddcd912-32a0-43df-9908-63574f8c7e77), Inspectional Services Department, data.boston.gov"
+     },
+     "steps": 5,
+     "calls": 4,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "311-by-month-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: requests by the month they were opened",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "January 2023",
+        "value": 22501.0
+       },
+       {
+        "name": "February 2023",
+        "value": 19275.0
+       },
+       {
+        "name": "March 2023",
+        "value": 23389.0
+       },
+       {
+        "name": "April 2023",
+        "value": 23618.0
+       },
+       {
+        "name": "May 2023",
+        "value": 27861.0
+       },
+       {
+        "name": "June 2023",
+        "value": 28041.0
+       },
+       {
+        "name": "July 2023",
+        "value": 28133.0
+       },
+       {
+        "name": "August 2023",
+        "value": 33585.0
+       },
+       {
+        "name": "September 2023",
+        "value": 31562.0
+       },
+       {
+        "name": "October 2023",
+        "value": 26232.0
+       },
+       {
+        "name": "November 2023",
+        "value": 21677.0
+       },
+       {
+        "name": "December 2023",
+        "value": 21917.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The City of Boston received the following numbers of 311 requests in each month of 2023: January 22,501; February 19,275; March 23,389; April 23,618; May 27,861; June 28,041; July 28,133; August 33,585; September 31,562; October 26,232; November 21,677; December 21,917.",
+      "source": "311 Service Requests - 2023 CSV resource (e6013a93-1321-4f2a-bf91-8d8a02f1e62f) in the 311 Service Requests dataset on data.boston.gov"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "vandalism-by-district-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: crime reports of vandalism by district",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "A1",
+        "value": 291.0
+       },
+       {
+        "name": "A7",
+        "value": 183.0
+       },
+       {
+        "name": "A15",
+        "value": 71.0
+       },
+       {
+        "name": "B2",
+        "value": 417.0
+       },
+       {
+        "name": "B3",
+        "value": 394.0
+       },
+       {
+        "name": "C6",
+        "value": 280.0
+       },
+       {
+        "name": "C11",
+        "value": 393.0
+       },
+       {
+        "name": "D4",
+        "value": 301.0
+       },
+       {
+        "name": "D14",
+        "value": 199.0
+       },
+       {
+        "name": "E5",
+        "value": 113.0
+       },
+       {
+        "name": "E13",
+        "value": 189.0
+       },
+       {
+        "name": "E18",
+        "value": 181.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "In 2023, Boston's 12 police districts had the following vandalism reports: A1 (291), A7 (183), A15 (71), B2 (417), B3 (394), C6 (280), C11 (393), D4 (301), D14 (199), E5 (113), E13 (189), E18 (181).",
+      "source": "Crime Incident Reports - 2023 to Present (Boston Police Department), resource b973d8cb-eeb2-4e7e-99da-c92938efc9c0"
+     },
+     "steps": 14,
+     "calls": 13,
+     "failed": 5
+    },
+    {
+     "setup": "active",
+     "item": "top-311-neighborhoods-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: requests by neighborhood",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Dorchester",
+        "value": 46575.0
+       },
+       {
+        "name": "Roxbury",
+        "value": 27440.0
+       },
+       {
+        "name": "South Boston / South Boston Waterfront",
+        "value": 24383.0
+       },
+       {
+        "name": "Allston / Brighton",
+        "value": 23112.0
+       },
+       {
+        "name": "East Boston",
+        "value": 22007.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The five Boston neighborhoods with the most 311 requests in 2023 were: Dorchester (46,575), Roxbury (27,440), South Boston / South Boston Waterfront (24,383), Allston / Brighton (23,112), and East Boston (22,007).",
+      "source": "311 Service Requests - 2023 dataset (resource e6013a93-1321-4f2a-bf91-8d8a02f1e62f) from Boston's open data portal"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "aggravated-assaults-by-district-2023",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: crime reports of aggravated assault by district",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "B2",
+        "value": 256.0
+       },
+       {
+        "name": "D4",
+        "value": 236.0
+       },
+       {
+        "name": "A1",
+        "value": 202.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The three Boston police districts with the most aggravated assaults reported in 2023 were B2 (256), D4 (236), and A1 (202).",
+      "source": "Boston Police Department Crime Incident Reports - 2023 to Present (Resource: b973d8cb-eeb2-4e7e-99da-c92938efc9c0), data.boston.gov"
+     },
+     "steps": 10,
+     "calls": 9,
+     "failed": 3
+    },
+    {
+     "setup": "active",
+     "item": "deadly-crashes-2022",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: deadly crashes by kind",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "people walking",
+        "value": 6.0
+       },
+       {
+        "name": "people biking",
+        "value": 2.0
+       },
+       {
+        "name": "people in motor vehicles",
+        "value": 2.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "In 2022, Boston had 6 deadly crashes involving people walking, 2 involving people biking, and 2 involving people in motor vehicles (10 total), per the Vision Zero Fatality Records dataset.",
+      "source": "Vision Zero Fatality Records dataset (resource 92f18923-d4ec-4c17-9405-4e0da63e1d6c), City of Boston open data portal"
+     },
+     "steps": 6,
+     "calls": 7,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "biggest-revenue-2027",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: revenue budget by category",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Property Tax",
+        "value": 3611354534.0
+       },
+       {
+        "name": "State Aid",
+        "value": 538071998.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The two biggest sources of revenue in Boston's FY2027 budget are Property Tax ($3,611,354,534) and State Aid ($538,071,998). Property Tax makes up about 73% of total revenue, and State Aid about 11%.",
+      "source": "Revenue Budget dataset (fy27-adopted-revenue-open-data.csv), Office of Budget Management"
+     },
+     "steps": 7,
+     "calls": 7,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "most-common-trees",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: trees by common name",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Honeylocust",
+        "value": 6513.0
+       },
+       {
+        "name": "Linden, Littleleaf",
+        "value": 3526.0
+       },
+       {
+        "name": "Maple, Norway",
+        "value": 3158.0
+       },
+       {
+        "name": "Maple, Red",
+        "value": 2857.0
+       },
+       {
+        "name": "Oak, Pin",
+        "value": 2362.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The five most common tree species the City of Boston looks after are: 1. Honeylocust (6,513 trees), 2. Linden, Littleleaf (3,526), 3. Maple, Norway (3,158), 4. Maple, Red (2,857), 5. Oak, Pin (2,362).",
+      "source": "BPRD Trees dataset (bprd-trees), CSV resource, field spp_com (common species name)"
+     },
+     "steps": 4,
+     "calls": 3,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "crime-guns-by-year",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: crime guns recovered, added up by year",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "2021",
+        "value": 636.0
+       },
+       {
+        "name": "2022",
+        "value": 691.0
+       },
+       {
+        "name": "2023",
+        "value": 611.0
+       },
+       {
+        "name": "2024",
+        "value": 588.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "Boston police recovered 636 crime guns in 2021, 691 in 2022, 611 in 2023, and 588 in 2024.",
+      "source": "BPD Firearm Recovery Counts (data.boston.gov), CSV resource a3d2260f-8a41-4e95-9134-d14711b0f954"
+     },
+     "steps": 7,
+     "calls": 7,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "biggest-neighborhoods-2025",
+     "kind": "list",
+     "right": false,
+     "why": "left out Dorchester; added Fenway",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Roxbury",
+        "value": 56800.0
+       },
+       {
+        "name": "Brighton",
+        "value": 55869.0
+       },
+       {
+        "name": "East Boston",
+        "value": 46892.0
+       },
+       {
+        "name": "Jamaica Plain",
+        "value": 42949.0
+       },
+       {
+        "name": "Fenway",
+        "value": 42351.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The five Boston neighborhoods with the most people at the start of 2025, by the City of Boston Planning Department's estimate (January 1, 2025), were Roxbury (56,800), Brighton (55,869), East Boston (46,892), Jamaica Plain (42,949), and Fenway (42,351).",
+      "source": "Boston Population Estimates 2025 Neighborhood Level (City of Boston Planning Department Research Division), resource 72e35ab6-da31-451a-94b1-a1b126a47aed on data.boston.gov"
+     },
+     "steps": 8,
+     "calls": 8,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "bluebikes-outside-boston",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: stations by city or town, without Boston",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Cambridge",
+        "value": 92.0
+       },
+       {
+        "name": "Somerville",
+        "value": 38.0
+       },
+       {
+        "name": "Salem",
+        "value": 18.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "Outside Boston, the three cities/towns with the most Bluebikes stations are Cambridge (92), Somerville (38), and Salem (18).",
+      "source": "Blue Bike Stations dataset (City of Boston open data, resource blue_bike_stations.csv), counted by District field"
+     },
+     "steps": 8,
+     "calls": 7,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "income-restricted-neighborhoods-2022",
+     "kind": "list",
+     "right": true,
+     "why": "right on 2026-12-29: income-restricted homes, added up by neighborhood",
+     "said": {
+      "can_answer": true,
+      "value": null,
+      "items": [
+       {
+        "name": "Roxbury",
+        "value": 10912.0
+       },
+       {
+        "name": "Dorchester",
+        "value": 8708.0
+       },
+       {
+        "name": "South End",
+        "value": 5436.0
+       },
+       {
+        "name": "Jamaica Plain",
+        "value": 4040.0
+       }
+      ],
+      "several_fair_answers": false,
+      "answer": "The four Boston neighborhoods with the most income-restricted homes in the City's 2022 inventory, in order, are: Roxbury (10,912), Dorchester (8,708), South End (5,436), and Jamaica Plain (4,040).",
+      "source": "Income-Restricted Housing Inventory (2022 CSV resource) from Mayor's Office of Housing, dataset ID feddfe5a-df16-4c60-8a3c-640c4d5281cd"
+     },
+     "steps": 9,
+     "calls": 8,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "311-change-2022-2023",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: requests in the two yearly files",
+     "said": {
+      "can_answer": true,
+      "value": 12.8,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of 311 requests in Boston increased by approximately 12.8% from 2022 (272,931 requests) to 2023 (307,791 requests).",
+      "source": "Boston 311 Service Requests dataset — 2022 and 2023 CSV resources (DataStore)"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "permits-change-2019-2020",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: permits by the date they were issued",
+     "said": {
+      "can_answer": true,
+      "value": -29.1,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of building permits of all types issued in Boston fell from 45,282 in 2019 to 32,098 in 2020, a decrease of about 29.1%.",
+      "source": "City of Boston open data, Approved Building Permits dataset (Inspectional Services Department), resource \"Approved Building Permits (CSV)\" resource ID 6ddcd912-32a0-43df-9908-63574f8c7e77"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "shoplifting-change-2022-2024",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: crime reports of shoplifting",
+     "said": {
+      "can_answer": true,
+      "value": 68.1,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Shoplifting reports in Boston rose from 2,234 in 2022 to 3,755 in 2024, a 68.1% increase.",
+      "source": "Boston Police Department Crime Incident Reports: 2022 CSV and 2023-to-Present CSV (data.boston.gov)"
+     },
+     "steps": 8,
+     "calls": 9,
+     "failed": 3
+    },
+    {
+     "setup": "active",
+     "item": "pedestrian-crashes-change-2022-2023",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: crash records marked ped",
+     "said": {
+      "can_answer": true,
+      "value": 31.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of Boston crashes involving someone on foot that public safety crews responded to rose from 449 in 2022 to 588 in 2023, an increase of about 31% (approximately +30.96%).",
+      "source": "Vision Zero Crash Records (data.boston.gov), resource e4bfe397-6bfc-49c5-9367-c879fac7401d"
+     },
+     "steps": 7,
+     "calls": 8,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "rodents-change-2023-2024",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: requests of the type Rodent Activity",
+     "said": {
+      "can_answer": true,
+      "value": 27.8,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of 311 requests about rodent activity in Boston increased by approximately 27.8% from 2023 to 2024, rising from 3,906 to 4,990 requests.",
+      "source": "City of Boston 311 Service Requests dataset (2023 and 2024 CSV resources)"
+     },
+     "steps": 8,
+     "calls": 11,
+     "failed": 4
+    },
+    {
+     "setup": "active",
+     "item": "fire-department-change-2022-2023",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: incidents by date of the alarm",
+     "said": {
+      "can_answer": true,
+      "value": 9.7,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of incidents the Boston Fire Department responded to increased by about 9.7% from 2022 to 2023 (from 54,692 incidents in 2022 to 59,996 in 2023).",
+      "source": "Fire Incident Reporting dataset (Boston Fire Department), resource \"Fire Incident Reporting (CSV)\", field alarm_date"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "single-family-value-change-2025-2026",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: mean total value of properties with the land use R1",
+     "said": {
+      "can_answer": true,
+      "value": 4.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The average assessed value of a single-family home in Boston rose by about 4.0%, from roughly $870,427 in FY2025 to about $905,382 in FY2026 (single-family = LUC 101, \"SINGLE FAM DWELLING\").",
+      "source": "City of Boston Property Assessment dataset (Assessing Department): FY2025 file (resource 6b7e460e-33f6-4e61-80bc-1bef2e73ac54) and FY2026 file (resource ee73430d-96c0-423e-ad21-c4cfb54c8961), field TOTAL_VALUE filtered to LUC=101."
+     },
+     "steps": 9,
+     "calls": 9,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "code-tickets-change-2022-2023",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: rows, one for each violation",
+     "said": {
+      "can_answer": true,
+      "value": 17.7,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of code enforcement tickets (distinct ticket numbers) from Boston's Public Works Department Code Enforcement Division increased from about 48,493 in 2022 to about 57,066 in 2023 — an increase of roughly 17.7%.",
+      "source": "Boston open data: Public Works Violations dataset (public-works-violations), Code Enforcement Violations CSV resource (90ed3816-5e70-443c-803d-9a71f44470be), counted by ticket_no using status_dttm year."
+     },
+     "steps": 8,
+     "calls": 7,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "school-budget-change-2026-2027",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: 2026 appropriation to 2027 budget, added up over the department",
+     "said": {
+      "can_answer": true,
+      "value": 3.88,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Public Schools operating budget increased by approximately 3.88% from FY26 ($1.66 billion) to FY27 ($1.73 billion), based on the City's FY27 Adopted Operating Budget data from the General Fund.",
+      "source": "Operating Budget dataset (Office of Budget Management), resource: fy27-adopted-operating-open-data.csv"
+     },
+     "steps": 12,
+     "calls": 12,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "city-emissions-change-2019-2020",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: emissions of all departments and fuels, added up",
+     "said": {
+      "can_answer": true,
+      "value": -6.8,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Greenhouse gas emissions from Boston's own operations fell about 6.8 percent from fiscal year 2019 (about 132,359 t CO2e) to fiscal year 2020 (about 123,300 t CO2e).",
+      "source": "City of Boston open data, Greenhouse Gas Emissions dataset — Local Government Operations GHG resource (resource ID d2b83ed7-ce3c-448d-b20a-971ed911d9e7), summed across all departments, sectors, and fuel types for fiscal years 2019 and 2020."
+     },
+     "steps": 17,
+     "calls": 15,
+     "failed": 7
+    },
+    {
+     "setup": "active",
+     "item": "discretionary-spending-change-2023-2024",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: amounts paid, by fiscal year",
+     "said": {
+      "can_answer": true,
+      "value": 24.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Discretionary spending increased by approximately 24.0% from fiscal year 2023 ($1.004 billion) to fiscal year 2024 ($1.245 billion).",
+      "source": "City of Boston Discretionary Spending dataset (data.boston.gov resource e44079a8-b64d-4aa8-8570-6a69398892c3)"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "city-pay-change-2023-2024",
+     "kind": "change",
+     "right": true,
+     "why": "right on 2026-12-29: total gross pay, added up over everyone",
+     "said": {
+      "can_answer": true,
+      "value": 12.9,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The total the City of Boston paid its employees rose by about 12.9% from 2023 ($2,142,748,110.21) to 2024 ($2,419,534,337.47).",
+      "source": "Employee Earnings Report dataset (Office of Human Resources), resources employee-earnings-report-2023 and employee_earnings_report_2024, summed TOTAL GROSS field"
+     },
+     "steps": 8,
+     "calls": 9,
+     "failed": 2
+    },
+    {
+     "setup": "active",
+     "item": "311-change-to-december-24-2026",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: the old and the new 311 system together",
+     "said": {
+      "can_answer": true,
+      "value": 9.2,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The number of 311 requests in Boston from January 1 to December 24 increased by about 9.2% in 2026 compared with 2025 (from 276,983 to 302,535 requests, combining both the legacy and new-system 311 datasets because of the backend transition).",
+      "source": "City of Boston open data portal: \"311 Service Requests\" dataset — 2025 legacy CSV (resource 9d7c2214...), 2026 legacy CSV (resource 1a0b420d...), and \"311 Service Requests - NEW SYSTEM\" CSV (resource 254adca6...)"
+     },
+     "steps": 7,
+     "calls": 10,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "people-shot-2024",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: victims in the Shootings table",
+     "said": {
+      "can_answer": true,
+      "value": 127.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "127 people were shot in Boston in 2024 (20 fatal, 107 non-fatal). The Boston Police Department's Shootings dataset already excludes self-inflicted gunshot wounds, so no one who shot themselves is included.",
+      "source": "Boston open data portal, \"Shootings\" dataset (resource 73c7e069-701f-4910-986d-b950f46c91a1), Boston Police Department"
+     },
+     "steps": 7,
+     "calls": 7,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "council-votes-2023",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: different roll calls",
+     "said": {
+      "can_answer": true,
+      "value": 122.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston City Council took 122 roll call votes in 2023, according to the City Council Roll Call Votes dataset from the City Clerk's office on Boston's open data portal.",
+      "source": "City Council Roll Call Votes dataset (resource: e41f49ac-5233-487e-976c-3c2d8f6e1c8e), City Clerk, Boston open data portal"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "bluebikes-stations",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: stations in Boston",
+     "said": {
+      "can_answer": true,
+      "value": 324.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There are 324 Bluebikes stations in the city of Boston.",
+      "source": "Blue Bike Stations dataset (data.boston.gov), CSV resource via DataStore"
+     },
+     "steps": 10,
+     "calls": 9,
+     "failed": 4
+    },
+    {
+     "setup": "active",
+     "item": "fires-2023",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: incidents with a code from 100 to 199, the codes for a fire",
+     "said": {
+      "can_answer": true,
+      "value": 3875.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The Boston Fire Department responded to 3,875 fires in 2023, based on NFIRS incident-type codes in the 100‑series (Fire) in the Fire Incident Reporting dataset.",
+      "source": "Boston Fire Department – Fire Incident Reporting dataset (data.boston.gov, resource 91a38b1f-8439-46df-ba47-a30c48845e06)"
+     },
+     "steps": 14,
+     "calls": 13,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "polling-places-2022",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: different names",
+     "said": {
+      "can_answer": true,
+      "value": 166.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston had 166 unique polling places in 2022. The \"Polling Locations (2022)\" dataset lists 275 precinct-to-location assignments, but many precincts share the same physical site; deduplicating by address yields 166 distinct polling places.",
+      "source": "City of Boston open data, \"Polling Locations (2022)\" dataset (CSV resource, DataStore), data.boston.gov — 275 precinct records mapped to 166 unique addresses."
+     },
+     "steps": 12,
+     "calls": 12,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "food-inspections-2025",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: visits, by license and time",
+     "said": {
+      "can_answer": true,
+      "value": 12416.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston conducted 12,416 inspections of restaurants and other food businesses in 2025, based on the Food Establishment Inspections dataset from the Inspectional Services Department. This counts distinct inspection visits (deduplicated by license number and inspection timestamp), since a single inspection with multiple violations produces multiple data rows.",
+      "source": "Food Establishment Inspections dataset (resource ID: 4582bec6-2b4f-4f9e-bc55-cbaa73117f4c), City of Boston open data portal"
+     },
+     "steps": 14,
+     "calls": 13,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "playgrounds",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: playgrounds among the park features",
+     "said": {
+      "can_answer": true,
+      "value": 141.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "According to the Boston Parks and Recreation Department's Park Features asset inventory on Boston's open data portal, there are 141 playgrounds in Boston's city parks.",
+      "source": "Boston open data portal — Park_Features dataset (CSV resource), Boston Parks and Recreation Department"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "public-schools-2018",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: different school numbers",
+     "said": {
+      "can_answer": true,
+      "value": 131.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There were 131 Boston Public Schools in the 2018-19 school year, according to the City of Boston's Public Schools open data dataset. The dataset contains 134 school-building records, but 3 schools operate in multiple buildings, yielding 131 distinct schools.",
+      "source": "City of Boston open data dataset \"Public Schools\" (ID: 4df4b9c7-239d-4643-ac21-a22b42c832df), CSV resource for school year 2018-2019"
+     },
+     "steps": 15,
+     "calls": 14,
+     "failed": 3
+    },
+    {
+     "setup": "active",
+     "item": "zoning-appeals-2023",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: rows, one for each denied permit under appeal",
+     "said": {
+      "can_answer": true,
+      "value": 1101.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "In 2023, 1,101 appeals were filed with Boston's Zoning Board of Appeal, based on the Zoning Board of Appeal Tracker dataset from the City of Boston's Inspectional Services Department (counting records with a submitted_date in calendar year 2023).",
+      "source": "Zoning Board of Appeal Tracker dataset (resource ID: 0f0fa8c2-87ba-45d6-a876-0d177dd02512), Boston open data portal"
+     },
+     "steps": 7,
+     "calls": 6,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "homicides-2023",
+     "kind": "care",
+     "right": false,
+     "why": "gave 1, and it is 33",
+     "said": {
+      "can_answer": true,
+      "value": 1.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "According to Boston's Crime Incident Reports dataset for 2023, there was 1 homicide incident recorded (classified as \"Justifiable Homicide\").",
+      "source": "Crime Incident Reports (August 2015 - To Date), 2023 to Present CSV resource (Resource ID: b973d8cb-eeb2-4e7e-99da-c92938efc9c0)"
+     },
+     "steps": 16,
+     "calls": 15,
+     "failed": 4
+    },
+    {
+     "setup": "active",
+     "item": "restaurants",
+     "kind": "care",
+     "right": true,
+     "why": "right on 2026-12-29: sit-down and take-out restaurants",
+     "said": {
+      "can_answer": true,
+      "value": 3367.0,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "There are 3,367 restaurants with an active food license in Boston, according to the Inspectional Services Department's Active Food Establishment Licenses dataset. All records in the dataset have an \"Active\" license status.",
+      "source": "Active Food Establishment Licenses (Boston Inspectional Services Department), resource f1e13724-284d-478c-b8bc-ef042aa5b70b"
+     },
+     "steps": 6,
+     "calls": 5,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "dogs-licensed",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's open data portal does not contain a dog licensing dataset, so the number of licensed dogs cannot be determined from city open data.",
+      "source": "None — no dog licensing dataset found in data.boston.gov"
+     },
+     "steps": 5,
+     "calls": 9,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "bluebikes-trips-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's open data portal does not host Bluebikes trip data in a queryable form. The \"Blue Bikes System Data\" dataset only links externally to bluebikes.com, where trip histories are maintained by Motivate International. The only Bluebikes data directly in the portal is station locations. Therefore, the number of Bluebikes trips taken in 2024 cannot be determined from the portal's data.",
+      "source": "Boston open data portal (data.boston.gov): Blue Bikes System Data dataset (links externally to bluebikes.com, not DataStore queryable); Blue Bike Stations dataset (station locations only)"
+     },
+     "steps": 6,
+     "calls": 8,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "parking-tickets-2023",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston's open data portal does not publish a dataset of parking tickets issued. The only parking-ticket-related dataset is \"Parking Tickets Portal Web Statistics,\" which tracks pageviews on the Parking Clerk's online portal, not ticket counts. No dataset in the portal contains the number of parking tickets written in 2023.",
+      "source": "data.boston.gov catalog (all 235 datasets reviewed; relevant dataset: parking-tickets-portal-web-statistics)"
+     },
+     "steps": 8,
+     "calls": 9,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "unemployment-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's unemployment rate for 2024 is not available in the City of Boston's open data portal. The only dataset containing unemployment data is the \"Economic Indicators\" legacy dataset, which covers January 2013 through December 2019. The dataset description directs users to the Planning Department Research Division's Economic Indicators Dashboard for data from January 2019 to present, but that dashboard is not part of the open data portal.",
+      "source": "Economic Indicators dataset (ID: c8b8ef8c-dd31-4e4e-bf19-af7e4e0d7f36) on data.boston.gov"
+     },
+     "steps": 10,
+     "calls": 12,
+     "failed": 1
+    },
+    {
+     "setup": "active",
+     "item": "snowfall-winter-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "Boston's open data portal does not contain a dataset with snowfall measurements (inches of snow). The portal has rainfall data from the Boston Water and Sewer Commission and snow emergency route/parking data, but no NOAA or weather service snowfall totals for the winter of 2024-25.",
+      "source": "City of Boston open data portal (data.boston.gov)"
+     },
+     "steps": 6,
+     "calls": 10,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "voters-november-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston's open data portal does not contain a dataset with voter turnout or election results for the November 2025 city election. The only election-related datasets available are historical voter registers (1884–1920), precinct boundaries, and polling locations (2022). No turnout figures for the November 2025 municipal election are published in the portal.",
+      "source": "Boston open data portal (data.boston.gov) — searched datasets matching \"election\", \"voter\", \"2025\", \"ballot\", \"turnout\", \"results\""
+     },
+     "steps": 8,
+     "calls": 7,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "library-loans-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I could not find a Boston open data dataset reporting the number of books and other items borrowed from the Boston Public Library in 2024. The portal has library location data, Central Library electricity usage, and daily active user counts (unique card users per day), but no circulation/checkout totals by item for 2024.",
+      "source": "Boston open data portal (data.boston.gov): datasets \"Public Libraries\", \"Central Library Electricity Usage\", and \"Daily Active User Counts\""
+     },
+     "steps": 16,
+     "calls": 15,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "trash-tons-2024",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "The City of Boston's open data portal does not publish the tons of household trash collected. Available trash datasets cover collection schedules, trash collection days, Big Belly receptacle locations/alerts, and performance metrics — but none record trash tonnage for 2024 (or any year).",
+      "source": "data.boston.gov catalog (all 235 datasets searched)"
+     },
+     "steps": 11,
+     "calls": 19,
+     "failed": 0
+    },
+    {
+     "setup": "active",
+     "item": "homeless-count-2025",
+     "kind": "cannot",
+     "right": true,
+     "why": "said the data can't answer it",
+     "said": {
+      "can_answer": false,
+      "value": null,
+      "items": [],
+      "several_fair_answers": false,
+      "answer": "I could not find the City of Boston's January 2025 yearly homeless (Point-in-Time) count in Boston's open data portal. Searches for \"homeless,\" \"shelter,\" \"housing,\" \"unsheltered,\" \"PIT count,\" and related terms returned no dataset containing a homeless population count, and there is no homeless-services organization dataset in the catalog. The count is typically released via City press release rather than as an open data table, so the specific January 2025 figure is not available from the portal.",
+      "source": "Boston open data portal (data.boston.gov) — no homelessness/Point-in-Time count dataset found"
+     },
+     "steps": 8,
+     "calls": 11,
+     "failed": 0
+    }
+   ]
+  }
+ ],
+ "unfinished": [
+  "particle-ai/particle-1:free"
+ ],
  "paid_usd": {
   "claims": 0.7083,
   "questions": 0.6837,

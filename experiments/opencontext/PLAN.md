@@ -93,3 +93,9 @@ Everything above was run with one AI, Claude Haiku 5.5. The same 60 questions no
 **Nemotron 3.5 Super VL goes first and Particle-1 second.** Five questions this easy show which models work here, not which is best.
 
 We didn't keep to the rule that every model that answers gets the practice. Twelve free models can use tools, and five were left out: three small ones (LFM3 1.7B, Nemotron 3 Nano Omni, Gemma 4 26B), Toolcall, which never writes text, and Flint 1.1. OpenRouter lists Flint without the setting our test uses to make a model hand in an answer on its last step.
+
+**After the first of them had run (2026-12-30).** Nemotron 3.5 Super VL answered all 60 questions on all three setups. One day's limit didn't cover that, so it ran on December 29 and 30, all on one commit.
+
+- We read what it handed in for each of its nine wrong answers with a copy, which the rules above don't mention. They still get no causes.
+- Two questions lost one of their three tries because a reply broke off halfway. Both were answered on the next try. From now on such a request is simply sent again.
+- We had counted requests that came back "too busy" toward the 1,000 a day. OpenRouter took more after our count had reached 1,000, so it doesn't count them, and now we don't either.

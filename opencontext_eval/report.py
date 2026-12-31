@@ -75,6 +75,8 @@ class Places:
     questions: Path = QUESTIONS
     ledger: Path = Path("runs/budget/anthropic.sqlite")
     models: Path = MODELS
+    unfinished: tuple[str, ...] = ()
+    """Other AIs that are still being asked. They are left out, and the results name them."""
 
 
 # -- reading the runs -------------------------------------------------------------------------
@@ -244,6 +246,11 @@ def _question_rows(setup: str, ran: Ran, questions: Sequence[Question], sheets: 
     return rows
 
 
+def _moved(questions: Sequence[Question], before: AnswerSheet, after: AnswerSheet) -> list[dict[str, str]]:
+    return [{"item": q.id, "reading": was.reading, "before": in_words(q, was), "after": in_words(q, now)}
+            for q in questions for was, now in zip(before.accept[q.id], after.accept[q.id], strict=True) if was != now]
+
+
 def _questions(places: Places) -> tuple[dict[str, Any], dict[str, Ran]]:
     questions, (before, after) = load_questions(places.questions), _day_answers(places)
     runs = _question_runs(places, questions, before)
@@ -252,8 +259,7 @@ def _questions(places: Places) -> tuple[dict[str, Any], dict[str, Ran]]:
         kept = ("setup", "item", "right", "why", "said")
         second = [{name: row[name] for name in kept} for setup, ran in _question_runs(places, questions, before, replicate=1).items()
                   for row in _question_rows(setup, ran, questions, (before, after))]
-    moved = [{"item": q.id, "reading": was.reading, "before": in_words(q, was), "after": in_words(q, now)}
-             for q in questions for was, now in zip(before.accept[q.id], after.accept[q.id], strict=True) if was != now]
+    moved = _moved(questions, before, after)
     return {"day": before.day.isoformat(), "again": after.day.isoformat(), "grader": GRADER_VERSION, "commit": {s: r.identity["git_sha"] for s, r in runs.items()},
             "asked": {q.id: q.ask for q in questions}, "moved": moved,
             "answers": {q.id: [{"reading": w.reading, "answer": in_words(q, w)} for w in before.accept[q.id]] for q in questions},
@@ -283,7 +289,8 @@ def _others(places: Places) -> list[dict[str, Any]]:
     """The other AIs that were asked the questions, each graded with the answers of its own
     day. One that hasn't finished stops everything: left out quietly, it would never be missed."""
     questions, kept, found = load_questions(places.questions), ("setup", "item", "kind", "right", "why", "said", "steps", "calls", "failed"), []
-    for part in sorted(places.models.glob("*/questions")):
+    later = {folder_of(model).name for model in places.unfinished}
+    for part in sorted(p for p in places.models.glob("*/questions") if p.parent.name not in later):
         there = replace(places, parts=part.parent)
         try:
             sheets = _day_answers(there)
@@ -291,7 +298,7 @@ def _others(places: Places) -> list[dict[str, Any]]:
         except NotReady as err:
             raise NotReady(f"{part.parent.name}: {err}") from err
         about = runs["alone"].identity
-        found.append({"model": about["config"]["model"], "version": about["config"]["model_digest"], "day": about["data_day"],
+        found.append({"model": about["config"]["model"], "version": about["config"]["model_digest"], "day": about["data_day"], "moved": _moved(questions, *sheets),
                       "rows": [{name: row[name] for name in kept} for setup, ran in runs.items() for row in _question_rows(setup, ran, questions, sheets)]})
     return found
 
@@ -301,7 +308,7 @@ def collect(places: Places = Places()) -> dict[str, Any]:
     for part, read in (("questions", _questions), ("claims", _claims)):
         results[part], runs = read(places)
         _give_causes(results[part]["rows"], _settled(places.causes, part), {s: r.crashed for s, r in runs.items() if s in COPIES})
-    return {**results, "others": _others(places), "paid_usd": _paid(places.ledger)}
+    return {**results, "others": _others(places), "unfinished": list(places.unfinished), "paid_usd": _paid(places.ledger)}
 
 
 def score(places: Places = Places()) -> str:
@@ -499,6 +506,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m opencontext_eval.report", description="Collect the results, and make the report's tables.")
     parser.add_argument("what", nargs="?", choices=["score", "suggest"], help="score: only the 60 questions, from your own runs. suggest: a first guess at each cause that isn't settled yet")
     parser.add_argument("--model", metavar="ID", help="with score: the free model you asked instead of Claude")
+    parser.add_argument("--unfinished", action="append", default=[], metavar="ID", help="leave out this other AI, which is still being asked. The results name it")
     parser.add_argument("--check", action="store_true", help="only check that the report's tables say what the results say")
     args = parser.parse_args(argv)
     if args.check:
@@ -513,7 +521,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.what == "suggest":
             print(suggestions() or "every wrong answer has its cause")
             return 0
-        results = collect()
+        results = collect(Places(unfinished=tuple(args.unfinished)))
     except NotReady as err:
         print(f"stopped: {err}", file=sys.stderr)
         return 1
