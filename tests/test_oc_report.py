@@ -534,6 +534,10 @@ def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
         f"checked ten of the {len(causes['A']) + len(causes['B'])} wrong answers",
     ):
         assert said in report, said
+    readme = (PAPERS.parents[1] / "README.md").read_text(encoding="utf-8")
+    right = {setup: sum(r["right"] for r in results["questions"]["rows"] if r["setup"] == setup and r["kind"] != "cannot") for setup in ("alone", "city", "active")}
+    for start, setup in (("| The AI on its own |", "alone"), ("| With the City's copy of the tool |", "city"), ("| With the [newer copy]", "active")):
+        assert [line.split("|")[2].strip() for line in readme.splitlines() if line.startswith(start)] == [str(right[setup])], start
 
 
 def test_what_the_report_says_about_the_other_ais_matches_too() -> None:

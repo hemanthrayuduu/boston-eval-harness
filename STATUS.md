@@ -4,7 +4,7 @@ Where the project stands, and what to do next. This is the working checklist.
 `docs/planning/ROADMAP-CLAIMBENCH.md` is the original design; this file tracks progress.
 Update it at the end of every work session.
 
-**Last updated:** 2026-12-31 · **Branch:** `opencontext-evaluation`, on this Mac only, on top of `main`.
+**Last updated:** 2026-12-31 · **Branch:** `opencontext-evaluation`, online since 2026-12-31, in a pull request to `main`.
 Everything before 2026-12-25 was built on `claude/eval-harness-roadmap-review-yr1bxk`.
 
 ---
@@ -13,10 +13,10 @@ Everything before 2026-12-25 was built on `claude/eval-harness-roadmap-review-yr
 
 | | |
 |---|---|
-| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. **Design approved 2026-12-26, with a $2 limit:** `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`. **All three parts are run, and the report is written: `experiments/opencontext/REPORT.md`.** Nothing is published or sent. What's left is for you to decide (§5). |
+| Direction | **Evaluate [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's official tool for asking its open data through an AI assistant.** Chosen 2026-12-25. **Design approved 2026-12-26, with a $2 limit:** `docs/superpowers/specs/2026-12-25-opencontext-evaluation-design.md`. **All three parts are run, and the report is written: `experiments/opencontext/REPORT.md`.** Two fixes went to the maintainers on 2026-12-29, and the branch went online on 2026-12-31. What's left is in §5. |
 | Original design | `docs/planning/ROADMAP-CLAIMBENCH.md`, the claim-verification benchmark. Built through its Phase 5. Its later phases wait on the OpenContext work. |
 | Code | ~12.8k lines of Python in 7 packages (`env/` 1.9k, `harness/` 2.4k, `specs/` 1.5k, `ingest/` 1.9k, `claims/` 1.6k, `experiments/` 0.5k, `opencontext_eval/` 3.0k) plus ~9.3k lines of tests (counted 2026-12-27) |
-| Tests | **1,299, all passing on macOS** (2026-12-31, DuckDB 2.0.0), including the 15 kill-and-resume cases. Linux passes in CI on `main`; the OpenContext branch hasn't been pushed, so its new tests haven't run there yet. About 300 are one check repeated per claim. All offline. |
+| Tests | **1,299, all passing on macOS** (2026-12-31, DuckDB 2.0.0), including the 15 kill-and-resume cases. CI runs them on Linux after every push. About 300 are one check repeated per claim. All offline. |
 | Data | **Pulled, built and sealed 2026-12-24** on this Mac (§4n). 54 resources, 2,299,608 rows; build: 12 tables, 1,943,371 rows. `data/raw/` and `data/boston.duckdb` are gitignored; `data/manifest.json` is committed and sealed. Earlier snapshots: 2026-12-23 (§4m), 2026-09-23 (§4a, §4b). |
 | Claims | **Corpus v0.2.0: 151 claims** (unchanged; `specs/curves.jsonl` recomputed on the December snapshot, 8 labels moved — §4m). 108 from BPD's weekly reports (`claims/corpus/bpd.jsonl`, selected from 29,661 candidates) and 43 hand-sourced from 11 news and official pages (`claims/hand_sourced.toml` → `claims/corpus/hand.jsonl`). See §4g–4i and `claims/CHANGELOG.md`. |
 | LLM calls | **Shakedown done 2026-12-24 on Claude** (§4n, `experiments/SHAKEDOWN.md`): Haiku 5.5 and Sonnet 5.6 on all 100 dev claims, Opus 5.6 on 10. $6.43 spent. You allowed $2 more for OpenContext (2026-12-26), so the hard cap is now $8.43. **$7.87 spent in all, $1.44 of it on OpenContext** (`python -m harness.shakedown budget`). The shakedown's runs are diagnostics only; no published result yet. The API key is in `.env`. |
@@ -898,7 +898,8 @@ Work top-down. Tick boxes and move items to §6 as they land.
 - [x] Two fixes sent to the active copy, `sgarcese/OpenContext`, on 2026-12-29 with the owner's yes: file names ([issue 66](https://github.com/sgarcese/OpenContext/issues/66), [pull request 67](https://github.com/sgarcese/OpenContext/pull/67)) and filters ([issue 68](https://github.com/sgarcese/OpenContext/issues/68), [pull request 69](https://github.com/sgarcese/OpenContext/pull/69)). Their automatic tests wait for a maintainer's go-ahead. Answer any review there:
   - **File names** (branch `fix/ckan-resource-names`, `names-issue.md`, `names-pr.md`): shows the names of 394 files now listed as "None" or "Unnamed". This is the fault that cost the most answers
   - **Filters** (branch `fix/ckan-filters`, `filters-issue.md`, `filters-pr.md`): one line that makes filters work. That copy goes from 30 to 35 of the first 40 checks
-- [ ] **You: say whether to publish.** That means pushing this branch and adding a short part to the README. The branch lists faults the maintainers haven't heard about, so they should hear first
+- [x] Published on 2026-12-31 with the owner's yes: the branch is online, in a pull request to `main`, and the README leads with the result
+- [ ] **You: look over the pull request, then say whether to merge it.** The README on the main page changes only then
 - [ ] Optional, about $0.15 of the $0.56 that is left: the same 60 questions on the City's copy with only the name fix, to show before and after
 - [ ] Tell the City that `UCR_PART` and `OFFENSE_CODE_GROUP` are empty in its crime files since 2019
 
@@ -1026,7 +1027,8 @@ Work top-down. Tick boxes and move items to §6 as they land.
 | 2026-12-29 | (this commit) | The two fixes went to `sgarcese/OpenContext`: issues 66 and 68, pull requests 67 and 69. The report links to them. 1,280 tests |
 | 2026-12-30 | `e6458ba`…`362c2f5` | Free models from other companies can now take the same test, with nothing spent. The first, Nemotron 3.5 Super VL, came out like Claude: 44, 49 and 0 of 51. The second, Particle-1, is running |
 | 2026-12-31 | `6c33dba` | Particle-1 finished: 48, 50 and 3 of 51. The report now compares three AIs, and files with no name trip up all of them. $0 spent |
-| 2026-12-31 | (this commit) | The owner's check of ten wrong answers is done: nine causes agreed, and their view on the tenth, polling places, is in the report. No score changed |
+| 2026-12-31 | `7b535de` | The owner's check of ten wrong answers is done: nine causes agreed, and their view on the tenth, polling places, is in the report. No score changed |
+| 2026-12-31 | (this commit) | Published: the README leads with the OpenContext result, and the branch goes to `main` by pull request |
 
 ---
 
