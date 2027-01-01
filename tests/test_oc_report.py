@@ -530,6 +530,8 @@ def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
         f"behind {sum(r['cause']['what'] == 'gave up' for r in questions + claims if r['cause'])} wrong answers, all with the active copy",
         f"the {sum(r['failed'] for r in questions + claims)} failed calls",
         f"{sum(not r['right'] for r in shaky)} of {len(shaky)}, against {sum(not r['right'] for r in clean)} of {len(clean)}",
+        "each copy would have one more right: {} and {} of 51".format(*(sum(ok or q == "polling-places-2022" for (s, q), ok in first.items() if s == setup) for setup in ("city", "active"))),
+        f"checked ten of the {len(causes['A']) + len(causes['B'])} wrong answers",
     ):
         assert said in report, said
 

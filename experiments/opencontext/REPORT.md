@@ -89,6 +89,8 @@ It did say that the files "are unlabeled, so I matched years by resource order a
 
 The table has 275 rows, one for each voting precinct, and many precincts vote in the same building. The AI found both numbers, 275 rows and 166 addresses, and handed in 275. Its explanation gives both, so a careful reader would still learn the right one. We mark the number it hands in.
 
+The owner of this repository thinks 275 is a fair answer too, because the City's own file lists 275 polling locations. It still counts as wrong here, because [the questions page](QUESTIONS.md) had named it as the easy mistake before the run. If it counted as right, each copy would have one more right: 47 and 50 of 51.
+
 ### Wrong: homicides, with the active copy
 
 > How many homicides were there in Boston in 2023?
@@ -237,7 +239,7 @@ We read what the two new AIs handed in for each wrong answer, but not every step
 - **Right answers come from code,** run on the City's live data that same day. No AI marks another. The day before, three fresh AI sessions, 20 questions each, had worked the answers out again without seeing ours, and 59 came out the same. [The questions page](QUESTIONS.md) says what happened with the other one. We then reworded five that could be read in two ways.
 - **Both copies saw the same data.** Every reply from the City's site was recorded, and the same request always got the same reply.
 - **The rules were fixed first:** the questions, what the AI is told, and what counts as right. [The plan](PLAN.md) lists every change made after that, and why.
-- **Who did what.** An AI assistant, Claude, wrote the questions, the code and this report, and read each wrong answer to find its cause. A fresh AI session then checked this page against the raw runs, and we corrected what it found. The owner of this repository chose the project, set the budget, and approved the design and the 60 questions. The owner's own check of ten of the causes is still to come.
+- **Who did what.** An AI assistant, Claude, wrote the questions, the code and this report, and read each wrong answer to find its cause. A fresh AI session then checked this page against the raw runs, and we corrected what it found. The owner of this repository chose the project, set the budget, and approved the design and the 60 questions. The owner also checked ten of the 29 wrong answers, drawn at random, and agreed with the cause we gave for nine, one of them after a second look at the City's data. The tenth is [polling places](#wrong-polling-places-with-both-copies).
 
 The main changes on the way:
 
