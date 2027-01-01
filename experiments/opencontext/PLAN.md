@@ -99,3 +99,9 @@ We didn't keep to the rule that every model that answers gets the practice. Twel
 - We read what it handed in for each of its nine wrong answers with a copy, which the rules above don't mention. They still get no causes.
 - Two questions lost one of their three tries because a reply broke off halfway. Both were answered on the next try. From now on such a request is simply sent again.
 - We had counted requests that came back "too busy" toward the 1,000 a day. OpenRouter took more after our count had reached 1,000, so it doesn't count them, and now we don't either.
+
+**After the second had run (2026-12-31).** Particle-1 answered all 60 questions on all three setups, on December 30 and 31.
+
+- About 4 in 10 of its requests failed, nearly all because its host was too busy. Each was sent again.
+- The first model's results were committed while it ran, so its first 56 answers were replayed from the saved replies under the new commit. All 56 came out the same, with the same calls to the tool.
+- We read what it handed in for each of its four wrong answers. They get no causes either.

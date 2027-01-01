@@ -537,21 +537,33 @@ def test_the_numbers_in_the_reports_own_sentences_match_too() -> None:
 def test_what_the_report_says_about_the_other_ais_matches_too() -> None:
     report, results = (PAPERS / "REPORT.md").read_text(encoding="utf-8"), json.loads((PAPERS / "results.json").read_text(encoding="utf-8"))
     assert all(oc_report.AIS[model].split(",")[0] in report for model in results["unfinished"])  # nobody is left out quietly
-    marks = [{(r["setup"], r["item"]): r["right"] for r in rows if r["kind"] != "cannot"} for rows in (results["questions"]["rows"], results["others"][0]["rows"])]
-    claude, nemotron = ({at for at, right in ai.items() if at[0] != "alone" and not right} for ai in marks)
-    unnamed = {(setup, item) for setup, item in nemotron if setup == "city" and item in oc_report.NAMELESS}
-    only = {setup: sum(marks[1][setup, item] and not marks[1][other, item] for s, item in marks[1] if s == setup) for setup, other in (("city", "active"), ("active", "city"))}
-    assert results["others"][0]["model"].startswith("nvidia/nemotron-3.5-super-vl") and unnamed <= claude
+    asked = {"Claude": results["questions"]["rows"], **{re.split("[ ,]", oc_report.AIS[ai["model"]])[0]: ai["rows"] for ai in results["others"]}}
+    assert list(asked) == ["Claude", "Nemotron", "Particle-1"]
+    rows = {ai: [r for r in all_60 if r["kind"] != "cannot"] for ai, all_60 in asked.items()}
+    right = {ai: {(r["setup"], r["item"]): r["right"] for r in these} for ai, these in rows.items()}
+    wrong = {ai: {at for at, ok in marks.items() if at[0] != "alone" and not ok} for ai, marks in right.items()}
+    score = {(ai, setup): sum(ok for (s, _), ok in marks.items() if s == setup) for ai, marks in right.items() for setup in ("alone", "city", "active")}
+    unnamed = {(ai, setup): sum(right[ai][setup, item] for item in oc_report.NAMELESS) for ai in asked for setup in ("city", "active")}
+    guessed = {(ai, setup): sum(r["setup"] == setup and not r["right"] and bool(r["said"]) and r["said"]["can_answer"] for r in rows[ai]) for ai in asked for setup in ("alone", "city", "active")}
+    by_question = {item: sum(right[ai]["active", item] - right[ai]["city", item] for ai in asked) for _, item in right["Claude"]}
+    better, worse = sum(n > 0 for n in by_question.values()), sum(n < 0 for n in by_question.values())
+    with_a_copy, on_its_own = ([n for (_, setup), n in score.items() if (setup == "alone") is alone] for alone in (False, True))
     for said in (
-        f"it got {len(unnamed)} of the {len(oc_report.NAMELESS)} questions wrong whose file has no name",
-        f"Claude gave {len(claude)} wrong answers with a copy. Nemotron got {len(nemotron & claude)} of those wrong as well",
-        f"{only['active']} questions came out right only with the active copy, and {only['city']} only with the City's",
-        f"about 1 time in {round(1 / oc_report.sign_test(only['active'], only['city']))}",
-        f"the right answers to {len({m['item'] for m in results['others'][0]['moved']})} questions had moved",
+        f"With it, each AI got {min(with_a_copy)} to {max(with_a_copy)} of the 51 right. Without it, {min(on_its_own)} to {max(on_its_own)}",
+        "the three AIs got {}, {} and {} of those right".format(*(unnamed[ai, "city"] for ai in asked)),
+        f"All {len(wrong['Particle-1'])} of Particle-1's wrong answers with a copy, and {len(wrong['Nemotron'] & wrong['Claude'])} of Nemotron's {len(wrong['Nemotron'])}, are ones Claude got wrong too",
+        "by {}, {} and {} questions".format(*(score[ai, "active"] - score[ai, "city"] for ai in asked)),
+        f"it did better on {better} questions and worse on {worse}, and chance alone gives a gap this big {oc_report.sign_test(better, worse):.0%} of the time",
+        f"Particle-1 gave {guessed['Particle-1', 'alone']} wrong answers, where Claude gave {guessed['Claude', 'alone']} and Nemotron {guessed['Nemotron', 'alone']}",
+        f"With either copy, no AI gave more than {max(n for (_, setup), n in guessed.items() if setup != 'alone')}",
     ):
         assert said in report, said
+    assert wrong["Particle-1"] <= wrong["Claude"] and {unnamed[ai, "active"] for ai in asked} == {len(oc_report.NAMELESS)}
+    assert {item for setup, item in set.intersection(*wrong.values()) if setup == "city"} == {"city-pay-change-2023-2024", "polling-places-2022"}
+    assert all(r["right"] for these in asked.values() for r in these if r["kind"] == "cannot" and r["setup"] != "alone")
+    assert [len({m["item"] for m in ai["moved"]}) for ai in results["others"]] == [2, 2] and "The right answers to 2 questions moved slightly" in report
     for quote in ("the yearly downloadable files are unnamed", "I could not map specific resources to 2023 and 2024"):
-        assert quote in report and any(r["said"] and quote in r["said"]["answer"] for r in results["others"][0]["rows"])
+        assert quote in report and any(r["said"] and quote in r["said"]["answer"] for r in asked["Nemotron"])
 
 
 def test_every_link_to_a_fault_goes_somewhere() -> None:

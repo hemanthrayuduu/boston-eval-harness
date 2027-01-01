@@ -12,7 +12,7 @@
 
 On its own, the AI was told that it had no access to data and should answer from what it knows. It couldn't search the web either. It mostly said it couldn't answer, which was honest.
 
-The AI is Claude Haiku 5.5, the cheapest current Claude model, so a stronger one may do better. The runs were made on December 26 and 27, 2026, and cost $1.44. A second AI, from another company, [came out about the same](#does-it-hold-for-another-ai).
+The AI is Claude Haiku 5.5, the cheapest current Claude model, so a stronger one may do better. The runs were made on December 26 and 27, 2026, and cost $1.44. Two free AIs from other companies [came out about the same](#does-it-hold-for-other-ais).
 
 There are two copies of the tool: the City's own, last changed in September 2026, and [`sgarcese/OpenContext`](https://github.com/sgarcese/OpenContext), which is still being worked on. We call that one the active copy. The gap between them here is small enough to be luck.
 
@@ -22,7 +22,7 @@ Nine of the 60 questions can't be answered from the City's data, and the right a
 
 1. **Files that have a name are listed as "None".** This is behind 4 of the 5 wrong answers with the City's copy. For 394 of its 1,282 files, the City keeps the name in a second field, and the tool reads only the first. Fifteen years of City pay then look the same, and the AI has to guess which is which.
 
-   In 10 of the 51 questions, the file it needed had no name: the City's copy got 6 of those right, and 40 of the other 41. The active copy has the same fault (it says "Unnamed"), but it also shows each file's link, which often has the year in it. It got all 10 right. When everything was asked a second time, the City's copy got 7 of those 10, one of them by luck: it used the 2025 file for 2024, and the two counts are almost the same.
+   In 10 of the 51 questions, the file it needed had no name: the City's copy got 6 of those right, and 40 of the other 41. The active copy has the same fault (it says "Unnamed"), but it also shows each file's link, which often has the year in it. It got all 10 right. When everything was asked a second time, the City's copy got 7 of those 10, one of them by luck: it used the 2025 file for 2024, and the two counts are almost the same. [Two other AIs](#does-it-hold-for-other-ais) missed some of the same files.
 
    **Fix:** a few lines of code. We [sent them to the active copy](https://github.com/sgarcese/OpenContext/pull/67) on December 29. We haven't run the AI with them yet.
 2. **Two columns in the City's crime files are empty.** They say what kind of crime each report is. They are filled in for 2015 to 2018 and empty since, and the dataset's page doesn't say so. By our reading, this is behind 11 of the 22 wrong answers in our [test on crime claims](#claims-about-crime). That section says how we decided.
@@ -212,25 +212,25 @@ Runs with a failed call did end wrong more often: 27 of 170, against 2 of 92. Ha
   On the nine that the data can't answer, the AI on its own said so for 6 the second time. With either copy it was all nine again.
 - **The City's data changes daily.** We worked out the right answers before the first run and again after the last, about a quarter of an hour later. None had changed, and they were the same the day before.
 
-## Does it hold for another AI?
+## Does it hold for other AIs?
 
-So far, yes. On December 29 and 30 we gave the same 60 questions to Nemotron 3.5 Super VL, a free model by NVIDIA. It got the same instructions, and the same code marked its answers.
+Yes, for the two we tried. Between December 29 and 31 we gave the same 60 questions to two free models from other companies: Nemotron 3.5 Super VL, by NVIDIA, and Particle-1, by Particle AI. They got the same instructions, and the same code marked their answers. [The plan](PLAN.md#other-ais-added-on-2026-12-29) says how we picked them.
 
 <!-- table:others -->
 | AI | On its own | With the City's copy | With the active copy | File has no name: City's copy | File has no name: active copy | Said so when the data can't answer |
 | --- | --- | --- | --- | --- | --- | --- |
 | Claude Haiku 5.5 | 1 of 51 | 46 of 51 | 49 of 51 | 6 of 10 | 10 of 10 | 7, 9 and 9 of 9 |
 | Nemotron 3.5 Super VL, by NVIDIA | 0 of 51 | 44 of 51 | 49 of 51 | 7 of 10 | 10 of 10 | 9, 9 and 9 of 9 |
+| Particle-1, by Particle AI | 3 of 51 | 48 of 51 | 50 of 51 | 8 of 10 | 10 of 10 | 6, 9 and 9 of 9 |
 <!-- /table -->
 
-- **The tool makes the same difference.** With it, about 9 in 10 right. Without it, none.
-- **Files with no name stop this AI too.** With the City's copy, it got 3 of the 10 questions wrong whose file has no name. Claude had got the same three wrong. For two of them it said why: "the yearly downloadable files are unnamed" about homes, and "I could not map specific resources to 2023 and 2024" about City pay. With the active copy, both AIs got all ten.
-- **They often fail in the same places.** Claude gave 7 wrong answers with a copy. Nemotron got 5 of those wrong as well.
-- **The active copy came out ahead again.** 6 questions came out right only with the active copy, and 1 only with the City's. That can still be luck: chance alone gives a gap this big about 1 time in 8.
+- **The tool makes the same difference.** With it, each AI got 44 to 50 of the 51 right. Without it, 0 to 3.
+- **Files with no name trip up all three.** In 10 of the questions, the file has no name. With the City's copy, the three AIs got 6, 7 and 8 of those right. With the active copy, which also shows each file's link, they all got all ten. Nemotron wrote why it gave up on two of them: "the yearly downloadable files are unnamed" about homes, and "I could not map specific resources to 2023 and 2024" about City pay.
+- **They go wrong in the same places.** All 4 of Particle-1's wrong answers with a copy, and 5 of Nemotron's 9, are ones Claude got wrong too. Two questions beat all three AIs with the City's copy: City pay, where the files have no names, and polling places, where they counted voting precincts instead.
+- **The active copy came out ahead each time,** by 3, 5 and 2 questions. That can still be luck. Taking the three AIs together, it did better on 7 questions and worse on 2, and chance alone gives a gap this big 18% of the time.
+- **With the tool, the guessing stops.** On its own, Particle-1 gave 22 wrong answers, where Claude gave 5 and Nemotron 3. With either copy, no AI gave more than 3, and all three said so every time the data can't answer.
 
-We read what it handed in for each wrong answer, but not every step it took, so these answers have no causes. Free models are limited to 1,000 requests a day, which is why this took two days. By the end, the right answers to 2 questions had moved slightly, because the City's data changes daily. Either value counted as right.
-
-A third AI, Particle-1 by Particle AI, is still being asked.
+We read what the two new AIs handed in for each wrong answer, but not every step they took, so these answers have no causes. Each took two days, because free models are limited to 1,000 requests a day and are often busy. The right answers to 2 questions moved slightly in that time, because the City's data changes daily. Either value counted as right.
 
 ## How it was done
 
@@ -248,7 +248,7 @@ The main changes on the way:
 
 ## Limits
 
-- **Two AIs, one setting each.** Others may do better, or go wrong in other ways. The causes on this page come from Claude's runs only. The assistant that built the test is a Claude model too, which is one more reason to let code do the marking.
+- **Three AIs, one setting each.** Others may do better, or go wrong in other ways. The causes on this page come from Claude's runs only. The assistant that built the test is a Claude model too, which is one more reason to let code do the marking.
 - **The questions are ours,** not taken from residents. We chose ones the City's data can answer, plus nine it can't. "9 in 10" is about questions like these, not about anything someone may ask. Of the 12 that ask for a list, 9 have ten items or fewer. The City's copy shows only ten rows at a time, and we didn't want that alone to decide the score.
 - **We check against the City's data,** not against the world. Where the City's table is wrong, so is our answer.
 - **Only the number or the list is marked.** Other things the AI says can be wrong. One right answer about 127 people shot in 2024 added that they were shot in "107 separate incidents". It was 102.
@@ -279,7 +279,7 @@ uv run python -m opencontext_eval.run questions       # the 60 questions: about 
 uv run python -m opencontext_eval.report score        # how your run did
 ```
 
-To ask a free model instead, add `--model` and its ID at OpenRouter to the last two, for example `--model nvidia/nemotron-3.5-super-vl:free`. That costs nothing and takes about 1,150 requests. OpenRouter [allows 50 a day](https://openrouter.ai/docs/api-reference/limits), or 1,000 once you have bought $10 of credit.
+To ask a free model instead, add `--model` and its ID at OpenRouter to the last two, for example `--model nvidia/nemotron-3.5-super-vl:free`. That costs nothing and takes about 1,200 requests. OpenRouter [allows 50 a day](https://openrouter.ai/docs/api-reference/limits), or 1,000 once you have bought $10 of credit.
 
 These write only to `runs/`, which is not in git. To check this page against the results kept here, run `uv run python -m opencontext_eval.report --check`.
 
