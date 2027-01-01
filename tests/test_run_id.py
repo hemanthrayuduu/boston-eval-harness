@@ -150,3 +150,23 @@ class TestShakedownPurpose:
         )
         with pytest.raises(ValueError, match="never published"):
             require_publishable(identity)
+
+
+class TestLiveData:
+    """A run against live data also records whose tools it used, and on which day."""
+
+    def test_run_ids_without_the_new_fields_are_what_they_were(self) -> None:
+        # Printed before the fields existed (2026-12-26). Every older run depends on it.
+        assert make_identity().run_id == "b9d18b706fbeca48d22b17c4af8c541e46dec6015ed1803b667d898b295625a7"
+
+    def test_the_copy_and_the_day_are_part_of_the_run_id(self) -> None:
+        ids = {make_identity(tool_source=copy, data_day=day).run_id
+               for copy in ("city@5549481", "active@fa3d7ff") for day in ("2026-12-26", "2026-12-27")}
+        assert len(ids | {make_identity().run_id}) == 5
+
+    def test_a_fixed_claude_id_may_be_published_and_an_alias_may_not(self) -> None:
+        """Anthropic documents these IDs, which carry no date, as fixed versions."""
+        claude = dict(provider="anthropic", temperature=None, effort="medium")
+        assert RunConfig(model="claude-haiku-5-5", **claude).publishable
+        with pytest.raises(ValidationError, match="not pinned"):
+            RunConfig(model="claude-opus-5", **claude)

@@ -189,7 +189,7 @@ def _post_chat_with_requests(url: str, payload: dict[str, Any], headers: dict[st
 
     try:
         response = requests.post(url, json=payload, headers=headers, timeout=timeout)
-    except (requests.Timeout, requests.ConnectionError) as err:
+    except (requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as err:
         raise ProviderError(f"transport failure: {err}", transient=True) from err
     if response.status_code >= 400:
         retry_after = response.headers.get("Retry-After")
@@ -218,7 +218,8 @@ class OpenAICompatibleModel:
     provider: str = "openrouter"
     base_url: str | None = None
     api_key: str | None = field(default=None, repr=False)
-    temperature: float = 0.0
+    temperature: float | None = 0.0
+    """None: not sent, so the model keeps the setting its maker chose."""
     seed: int | None = 0
     max_tokens: int = 8192
     """Room for reasoning models to think and still emit the tool call."""
@@ -237,11 +238,17 @@ class OpenAICompatibleModel:
         if preset.get("key_env") and not self.api_key:
             raise ValueError(f"no API key: set {preset['key_env']} in the environment or in .env")
 
+    @property
+    def _must_be_free(self) -> bool:
+        return self.provider == "openrouter" and self.model.endswith(":free")
+
     @staticmethod
     def _messages(messages: Sequence[Message]) -> list[dict[str, Any]]:
         out = []
         for m in messages:
             item: dict[str, Any] = {"role": m.role, "content": m.content}
+            if m.provider_content:
+                item["reasoning_details"] = list(m.provider_content)  # its own thinking, back unchanged
             if m.tool_calls:
                 item["tool_calls"] = [
                     {"id": t.id, "type": "function", "function": {"name": t.name, "arguments": json.dumps(t.arguments)}}
@@ -257,15 +264,18 @@ class OpenAICompatibleModel:
             "model": self.model,
             "messages": self._messages(messages),
             "tools": [t.as_function() for t in tools],
-            "temperature": self.temperature,
             "max_tokens": self.max_tokens,
         }
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
         if self.seed is not None:
             payload["seed"] = self.seed
         if tool_choice:
             payload["tool_choice"] = tool_choice
         if self.provider == "openrouter":
             payload["usage"] = {"include": True}
+        if self._must_be_free:
+            payload["provider"] = {"max_price": {"prompt": 0, "completion": 0}}  # with no free host left, OpenRouter refuses
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
@@ -299,14 +309,18 @@ class OpenAICompatibleModel:
                 args = {"_unparsed": raw}
             calls.append(ToolRequest(id=call.get("id") or uuid.uuid4().hex[:8], name=fn.get("name", ""), arguments=args))
         usage = data.get("usage") or {}
+        cost = float(usage.get("cost") or 0.0)
+        if self._must_be_free and cost > 0:
+            raise ProviderError(f"{self.model} should be free, and one request cost ${cost}: nothing more is sent", kind="quota_exhausted")
         return ModelResponse(
             content=message.get("content") or "",
             tool_calls=tuple(calls),
             model=data.get("model", self.model),
             tokens_in=int(usage.get("prompt_tokens") or 0),
             tokens_out=int(usage.get("completion_tokens") or 0),
-            cost_usd=float(usage.get("cost") or 0.0),
+            cost_usd=cost,
             response_id=data.get("id"),
             provider_fingerprint=data.get("provider") or data.get("system_fingerprint"),
             finish_reason=choice.get("finish_reason"),
+            provider_content=tuple(message.get("reasoning_details") or ()),
         )

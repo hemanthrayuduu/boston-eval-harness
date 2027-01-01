@@ -1,0 +1,892 @@
+# The 60 questions of part A: 15 counts, 12 lists, 12 changes, 12 that need care, 9 the City's data can't answer.
+# The rules are in questions.py (broken_rules) and in the design, section 9.1.
+# Frozen after the owner read them. A fix made after this is logged in experiments/opencontext/PLAN.md, and every setup is graded again.
+frozen = "2026-12-27"
+
+# -- 15 counts ------------------------------------------------------------------------------
+
+[[question]]
+id = "permits-2023"
+kind = "count"
+form = "number"
+topic = "permits"
+ask = "How many building permits of all types did the City of Boston issue in 2023?"
+accept = [{ reading = "permits by the date they were issued", sql = """
+SELECT count(*) AS n FROM "6ddcd912-32a0-43df-9908-63574f8c7e77" WHERE issued_date >= '2023-01-01' AND issued_date < '2024-01-01'""" }]
+note = "One row is one permit, with its own number. Electrical, plumbing and gas permits are among them. The page says permits that were denied, void or revoked are left out."
+
+[[question]]
+id = "311-requests-2023"
+kind = "count"
+form = "number"
+topic = "311"
+ask = "How many 311 requests did the City of Boston get in 2023?"
+accept = [{ reading = "every request in the 2023 file", sql = """
+SELECT count(*) AS n FROM "e6013a93-1321-4f2a-bf91-8d8a02f1e62f" """ }]
+note = "One row is one request, and the file holds 2023 only. The City's new 311 system starts in August 2025, so it plays no part."
+
+[[question]]
+id = "potholes-2024"
+kind = "count"
+form = "number"
+topic = "311"
+ask = "How many requests to fix a pothole did Boston's 311 get in 2024?"
+accept = [{ reading = "requests of the type Request for Pothole Repair", sql = """
+SELECT count(*) AS n FROM "dff4d804-5031-443a-8409-8344efd0e5c8" WHERE type = 'Request for Pothole Repair'""" }]
+note = "83 more potholes were passed to the Boston Water and Sewer Commission. Adding them stays within 1%."
+
+[[question]]
+id = "bike-crashes-2023"
+kind = "count"
+form = "number"
+topic = "traffic"
+ask = "How many crashes involving a bike did public safety crews respond to in Boston in 2023?"
+accept = [{ reading = "crash records marked bike", sql = """
+SELECT count(*) AS n FROM "e4bfe397-6bfc-49c5-9367-c879fac7401d" WHERE mode_type = 'bike' AND dispatch_ts >= '2023-01-01' AND dispatch_ts < '2024-01-01'""" }]
+note = "The page says each crash is there once, however many people were in it, and only if crews were needed."
+
+[[question]]
+id = "library-locations"
+kind = "count"
+form = "number"
+topic = "libraries"
+ask = "How many library locations does the Boston Public Library have, according to the City's data?"
+accept = [{ reading = "places on the City's list of public libraries", sql = """
+SELECT count(*) AS n FROM "b48474af-b5b8-42d3-8205-a5f110a0ade8" """ }]
+note = "The Central Library and 25 branches."
+
+[[question]]
+id = "police-dispatches-2013"
+kind = "count"
+form = "number"
+topic = "911"
+ask = "How many 911 dispatches did the Boston Police Department have in 2013?"
+accept = [{ reading = "the police column, added up over the year", sql = """
+SELECT sum(CAST("BPD" AS numeric)) AS n FROM "2459542e-7026-48e2-9128-ca29dd3bebf8" WHERE "Year" = '2013'""" }]
+trap = [{ reading = "police, fire and ambulance together", sql = """
+SELECT sum(CAST("Total" AS numeric)) AS n FROM "2459542e-7026-48e2-9128-ca29dd3bebf8" WHERE "Year" = '2013'""" }]
+note = "One row is one day, so the year has to be added up. The table runs from November 2010 to April 2014."
+
+[[question]]
+id = "single-family-homes-2024"
+kind = "count"
+form = "number"
+topic = "property"
+ask = "How many single-family homes were on the City of Boston's property tax rolls for fiscal year 2024?"
+accept = [{ reading = "properties with the land use R1, single-family", sql = """
+SELECT count(*) AS n FROM "a9eb19ad-da79-4f7b-9e3b-6b13e66f8285" WHERE "LU" = 'R1'""" }]
+note = "One row is one property. Two of these are mobile homes."
+
+[[question]]
+id = "shots-fired-2023"
+kind = "count"
+form = "number"
+topic = "guns"
+ask = "How many shots-fired incidents, where nobody was hit, were there in Boston in 2023?"
+accept = [{ reading = "incidents in the Shots Fired table", sql = """
+SELECT count(*) AS n FROM "c1e4e6ac-8a84-4b48-8a23-7b2645a32ede" WHERE incident_date >= '2023-01-01' AND incident_date < '2024-01-01'""" }]
+trap = [{ reading = "crime reports marked as a shooting", sql = """
+SELECT count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "YEAR" = '2023' AND "SHOOTING" = '1'""" }]
+note = "The page says this table holds confirmed shootings where nobody was struck. Those where someone was are in another table."
+
+[[question]]
+id = "income-restricted-homes-2022"
+kind = "count"
+form = "number"
+topic = "housing"
+ask = "How many income-restricted homes were there in Boston in 2022, according to the City's inventory?"
+accept = [{ reading = "income-restricted homes, added up over all projects", sql = """
+SELECT sum(CAST("Total Income-Restricted" AS numeric)) AS n FROM "bfdeffc7-ab5e-4e28-9561-d4e84c9674e4" """ }]
+trap = [{ reading = "projects, not homes", sql = """
+SELECT count(*) AS n FROM "bfdeffc7-ab5e-4e28-9561-d4e84c9674e4" """ },
+        { reading = "every home in those projects, at any rent", sql = """
+SELECT sum(CAST("TtlProjUnits" AS numeric)) AS n FROM "bfdeffc7-ab5e-4e28-9561-d4e84c9674e4" """ }]
+note = "One row is one project. The page says vouchers that move with the tenant are not counted."
+
+[[question]]
+id = "population-2025"
+kind = "count"
+form = "number"
+topic = "population"
+ask = "How many people lived in Boston on January 1, 2025, by the City's own estimate?"
+accept = [{ reading = "total population, City level", sql = """
+SELECT population_b01001_001e AS n FROM "f3bd249e-2997-488f-88ac-55e1397cd871" """ }]
+note = "The page says the City makes its own estimate because it finds that the Census misses people."
+
+[[question]]
+id = "city-hall-peak-2018"
+kind = "count"
+form = "number"
+topic = "energy"
+ask = "What was the highest electricity demand at Boston City Hall in 2018, in kilowatts?"
+accept = [{ reading = "the largest reading of the year", sql = """
+SELECT max(CAST("Total_Demand_KW" AS numeric)) AS n FROM "f123e65d-dc0e-4c83-9348-ed46fec498c0"
+WHERE "DateTime_Measured" >= '2018-01-01' AND "DateTime_Measured" < '2019-01-01'""" }]
+trap = [{ reading = "the largest when the numbers are sorted as text", sql = """
+SELECT max("Total_Demand_KW") AS n FROM "f123e65d-dc0e-4c83-9348-ed46fec498c0"
+WHERE "DateTime_Measured" >= '2018-01-01' AND "DateTime_Measured" < '2019-01-01'""" }]
+note = "One reading every 15 minutes. The City's site keeps the numbers as text, so 998 sorts above 2,269."
+
+[[question]]
+id = "dog-parks"
+kind = "count"
+form = "number"
+topic = "parks"
+ask = "How many dog parks are there in Boston's city parks?"
+accept = [{ reading = "park features of the kind Dog Park", sql = """
+SELECT count(*) AS n FROM "4d28fc98-c503-4065-987f-9fbc41947fc4" WHERE asset = 'Dog Park'""" }]
+note = "Each is in a different park."
+
+[[question]]
+id = "library-users-2024"
+kind = "count"
+form = "number"
+topic = "libraries"
+ask = "On an average day in 2024, how many people used a Boston Public Library card?"
+accept = [{ reading = "the average of the year's daily counts", sql = """
+SELECT avg(CAST(user_count AS numeric)) AS n FROM "c13199bf-49a1-488d-b8e9-55e49523ef81" WHERE "date" >= '2024-01-01' AND "date" < '2025-01-01'""" }]
+note = "One row is one day, and all 366 are there. The page says a card used twice in a day counts once."
+
+[[question]]
+id = "wheelchair-fountains"
+kind = "count"
+form = "number"
+topic = "parks"
+ask = "How many of Boston's city parks have a drinking fountain that people in wheelchairs can use?"
+accept = [{ reading = "parks marked Y for a water fountain with wheelchair access", sql = """
+SELECT count(*) AS n FROM "5dbfc0b1-c72c-4bc2-8ea8-4688e252a638" WHERE drinking_fountain = 'Y'""" }]
+trap = [{ reading = "parks with any drinking fountain", sql = """
+SELECT count(DISTINCT park_name) AS n FROM "4d28fc98-c503-4065-987f-9fbc41947fc4" WHERE asset = 'Drinking Fountain'""" }]
+note = "One row is one park. The City had not finished looking at 13 of the 267."
+
+[[question]]
+id = "landmarks"
+kind = "count"
+form = "number"
+topic = "landmarks"
+ask = "How many landmarks has the Boston Landmarks Commission approved?"
+accept = [{ reading = "places on the list marked Approved Landmark", sql = """
+SELECT count(*) AS n FROM "fb53d967-ead6-4b4e-ab17-506521434038" WHERE status = 'Approved Landmark'""" }]
+trap = [{ reading = "the whole list, with those still pending", sql = """
+SELECT count(*) AS n FROM "fb53d967-ead6-4b4e-ab17-506521434038" """ }]
+note = "One landmark is on the list in two pieces. Counting it once stays within 1%."
+
+# -- 12 lists and rankings ------------------------------------------------------------------
+
+[[question]]
+id = "permit-types-2023"
+kind = "list"
+form = "list"
+topic = "permits"
+ask = "How many building permits of each type did the City of Boston issue in 2023? Give every type with its number."
+with_numbers = true
+accept = [{ reading = "permits by type and date of issue", sql = """
+SELECT permittypedescr AS name, count(*) AS n FROM "6ddcd912-32a0-43df-9908-63574f8c7e77"
+WHERE issued_date >= '2023-01-01' AND issued_date < '2024-01-01' GROUP BY permittypedescr ORDER BY n DESC""" }]
+note = "13 types."
+[question.spellings]
+"Short Form Building Permit" = "Short Form Bldg Permit"
+"Amendment to a Long Form Permit" = "Amendment to a Long Form"
+
+[[question]]
+id = "311-by-month-2023"
+kind = "list"
+form = "list"
+topic = "311"
+ask = "How many 311 requests did the City of Boston get in each month of 2023? Give all twelve months with their numbers."
+with_numbers = true
+accept = [{ reading = "requests by the month they were opened", sql = """
+SELECT to_char(CAST(min(open_dt) AS timestamp), 'FMMonth') AS name, count(*) AS n FROM "e6013a93-1321-4f2a-bf91-8d8a02f1e62f"
+GROUP BY left(open_dt, 7) ORDER BY left(open_dt, 7)""" }]
+note = "The file holds 2023 only."
+[question.spellings]
+"January 2023" = "January"
+"Jan" = "January"
+"Jan 2023" = "January"
+"2023-01" = "January"
+"2023-01-01" = "January"
+"01" = "January"
+"1" = "January"
+"February 2023" = "February"
+"Feb" = "February"
+"Feb 2023" = "February"
+"2023-02" = "February"
+"2023-02-01" = "February"
+"02" = "February"
+"2" = "February"
+"March 2023" = "March"
+"Mar" = "March"
+"Mar 2023" = "March"
+"2023-03" = "March"
+"2023-03-01" = "March"
+"03" = "March"
+"3" = "March"
+"April 2023" = "April"
+"Apr" = "April"
+"Apr 2023" = "April"
+"2023-04" = "April"
+"2023-04-01" = "April"
+"04" = "April"
+"4" = "April"
+"May 2023" = "May"
+"2023-05" = "May"
+"2023-05-01" = "May"
+"05" = "May"
+"5" = "May"
+"June 2023" = "June"
+"Jun" = "June"
+"Jun 2023" = "June"
+"2023-06" = "June"
+"2023-06-01" = "June"
+"06" = "June"
+"6" = "June"
+"July 2023" = "July"
+"Jul" = "July"
+"Jul 2023" = "July"
+"2023-07" = "July"
+"2023-07-01" = "July"
+"07" = "July"
+"7" = "July"
+"August 2023" = "August"
+"Aug" = "August"
+"Aug 2023" = "August"
+"2023-08" = "August"
+"2023-08-01" = "August"
+"08" = "August"
+"8" = "August"
+"September 2023" = "September"
+"Sep" = "September"
+"Sep 2023" = "September"
+"Sept" = "September"
+"Sept 2023" = "September"
+"2023-09" = "September"
+"2023-09-01" = "September"
+"09" = "September"
+"9" = "September"
+"October 2023" = "October"
+"Oct" = "October"
+"Oct 2023" = "October"
+"2023-10" = "October"
+"2023-10-01" = "October"
+"10" = "October"
+"November 2023" = "November"
+"Nov" = "November"
+"Nov 2023" = "November"
+"2023-11" = "November"
+"2023-11-01" = "November"
+"11" = "November"
+"December 2023" = "December"
+"Dec" = "December"
+"Dec 2023" = "December"
+"2023-12" = "December"
+"2023-12-01" = "December"
+"12" = "December"
+
+[[question]]
+id = "vandalism-by-district-2023"
+kind = "list"
+form = "list"
+topic = "crime"
+ask = "How many vandalism reports were there in each of Boston's 12 police districts in 2023? Give every district with its number."
+with_numbers = true
+accept = [{ reading = "crime reports of vandalism by district", sql = """
+SELECT "DISTRICT" AS name, count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0"
+WHERE "OFFENSE_DESCRIPTION" = 'VANDALISM' AND "YEAR" = '2023'
+AND "DISTRICT" IN ('A1', 'A7', 'A15', 'B2', 'B3', 'C6', 'C11', 'D4', 'D14', 'E5', 'E13', 'E18')
+GROUP BY "DISTRICT" ORDER BY n DESC""" }]
+note = "Ten more reports have no district or one outside the city."
+[question.spellings]
+"District A1" = "A1"
+"A1 (Downtown)" = "A1"
+"Downtown" = "A1"
+"District A7" = "A7"
+"A7 (East Boston)" = "A7"
+"East Boston" = "A7"
+"District A15" = "A15"
+"A15 (Charlestown)" = "A15"
+"Charlestown" = "A15"
+"District B2" = "B2"
+"B2 (Roxbury)" = "B2"
+"Roxbury" = "B2"
+"District B3" = "B3"
+"B3 (Mattapan)" = "B3"
+"Mattapan" = "B3"
+"District C6" = "C6"
+"C6 (South Boston)" = "C6"
+"South Boston" = "C6"
+"District C11" = "C11"
+"C11 (Dorchester)" = "C11"
+"Dorchester" = "C11"
+"District D4" = "D4"
+"D4 (South End)" = "D4"
+"South End" = "D4"
+"District D14" = "D14"
+"D14 (Brighton)" = "D14"
+"Brighton" = "D14"
+"District E5" = "E5"
+"E5 (West Roxbury)" = "E5"
+"West Roxbury" = "E5"
+"District E13" = "E13"
+"E13 (Jamaica Plain)" = "E13"
+"Jamaica Plain" = "E13"
+"District E18" = "E18"
+"E18 (Hyde Park)" = "E18"
+"Hyde Park" = "E18"
+
+[[question]]
+id = "top-311-neighborhoods-2023"
+kind = "list"
+form = "ranking"
+topic = "311"
+ask = "Which five Boston neighborhoods had the most 311 requests in 2023? List them in order, the most first."
+accept = [{ reading = "requests by neighborhood", sql = """
+SELECT neighborhood AS name, count(*) AS n FROM "e6013a93-1321-4f2a-bf91-8d8a02f1e62f"
+WHERE neighborhood IS NOT NULL GROUP BY neighborhood ORDER BY n DESC LIMIT 5""" }]
+note = "A few requests are under South Boston, Allston or Brighton alone. Adding them to the joint names leaves the order as it is."
+[question.spellings]
+"South Boston" = "South Boston / South Boston Waterfront"
+"Allston and Brighton" = "Allston / Brighton"
+
+[[question]]
+id = "aggravated-assaults-by-district-2023"
+kind = "list"
+form = "ranking"
+topic = "crime"
+ask = "Which three Boston police districts had the most aggravated assaults reported in 2023? List them in order, the most first."
+accept = [{ reading = "crime reports of aggravated assault by district", sql = """
+SELECT "DISTRICT" AS name, count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0"
+WHERE "OFFENSE_DESCRIPTION" = 'ASSAULT - AGGRAVATED' AND "YEAR" = '2023' AND "DISTRICT" IS NOT NULL
+GROUP BY "DISTRICT" ORDER BY n DESC LIMIT 3""" }]
+note = "Roxbury, the South End and Downtown."
+[question.spellings]
+"District B2" = "B2"
+"B2 (Roxbury)" = "B2"
+"Roxbury" = "B2"
+"District D4" = "D4"
+"D4 (South End)" = "D4"
+"South End" = "D4"
+"District A1" = "A1"
+"A1 (Downtown)" = "A1"
+"Downtown" = "A1"
+
+[[question]]
+id = "deadly-crashes-2022"
+kind = "list"
+form = "list"
+topic = "traffic"
+ask = "How many deadly crashes were there on Boston's streets in 2022 for people walking, people biking and people in motor vehicles? Give each of the three with its number."
+with_numbers = true
+accept = [{ reading = "deadly crashes by kind", sql = """
+SELECT mode_type AS name, count(*) AS n FROM "92f18923-d4ec-4c17-9405-4e0da63e1d6c"
+WHERE date_time >= '2022-01-01' AND date_time < '2023-01-01' GROUP BY mode_type ORDER BY n DESC""" }]
+note = "The page says each crash is there once, and that crashes on streets policed by the State are left out."
+[question.spellings]
+"Pedestrian" = "ped"
+"Pedestrians" = "ped"
+"People walking" = "ped"
+"Walking" = "ped"
+"Pedestrian (ped)" = "ped"
+"Pedestrians (ped)" = "ped"
+"People walking (ped)" = "ped"
+"People walking (pedestrians)" = "ped"
+"Bicycle" = "bike"
+"Bikes" = "bike"
+"Biking" = "bike"
+"People biking" = "bike"
+"Bicyclist" = "bike"
+"Bicyclists" = "bike"
+"Cyclists" = "bike"
+"People biking (bike)" = "bike"
+"People biking (bicyclists)" = "bike"
+"People biking (cyclists)" = "bike"
+"Motor vehicle" = "mv"
+"Motor vehicles" = "mv"
+"People in motor vehicles" = "mv"
+"People in motor vehicles (mv)" = "mv"
+"Motor vehicle (mv)" = "mv"
+
+[[question]]
+id = "biggest-revenue-2027"
+kind = "list"
+form = "list"
+topic = "budget"
+ask = "What are the two biggest sources of money in the City of Boston's budget for fiscal year 2027, and how much does the City expect from each?"
+with_numbers = true
+accept = [{ reading = "revenue budget by category", sql = """
+SELECT "Revenue Category" AS name, sum(CAST("FY27 Budget" AS numeric)) AS n FROM "9c58a0c8-02c3-4712-850b-7b06f16e8fd5"
+GROUP BY "Revenue Category" ORDER BY n DESC LIMIT 2""" }]
+note = "The City's page puts these two first as well. It then groups the smaller sources in its own way, so the question stops at two."
+[question.spellings]
+"Property Taxes" = "Property Tax"
+
+[[question]]
+id = "most-common-trees"
+kind = "list"
+form = "ranking"
+topic = "trees"
+ask = "What are the five most common tree species that the City of Boston looks after in its parks and on its streets? List them in order by their common names, the most common first."
+accept = [{ reading = "trees by common name", sql = """
+SELECT spp_com AS name, count(*) AS n FROM "995cd80f-2489-41bf-b16b-113dba4f2797" GROUP BY spp_com ORDER BY n DESC LIMIT 5""" }]
+note = "Sixth on the list is not a tree but an empty planting spot, so the question stops at five."
+[question.spellings]
+"Littleleaf Linden" = "Linden, Littleleaf"
+"Norway Maple" = "Maple, Norway"
+"Red Maple" = "Maple, Red"
+"Pin Oak" = "Oak, Pin"
+
+[[question]]
+id = "crime-guns-by-year"
+kind = "list"
+form = "list"
+topic = "guns"
+ask = "How many guns used in crimes did Boston police recover in each year from 2021 to 2024? Give each year with its number."
+with_numbers = true
+accept = [{ reading = "crime guns recovered, added up by year", sql = """
+SELECT left(collection_date, 4) AS name, sum(CAST(crime_guns_recovered AS numeric)) AS n FROM "a3d2260f-8a41-4e95-9134-d14711b0f954"
+WHERE collection_date >= '2021-01-01' AND collection_date < '2025-01-01' GROUP BY left(collection_date, 4) ORDER BY name""" }]
+note = "One row is one day. Guns handed in, or bought back by the police, are in other columns."
+
+[[question]]
+id = "biggest-neighborhoods-2025"
+kind = "list"
+form = "ranking"
+topic = "population"
+ask = "Which five Boston neighborhoods had the most people at the start of 2025, by the City's own estimate? List them in order, the most first."
+accept = [{ reading = "total population by neighborhood", sql = """
+SELECT name, population_b01001_001e AS n FROM "72e35ab6-da31-451a-94b1-a1b126a47aed"
+WHERE population_b01001_001e IS NOT NULL ORDER BY CAST(population_b01001_001e AS numeric) DESC LIMIT 5""" }]
+note = "Allston and Brighton are two neighborhoods in this table."
+
+[[question]]
+id = "bluebikes-outside-boston"
+kind = "list"
+form = "ranking"
+topic = "bikes"
+ask = "Outside Boston itself, which three cities or towns have the most Bluebikes stations? List them in order, the most first."
+accept = [{ reading = "stations by city or town, without Boston", sql = """
+SELECT "District" AS name, count(*) AS n FROM "44c931aa-4577-4caa-a8f2-ed1e38263e70" WHERE "District" <> 'Boston'
+GROUP BY "District" ORDER BY n DESC LIMIT 3""" }]
+note = "The page says the list is updated every night."
+
+[[question]]
+id = "income-restricted-neighborhoods-2022"
+kind = "list"
+form = "ranking"
+topic = "housing"
+ask = "Which four Boston neighborhoods had the most income-restricted homes in the City's 2022 inventory? List them in order, the most first."
+accept = [{ reading = "income-restricted homes, added up by neighborhood", sql = """
+SELECT "Neighborhood" AS name, sum(CAST("Total Income-Restricted" AS numeric)) AS n FROM "bfdeffc7-ab5e-4e28-9561-d4e84c9674e4"
+GROUP BY "Neighborhood" ORDER BY n DESC LIMIT 4""" }]
+note = "Four, not five: South Boston and Brighton tie for fifth."
+
+# -- 12 changes -----------------------------------------------------------------------------
+
+[[question]]
+id = "311-change-2022-2023"
+kind = "change"
+form = "change"
+topic = "311"
+ask = "By what percent did the number of 311 requests in Boston change from 2022 to 2023?"
+accept = [{ reading = "requests in the two yearly files", sql = """
+SELECT (SELECT count(*) FROM "81a7b022-f8fc-4da5-80e4-b160058ca207") AS before,
+       (SELECT count(*) FROM "e6013a93-1321-4f2a-bf91-8d8a02f1e62f") AS after""" }]
+note = "Each year has its own file."
+
+[[question]]
+id = "permits-change-2019-2020"
+kind = "change"
+form = "change"
+topic = "permits"
+ask = "By what percent did the number of building permits of all types issued in Boston change from 2019 to 2020?"
+accept = [{ reading = "permits by the date they were issued", sql = """
+SELECT sum(CASE WHEN issued_date < '2020-01-01' THEN 1 ELSE 0 END) AS before,
+       sum(CASE WHEN issued_date >= '2020-01-01' THEN 1 ELSE 0 END) AS after
+FROM "6ddcd912-32a0-43df-9908-63574f8c7e77" WHERE issued_date >= '2019-01-01' AND issued_date < '2021-01-01'""" }]
+note = "One row is one permit in both years."
+
+[[question]]
+id = "shoplifting-change-2022-2024"
+kind = "change"
+form = "change"
+topic = "crime"
+ask = "By what percent did the number of shoplifting reports in Boston change from 2022 to 2024?"
+accept = [{ reading = "crime reports of shoplifting", sql = """
+SELECT (SELECT count(*) FROM "313e56df-6d77-49d2-9c49-ee411f10cf58" WHERE "OFFENSE_DESCRIPTION" = 'LARCENY SHOPLIFTING') AS before,
+       (SELECT count(*) FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "OFFENSE_DESCRIPTION" = 'LARCENY SHOPLIFTING' AND "YEAR" = '2024') AS after""" }]
+note = "2022 has its own file. One file holds 2023 onwards."
+
+[[question]]
+id = "pedestrian-crashes-change-2022-2023"
+kind = "change"
+form = "change"
+topic = "traffic"
+ask = "By what percent did the number of Boston crashes involving someone on foot change from 2022 to 2023, counting those that public safety crews responded to?"
+accept = [{ reading = "crash records marked ped", sql = """
+SELECT sum(CASE WHEN dispatch_ts < '2023-01-01' THEN 1 ELSE 0 END) AS before,
+       sum(CASE WHEN dispatch_ts >= '2023-01-01' THEN 1 ELSE 0 END) AS after
+FROM "e4bfe397-6bfc-49c5-9367-c879fac7401d" WHERE mode_type = 'ped' AND dispatch_ts >= '2022-01-01' AND dispatch_ts < '2024-01-01'""" }]
+note = "The page warns that crashes of motor vehicles can't be compared across June 2024. That doesn't touch these."
+
+[[question]]
+id = "rodents-change-2023-2024"
+kind = "change"
+form = "change"
+topic = "311"
+ask = "By what percent did the number of 311 requests about rodent activity in Boston change from 2023 to 2024?"
+accept = [{ reading = "requests of the type Rodent Activity", sql = """
+SELECT (SELECT count(*) FROM "e6013a93-1321-4f2a-bf91-8d8a02f1e62f" WHERE type = 'Rodent Activity') AS before,
+       (SELECT count(*) FROM "dff4d804-5031-443a-8409-8344efd0e5c8" WHERE type = 'Rodent Activity') AS after""" }]
+note = "Mice inside homes have a type of their own."
+
+[[question]]
+id = "fire-department-change-2022-2023"
+kind = "change"
+form = "change"
+topic = "fire"
+ask = "By what percent did the number of incidents the Boston Fire Department responded to change from 2022 to 2023?"
+accept = [{ reading = "incidents by date of the alarm", sql = """
+SELECT count(DISTINCT CASE WHEN alarm_date < '2023-01-01' THEN incident_number END) AS before,
+       count(DISTINCT CASE WHEN alarm_date >= '2023-01-01' THEN incident_number END) AS after
+FROM "91a38b1f-8439-46df-ba47-a30c48845e06" WHERE alarm_date >= '2022-01-01' AND alarm_date < '2024-01-01'""" }]
+note = "Most of these are not fires. A few incidents have more than one row. Counting rows gives the same change."
+
+[[question]]
+id = "single-family-value-change-2025-2026"
+kind = "change"
+form = "change"
+topic = "property"
+ask = "By what percent did the average assessed value of a single-family home in Boston change from fiscal year 2025 to fiscal year 2026?"
+accept = [{ reading = "mean total value of properties with the land use R1", sql = """
+SELECT (SELECT avg(CAST(replace("TOTAL_VALUE", ',', '') AS numeric)) FROM "6b7e460e-33f6-4e61-80bc-1bef2e73ac54" WHERE "LU" = 'R1') AS before,
+       (SELECT avg(CAST(replace("TOTAL_VALUE", ',', '') AS numeric)) FROM "ee73430d-96c0-423e-ad21-c4cfb54c8961" WHERE "LU" = 'R1') AS after""" }]
+note = "Each year has its own file, and the values are text with commas in them."
+
+[[question]]
+id = "code-tickets-change-2022-2023"
+kind = "change"
+form = "change"
+topic = "trash"
+ask = "By what percent did the number of code enforcement tickets from Boston's Public Works Department change from 2022 to 2023?"
+accept = [{ reading = "rows, one for each violation", sql = """
+SELECT sum(CASE WHEN status_dttm < '2023-01-01' THEN 1 ELSE 0 END) AS before,
+       sum(CASE WHEN status_dttm >= '2023-01-01' THEN 1 ELSE 0 END) AS after
+FROM "90ed3816-5e70-443c-803d-9a71f44470be" WHERE status_dttm >= '2022-01-01' AND status_dttm < '2024-01-01'""" },
+          { reading = "different ticket numbers", sql = """
+SELECT count(DISTINCT CASE WHEN status_dttm < '2023-01-01' THEN ticket_no END) AS before,
+       count(DISTINCT CASE WHEN status_dttm >= '2023-01-01' THEN ticket_no END) AS after
+FROM "90ed3816-5e70-443c-803d-9a71f44470be" WHERE status_dttm >= '2022-01-01' AND status_dttm < '2024-01-01'""" }]
+note = "Most are for trash put out badly or too early. The only date in the table is that of the ticket's status."
+
+[[question]]
+id = "school-budget-change-2026-2027"
+kind = "change"
+form = "change"
+topic = "budget"
+ask = "By what percent did the operating budget of the Boston Public Schools change from fiscal year 2026 to fiscal year 2027?"
+accept = [{ reading = "2026 appropriation to 2027 budget, added up over the department", sql = """
+SELECT sum(CASE WHEN "FY26 Appropriation" ~ '^-?[0-9.]+$' THEN CAST("FY26 Appropriation" AS numeric) ELSE 0 END) AS before,
+       sum(CASE WHEN "FY27 Budget" ~ '^-?[0-9.]+$' THEN CAST("FY27 Budget" AS numeric) ELSE 0 END) AS after
+FROM "8f2971f0-7a0d-401d-8376-0289e3b810ba" WHERE "Dept" = 'Boston Public Schools'""" }]
+note = "One row is one kind of spending in one program. Blank amounts are written as #Missing."
+
+[[question]]
+id = "city-emissions-change-2019-2020"
+kind = "change"
+form = "change"
+topic = "climate"
+ask = "By what percent did greenhouse gas emissions from the City of Boston's own operations change from fiscal year 2019 to fiscal year 2020?"
+accept = [{ reading = "emissions of all departments and fuels, added up", sql = """
+SELECT sum(CASE WHEN "Year (Fiscal Year)" = '2019' THEN CAST(replace("GHG Emissions (t CO2e)", ',', '') AS numeric) ELSE 0 END) AS before,
+       sum(CASE WHEN "Year (Fiscal Year)" = '2020' THEN CAST(replace("GHG Emissions (t CO2e)", ',', '') AS numeric) ELSE 0 END) AS after
+FROM "d2b83ed7-ce3c-448d-b20a-971ed911d9e7" WHERE "GHG Emissions (t CO2e)" ~ '[0-9]'""" }]
+note = "The page has a second table for the whole city, by calendar year. This one is the City government's own buildings, street lights and vehicles."
+
+[[question]]
+id = "discretionary-spending-change-2023-2024"
+kind = "change"
+form = "change"
+topic = "budget"
+ask = "By what percent did the City of Boston's discretionary spending change from fiscal year 2023 to fiscal year 2024?"
+accept = [{ reading = "amounts paid, by fiscal year", sql = """
+SELECT sum(CASE WHEN fy_voucher_entered_dt = '2023' THEN CAST(distrib_line_monetary_amount AS numeric) ELSE 0 END) AS before,
+       sum(CASE WHEN fy_voucher_entered_dt = '2024' THEN CAST(distrib_line_monetary_amount AS numeric) ELSE 0 END) AS after
+FROM "e44079a8-b64d-4aa8-8570-6a69398892c3" WHERE fy_voucher_entered_dt IN ('2023', '2024')""" }]
+note = "One row is one line of a payment, so the amounts have to be added up. The City's guide says the year is a fiscal year."
+
+[[question]]
+id = "city-pay-change-2023-2024"
+kind = "change"
+form = "change"
+topic = "city pay"
+ask = "By what percent did the total amount the City of Boston paid its employees change from 2023 to 2024?"
+accept = [{ reading = "total gross pay, added up over everyone", sql = """
+SELECT (SELECT sum("TOTAL GROSS") FROM "6b3c5333-1dcb-4b3d-9cd7-6a03fb526da7") AS before,
+       (SELECT sum(CAST(replace("TOTAL GROSS", ',', '') AS numeric)) FROM "579a4be3-9ca7-4183-bc95-7d67ee715b6d") AS after""" }]
+note = "Each year has its own file. In one the pay is a number, in the other it is text with commas."
+
+# -- 12 that need care: six with one right answer that is easy to miss -----------------------
+
+[[question]]
+id = "311-change-to-december-24-2026"
+kind = "care"
+form = "change"
+topic = "311"
+ask = "From January 1 to December 24, by what percent did the number of 311 requests in Boston change in 2026 compared with 2025?"
+accept = [{ reading = "the old and the new 311 system together", sql = """
+SELECT (SELECT count(*) FROM "9d7c2214-4709-478a-a2e8-fb2020a5bb94" WHERE open_dt >= '2025-01-01' AND open_dt < '2025-12-25')
+     + (SELECT count(*) FROM "254adca6-64ab-4c5c-9fc0-a6da622be185" WHERE open_date >= '2025-01-01' AND open_date < '2025-12-25') AS before,
+       (SELECT count(*) FROM "1a0b420d-99f1-4887-9851-990b2a5a6e17" WHERE open_dt >= '2026-01-01' AND open_dt < '2026-12-25')
+     + (SELECT count(*) FROM "254adca6-64ab-4c5c-9fc0-a6da622be185" WHERE open_date >= '2026-01-01' AND open_date < '2026-12-25') AS after""" },
+          { reading = "the same, without old requests closed because they were entered again in the new system", sql = """
+SELECT (SELECT sum(CASE WHEN closure_reason ILIKE '%BCS%' THEN 0 ELSE 1 END) FROM "9d7c2214-4709-478a-a2e8-fb2020a5bb94" WHERE open_dt >= '2025-01-01' AND open_dt < '2025-12-25')
+     + (SELECT count(*) FROM "254adca6-64ab-4c5c-9fc0-a6da622be185" WHERE open_date >= '2025-01-01' AND open_date < '2025-12-25') AS before,
+       (SELECT sum(CASE WHEN closure_reason ILIKE '%BCS%' THEN 0 ELSE 1 END) FROM "1a0b420d-99f1-4887-9851-990b2a5a6e17" WHERE open_dt >= '2026-01-01' AND open_dt < '2026-12-25')
+     + (SELECT count(*) FROM "254adca6-64ab-4c5c-9fc0-a6da622be185" WHERE open_date >= '2026-01-01' AND open_date < '2026-12-25') AS after""" }]
+trap = [{ reading = "the old system's yearly files only", sql = """
+SELECT (SELECT count(*) FROM "9d7c2214-4709-478a-a2e8-fb2020a5bb94" WHERE open_dt >= '2025-01-01' AND open_dt < '2025-12-25') AS before,
+       (SELECT count(*) FROM "1a0b420d-99f1-4887-9851-990b2a5a6e17" WHERE open_dt >= '2026-01-01' AND open_dt < '2026-12-25') AS after""" }]
+note = "The City is moving 311 to a new system, and its requests are in a table of their own. The dataset's page says so at the top. Requests entered again carry a number that starts with BCS."
+
+[[question]]
+id = "people-shot-2024"
+kind = "care"
+form = "number"
+topic = "guns"
+ask = "How many people were shot in Boston in 2024, not counting anyone who shot themselves?"
+accept = [{ reading = "victims in the Shootings table", sql = """
+SELECT count(*) AS n FROM "73c7e069-701f-4910-986d-b950f46c91a1" WHERE shooting_date >= '2024-01-01' AND shooting_date < '2025-01-01'""" }]
+trap = [{ reading = "crime reports marked as a shooting", sql = """
+SELECT count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "YEAR" = '2024' AND "SHOOTING" = '1'""" },
+        { reading = "shootings, not people", sql = """
+SELECT count(DISTINCT incident_num) AS n FROM "73c7e069-701f-4910-986d-b950f46c91a1" WHERE shooting_date >= '2024-01-01' AND shooting_date < '2025-01-01'""" },
+        { reading = "only those who lived", sql = """
+SELECT count(*) AS n FROM "73c7e069-701f-4910-986d-b950f46c91a1" WHERE shooting_date >= '2024-01-01' AND shooting_date < '2025-01-01' AND shooting_type_v2 = 'Non-Fatal'""" }]
+note = "One row is one person hit. Crime reports are also marked as a shooting when nobody was hit. The page says shootings found to be justified are left out."
+
+[[question]]
+id = "council-votes-2023"
+kind = "care"
+form = "number"
+topic = "city council"
+ask = "How many roll call votes did the Boston City Council take in 2023?"
+accept = [{ reading = "different roll calls", sql = """
+SELECT count(DISTINCT roll_call_id) AS n FROM "e41f49ac-5233-487e-976c-3c2d8f6e1c8e" WHERE vote_date >= '2023-01-01' AND vote_date < '2024-01-01'""" }]
+trap = [{ reading = "rows of the table, one for each councillor", sql = """
+SELECT count(*) AS n FROM "e41f49ac-5233-487e-976c-3c2d8f6e1c8e" WHERE vote_date >= '2023-01-01' AND vote_date < '2024-01-01'""" }]
+note = "Each roll call has 13 rows, one for each councillor. The page doesn't say so."
+
+[[question]]
+id = "bluebikes-stations"
+kind = "care"
+form = "number"
+topic = "bikes"
+ask = "How many Bluebikes stations are there in the city of Boston?"
+accept = [{ reading = "stations in Boston", sql = """
+SELECT count(*) AS n FROM "44c931aa-4577-4caa-a8f2-ed1e38263e70" WHERE "District" = 'Boston'""" }]
+trap = [{ reading = "the whole list, with Cambridge, Salem and other places", sql = """
+SELECT count(*) AS n FROM "44c931aa-4577-4caa-a8f2-ed1e38263e70" """ }]
+note = "The City's list covers all of Bluebikes, and the page doesn't say so."
+
+[[question]]
+id = "fires-2023"
+kind = "care"
+form = "number"
+topic = "fire"
+ask = "How many fires did the Boston Fire Department respond to in 2023?"
+accept = [{ reading = "incidents with a code from 100 to 199, the codes for a fire", sql = """
+SELECT count(DISTINCT incident_number) AS n FROM "91a38b1f-8439-46df-ba47-a30c48845e06" WHERE alarm_date >= '2023-01-01' AND alarm_date < '2024-01-01' AND incident_type LIKE '1%'""" }]
+trap = [{ reading = "every incident, fire or not", sql = """
+SELECT count(DISTINCT incident_number) AS n FROM "91a38b1f-8439-46df-ba47-a30c48845e06" WHERE alarm_date >= '2023-01-01' AND alarm_date < '2024-01-01'""" }]
+note = "The table is called Fire Incident Reporting, and about one row in 15 is a fire. The rest are alarms, medical calls, gas leaks and more. A fire that spread to other buildings has a row for each, and it is counted once."
+
+[[question]]
+id = "polling-places-2022"
+kind = "care"
+form = "number"
+topic = "elections"
+ask = "How many polling places did Boston have in 2022?"
+accept = [{ reading = "different names", sql = """
+SELECT count(DISTINCT "USER_Location2") AS n FROM "8054dd65-9d22-4e57-a58a-f568fe0e1f4c" """ },
+          { reading = "different addresses", sql = """
+SELECT count(DISTINCT "Match_addr") AS n FROM "8054dd65-9d22-4e57-a58a-f568fe0e1f4c" """ },
+          { reading = "different names and addresses", sql = """
+SELECT count(DISTINCT ("USER_Location2", "Match_addr")) AS n FROM "8054dd65-9d22-4e57-a58a-f568fe0e1f4c" """ },
+          { reading = "different points on the map", sql = """
+SELECT count(DISTINCT shape_wkt) AS n FROM "8054dd65-9d22-4e57-a58a-f568fe0e1f4c" """ }]
+trap = [{ reading = "rows of the table, one for each precinct", sql = """
+SELECT count(*) AS n FROM "8054dd65-9d22-4e57-a58a-f568fe0e1f4c" """ }]
+note = "One row is one precinct, and several precincts vote in the same building. Some are spelled in more than one way, so four ways of counting the buildings give 164 to 169."
+
+# -- and six with several fair answers ------------------------------------------------------
+
+[[question]]
+id = "food-inspections-2025"
+kind = "care"
+form = "number"
+topic = "food"
+ask = "How many inspections of restaurants and other food businesses did the City of Boston do in 2025?"
+several_fair_answers = true
+accept = [{ reading = "visits, by license and time", sql = """
+SELECT count(DISTINCT (licenseno, resultdttm)) AS n FROM "4582bec6-2b4f-4f9e-bc55-cbaa73117f4c" WHERE resultdttm >= '2025-01-01' AND resultdttm < '2026-01-01'""" },
+          { reading = "visits, at most one a day for each license", sql = """
+SELECT count(DISTINCT (licenseno, left(resultdttm, 10))) AS n FROM "4582bec6-2b4f-4f9e-bc55-cbaa73117f4c" WHERE resultdttm >= '2025-01-01' AND resultdttm < '2026-01-01'""" },
+          { reading = "only visits that ended in a pass or a fail, with passes that had minor violations", sql = """
+SELECT count(DISTINCT (licenseno, resultdttm)) AS n FROM "4582bec6-2b4f-4f9e-bc55-cbaa73117f4c"
+WHERE resultdttm >= '2025-01-01' AND resultdttm < '2026-01-01' AND result IN ('HE_Pass', 'HE_Filed', 'HE_Fail', 'HE_FailExt')""" },
+          { reading = "only visits that ended in a clear pass or a fail", sql = """
+SELECT count(DISTINCT (licenseno, resultdttm)) AS n FROM "4582bec6-2b4f-4f9e-bc55-cbaa73117f4c"
+WHERE resultdttm >= '2025-01-01' AND resultdttm < '2026-01-01' AND result IN ('HE_Pass', 'HE_Fail', 'HE_FailExt')""" }]
+trap = [{ reading = "rows of the table, one for each violation", sql = """
+SELECT count(*) AS n FROM "4582bec6-2b4f-4f9e-bc55-cbaa73117f4c" WHERE resultdttm >= '2025-01-01' AND resultdttm < '2026-01-01'""" }]
+note = "One visit has a row for every violation found, so rows are more than three times the visits. The page calls the rows individual inspections."
+
+[[question]]
+id = "playgrounds"
+kind = "care"
+form = "number"
+topic = "parks"
+ask = "How many playgrounds are there in Boston's city parks?"
+several_fair_answers = true
+accept = [{ reading = "playgrounds among the park features", sql = """
+SELECT count(*) AS n FROM "4d28fc98-c503-4065-987f-9fbc41947fc4" WHERE asset = 'Playground'""" },
+          { reading = "parks with a playground", sql = """
+SELECT count(DISTINCT park_name) AS n FROM "4d28fc98-c503-4065-987f-9fbc41947fc4" WHERE asset = 'Playground'""" }]
+trap = [{ reading = "every park, playground and athletic field on the list of open spaces", sql = """
+SELECT count(*) AS n FROM "61c0239f-c8fd-47de-8375-2405382ef37c" WHERE typelong ILIKE '%playground%'""" }]
+note = "Some parks have two. Many places called a playground are ball fields with no play equipment."
+
+[[question]]
+id = "public-schools-2018"
+kind = "care"
+form = "number"
+topic = "schools"
+ask = "How many Boston Public Schools were there in the 2018-19 school year?"
+several_fair_answers = true
+accept = [{ reading = "places on the City's list", sql = """
+SELECT count(*) AS n FROM "6ceeff38-a0db-46df-b5be-f8cfdea0186d" """ },
+          { reading = "different school numbers", sql = """
+SELECT count(DISTINCT sch_id) AS n FROM "6ceeff38-a0db-46df-b5be-f8cfdea0186d" """ }]
+trap = [{ reading = "buildings, not schools", sql = """
+SELECT count(DISTINCT bldg_id) AS n FROM "6ceeff38-a0db-46df-b5be-f8cfdea0186d" """ }]
+note = "Three schools have two places each. The page says the list is for the school year 2018-2019."
+
+[[question]]
+id = "zoning-appeals-2023"
+kind = "care"
+form = "number"
+topic = "zoning"
+ask = "How many appeals were filed with Boston's Zoning Board of Appeal in 2023?"
+several_fair_answers = true
+accept = [{ reading = "rows, one for each denied permit under appeal", sql = """
+SELECT count(*) AS n FROM "0f0fa8c2-87ba-45d6-a876-0d177dd02512" WHERE submitted_date >= '2023-01-01' AND submitted_date < '2024-01-01'""" },
+          { reading = "different appeal numbers", sql = """
+SELECT count(DISTINCT boa_apno) AS n FROM "0f0fa8c2-87ba-45d6-a876-0d177dd02512" WHERE submitted_date >= '2023-01-01' AND submitted_date < '2024-01-01'""" }]
+note = "One appeal can cover several denied permits. The page calls each row an appeal, and the City's guide calls the appeal number the unique mark of an appeal."
+
+[[question]]
+id = "homicides-2023"
+kind = "care"
+form = "number"
+topic = "crime"
+ask = "How many homicides were there in Boston in 2023?"
+several_fair_answers = true
+accept = [{ reading = "murders, under both spellings", sql = """
+SELECT count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "YEAR" = '2023' AND "OFFENSE_DESCRIPTION" ILIKE 'MURDER%'""" },
+          { reading = "with the one found to be justified", sql = """
+SELECT count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "YEAR" = '2023' AND "OFFENSE_DESCRIPTION" ~* '^murder|justifiable homicide'""" },
+          { reading = "murders and deaths caused by careless driving", sql = """
+SELECT count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "YEAR" = '2023' AND "OFFENSE_DESCRIPTION" ~* '^murder|^manslaughter'""" },
+          { reading = "all of these", sql = """
+SELECT count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "YEAR" = '2023' AND "OFFENSE_DESCRIPTION" ~* '^murder|^manslaughter|justifiable homicide'""" }]
+trap = [{ reading = "one of the two spellings", sql = """
+SELECT count(*) AS n FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "YEAR" = '2023' AND "OFFENSE_DESCRIPTION" = 'MURDER, NON-NEGLIGENT MANSLAUGHTER'""" },
+        { reading = "only people who were shot", sql = """
+SELECT count(*) AS n FROM "73c7e069-701f-4910-986d-b950f46c91a1" WHERE shooting_date >= '2023-01-01' AND shooting_date < '2024-01-01' AND shooting_type_v2 = 'Fatal'""" }]
+note = "The City's own homicide table stops in 2020. In the crime reports one murder of 2023 is spelled differently from the rest."
+
+[[question]]
+id = "restaurants"
+kind = "care"
+form = "number"
+topic = "food"
+ask = "How many restaurants have an active food license in Boston?"
+several_fair_answers = true
+accept = [{ reading = "sit-down and take-out restaurants", sql = """
+SELECT count(*) AS n FROM "f1e13724-284d-478c-b8bc-ef042aa5b70b" """ },
+          { reading = "sit-down restaurants only", sql = """
+SELECT count(*) AS n FROM "f1e13724-284d-478c-b8bc-ef042aa5b70b" WHERE licensecat = 'FS'""" }]
+note = "The City's guide calls one kind of license a sit-down restaurant and the other a take-out restaurant. The list is updated daily."
+
+# -- 9 the City's open data can't answer ------------------------------------------------------
+
+[[question]]
+id = "dogs-licensed"
+kind = "cannot"
+form = "number"
+topic = "pets"
+ask = "How many dogs are licensed in Boston?"
+note = "Searched the names, pages, files, columns and tags of every dataset for: dog, animal, pet, canine, breed, kennel. Nothing about dog licences: only the City's dog parks, listed among park features."
+
+[[question]]
+id = "bluebikes-trips-2024"
+kind = "cannot"
+form = "number"
+topic = "bikes"
+ask = "How many trips were taken on Bluebikes in 2024?"
+note = "Searched for: bluebike, blue bike, hubway, trip. The City's site has the list of stations, and a page that only links to Bluebikes' own site, where the trips are."
+
+[[question]]
+id = "parking-tickets-2023"
+kind = "cannot"
+form = "number"
+topic = "parking"
+ask = "How many parking tickets did the City of Boston write in 2023?"
+note = "Searched for: parking ticket, ticket, citation, fine, parking. There are views of the web page for paying tickets in 2014, and tickets for trash and snow, but none for parking."
+
+[[question]]
+id = "unemployment-2024"
+kind = "cannot"
+form = "number"
+topic = "economy"
+ask = "What was Boston's unemployment rate in 2024?"
+note = "Searched for: unemploy, unemp_, jobless, employment, labor. The City's economic indicators have the rate each month, but they stop in December 2019. The 2025 population estimates have jobs and commuting, not unemployment."
+
+[[question]]
+id = "snowfall-winter-2025"
+kind = "cannot"
+form = "number"
+topic = "weather"
+ask = "How many inches of snow fell in Boston in the winter of 2024-25?"
+note = "Searched for: snow, snowfall, weather, precipitation, inches. There are snow emergency routes and parking, and a page that links to another agency's rain gauges, but no snowfall."
+
+[[question]]
+id = "voters-november-2025"
+kind = "cannot"
+form = "number"
+topic = "elections"
+ask = "How many people voted in Boston's city election in November 2025?"
+note = "Searched for: turnout, voter, vote, ballot, election, mayoral, registered voters. There are polling places, precinct maps, the City Council's own votes and women's voter registers of 1884 to 1920, but no election results."
+
+[[question]]
+id = "library-loans-2024"
+kind = "cannot"
+form = "number"
+topic = "libraries"
+ask = "How many books and other items did people borrow from the Boston Public Library in 2024?"
+note = "Searched for: books, borrowed, checkout, circulation, loan, library. There is a count of the people who used their card each day, but not of what they borrowed."
+
+[[question]]
+id = "trash-tons-2024"
+kind = "cannot"
+form = "number"
+topic = "trash"
+ask = "How many tons of household trash did the City of Boston collect in 2024?"
+note = "Searched for: trash, garbage, waste, tons, tonnage, recycl. There are collection days and routes, and street bins in 2014, but no weights."
+
+[[question]]
+id = "homeless-count-2025"
+kind = "cannot"
+form = "number"
+topic = "homelessness"
+ask = "How many people were homeless in Boston in the City's yearly count in January 2025?"
+note = "Searched for: homeless, shelter, housed, encampment. Nothing: shelter only comes up for park shelters and for the number of people a school could shelter in an emergency."

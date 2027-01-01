@@ -9,7 +9,26 @@ This is a benchmark of 151 real claims from police reports, news stories and off
 plus the harness that runs AI agents on it. The answer key is worked out by code from the city's
 own data, so no AI is grading another AI.
 
-## An example
+It also puts the City of Boston's own AI tool to the test.
+
+## How good is the City's own AI tool?
+
+[OpenContext](https://github.com/CityOfBoston/OpenContext) lets AI assistants look things up in the
+City's open data. We asked an AI 60 questions a resident might ask, with the tool and without it.
+The data can answer 51 of them:
+
+| | Right answers, of 51 |
+|---|---|
+| The AI on its own | 1 |
+| With the City's copy of the tool | 46 |
+| With the [newer copy](https://github.com/sgarcese/OpenContext), which is still being worked on | 49 |
+
+The AI was Claude Haiku 5.5. Two free AIs from other companies came out about the same. Four of the
+five mistakes with the City's copy came from files that the tool lists without a name. We've sent a
+[fix for that](https://github.com/sgarcese/OpenContext/pull/67) to the newer copy.
+**[Read the report](experiments/opencontext/REPORT.md).**
+
+## An example from the benchmark
 
 In December 2025 the [Boston Herald](https://www.police1.com/crime/boston-homicides-up-36-in-2025),
 citing police figures, reported 116 shootings through November 23, against 120 a year earlier.
@@ -33,7 +52,7 @@ Every claim is worked out this way, under each reading the harness knows about:
 | It depends | The readings disagree | 8 |
 | Can't be checked | The data doesn't cover it (18), or the harness can't work it out yet (6) | 24 |
 
-## What it has found so far
+## What the benchmark has found so far
 
 **Police comparisons with last year start out looking too good.** Boston police publish weekly
 counts before they are final, and within a year revise them up by about 4%. Last year's counts
@@ -52,14 +71,15 @@ answer key judged only the percentage and the question didn't say so, so careful
 marked wrong for checking the counts. Practice runs exposed it, and it's fixed.
 [Read the practice-run report](experiments/SHAKEDOWN.md).
 
-There are no model scores here yet. Runs so far used the 100 practice claims, to test the
-benchmark itself. The other 51 are held back, and no model has been run on them.
+There are no scores on the benchmark itself yet. Runs so far used the 100 practice claims, to test
+it. The other 51 are held back, and no model has been run on them.
 
 ## What's next
 
-Testing [OpenContext](https://github.com/CityOfBoston/OpenContext), the City of Boston's
-open-source tool that lets AI assistants query its open data. This is being planned; nothing has
-been run yet.
+The maintainers of OpenContext have two fixes from us to look at, for
+[file names](https://github.com/sgarcese/OpenContext/pull/67) and for
+[filters](https://github.com/sgarcese/OpenContext/pull/69). If they take them, asking the same
+questions again will show how much they help.
 
 ## How it works
 
@@ -100,7 +120,7 @@ uv sync --locked --extra dev
 uv run pytest
 ```
 
-The 965 tests take about a minute and need no API key, data or network access.
+The 1,299 tests take about a minute and need no API key, data or network access.
 
 To download the city's data and rebuild the answer key:
 
@@ -131,7 +151,8 @@ uv run python -m harness.shakedown run experiments/shakedown-claude.toml \
 | `env/` | The agent: its tools, SQL checks, sandbox and model connections |
 | `harness/` | Running, resuming, caching, the spending cap and scoring |
 | `corpus/` | Notes on known problems in the data |
-| `experiments/` | The police-figures audit and the practice-run report |
+| `opencontext_eval/` | The code that tests OpenContext |
+| `experiments/` | The OpenContext report, the police-figures audit and the practice-run report |
 | `docs/` | Design and planning documents |
 
 Progress and open problems are in [`STATUS.md`](STATUS.md).

@@ -62,6 +62,18 @@ def test_an_embedded_error_and_a_missing_choices_are_errors(tmp_path) -> None:
     assert (empty["outcome"], empty["error_class"]) == ("error", "infra:provider_malformed")
 
 
+def test_only_a_request_with_no_answer_goes_back_to_the_day(tmp_path) -> None:
+    gate = QuotaGate(Limits(rpd=10), tmp_path / "q.json")
+    for failure, left in [(ProviderError("temporarily rate-limited upstream", status=429), 10), (ProviderError("bad gateway", status=502), 10),
+                          (ProviderError("transport failure: read timed out", transient=True), 9)]:
+        def post(*_, failure=failure):
+            raise failure
+
+        with pytest.raises(ProviderError):
+            instrument(post, log=JsonlLog(tmp_path / "r.jsonl"), provider="openrouter", model="m:free", gate=gate)("u", {}, {}, 1.0)
+        assert gate.left_today() == left
+
+
 def test_a_gate_refusal_is_logged_and_never_sent(tmp_path) -> None:
     log = JsonlLog(tmp_path / "requests.jsonl")
     sent = []

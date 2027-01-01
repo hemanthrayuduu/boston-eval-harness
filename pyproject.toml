@@ -33,7 +33,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["claims", "env", "experiments", "harness", "ingest", "specs"]
+packages = ["claims", "env", "experiments", "harness", "ingest", "opencontext_eval", "specs"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

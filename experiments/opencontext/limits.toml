@@ -1,0 +1,5 @@
+# Settled on 2026-12-26, after the trial (PLAN.md). Every run that counts reads these.
+
+steps = 15           # a question or claim; nobody used all 15 in the trial
+claims = 81          # on each copy: all the practice claims with a clear answer
+questions_usd = 0.60 # out of reach while the claims run, so part A is never short

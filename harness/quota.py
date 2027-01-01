@@ -101,6 +101,14 @@ class QuotaGate:
         tmp.write_text(json.dumps(self._state, sort_keys=True), encoding="utf-8")
         os.replace(tmp, self.state_path)  # atomic: a kill leaves the old file or the new one
 
+    def left_today(self) -> int | None:
+        """How many requests the day still allows. None: no daily limit."""
+        if self.limits.rpd is None:
+            return None
+        with self._lock:
+            used = self._state["requests"] if self._state["day"] == _utc_day(self.clock()) else 0
+        return max(0, self.limits.rpd - used)
+
     def before_request(self, est_tokens: int) -> int:
         limits = self.limits
         while True:
@@ -143,10 +151,14 @@ class QuotaGate:
                 wait = max(0.5, 60 - (now - self._window[0][0]))
             self.sleep(wait)  # outside the lock: record() must not block on this
 
-    def record(self, tokens: int, reserved: int) -> None:
+    def record(self, tokens: int, reserved: int, *, refused: bool = False) -> None:
         """Correct a prior reservation from ``before_request`` to the tokens the
-        response actually used. Does not touch ``requests``/``run_requests``:
-        admission already counted them."""
+        response actually used. Admission already counted the request; ``refused``, when
+        the provider only said it was too busy, takes it off the day again. OpenRouter
+        doesn't count those either (seen on 2026-12-29). If a provider does, it says so
+        itself, and that stops the run."""
         with self._lock:
             self._state["tokens"] += tokens - reserved
+            if refused:
+                self._state["requests"] = max(0, self._state["requests"] - 1)
             self._save()

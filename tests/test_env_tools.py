@@ -10,7 +10,7 @@ import duckdb
 import pytest
 
 from env.limitations import load_limitations
-from env.tools import Environment
+from env.tools import Environment, ToolResult, accept_verdict, verdict_spec
 
 
 @pytest.fixture(scope="module")
@@ -137,3 +137,23 @@ def test_describe_table_examples_are_the_smallest_values_every_time(tmp_path) ->
     assert len(seen) == 1
     [column] = json.loads(seen.pop())["columns"]
     assert column["examples"] == ["1", "10", "100"]
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_a_reply_given_as_text_reaches_the_model_word_for_word(ok: bool) -> None:
+    """Our own results are cut at 6,000 characters. Another tool's words are not ours to cut."""
+    text = "Record 1:\n  neighborhood: Jamaica Plain é\n" * 2_000
+    result = ToolResult(ok, text=text, error=None if ok else "failed")
+    assert result.for_model() == text
+    assert len(result.summary()) == 300
+
+
+def test_the_verdict_tool_works_without_a_snapshot(env) -> None:
+    with_notes = {s.name: s for s in env.specs()}["submit_verdict"]
+    assert verdict_spec(with_limitations=True) == with_notes
+    assert "limitation_ids" not in verdict_spec(with_limitations=False).parameters["properties"]
+    accepted = accept_verdict({"verdict": " Supported "}, ())
+    assert accepted.terminal and accepted.verdict.verdict == "supported"
+    assert accept_verdict({"verdict": "maybe"}, ()).error_class == "bad_verdict"
+    assert accept_verdict({"verdict": "supported", "colour": "red"}, ()).error_class == "bad_arguments"
+    assert accept_verdict({"verdict": "supported", "limitation_ids": ["LIM-X"]}, ()).error_class == "unknown_limitation"

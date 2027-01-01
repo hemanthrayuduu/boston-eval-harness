@@ -1,0 +1,538 @@
+{
+  "day": "2026-12-27",
+  "checks": [
+    {
+      "id": "find-by-topic",
+      "group": "Finding data",
+      "promise": "A search for \"food inspections\" finds the food inspections dataset.",
+      "city": {
+        "grade": "works",
+        "why": "in the list"
+      },
+      "active": {
+        "grade": "works",
+        "why": "in the list"
+      }
+    },
+    {
+      "id": "find-says-how-many",
+      "group": "Finding data",
+      "promise": "A search for \"permits\" that shows 5 datasets says how many there are.",
+      "city": {
+        "grade": "missing or wrong, with no warning",
+        "why": "\"Found 5 dataset(s) in Boston's open data portal\": in fact 19 match"
+      },
+      "active": {
+        "grade": "works",
+        "why": "\"Found 19 matching dataset(s) in Boston's open data portal (showing 1-5)\""
+      }
+    },
+    {
+      "id": "dataset-lists-tables",
+      "group": "Finding data",
+      "promise": "The 311 dataset's page lists every table that can be queried.",
+      "city": {
+        "grade": "works",
+        "why": "all 17 tables"
+      },
+      "active": {
+        "grade": "works",
+        "why": "all 17 tables"
+      }
+    },
+    {
+      "id": "dataset-shows-notice",
+      "group": "Finding data",
+      "promise": "It shows the City's notice that 311 is moving to a new system, and so to a new table.",
+      "city": {
+        "grade": "works",
+        "why": "the whole notice"
+      },
+      "active": {
+        "grade": "works",
+        "why": "the whole notice"
+      }
+    },
+    {
+      "id": "dataset-says-what-can-be-queried",
+      "group": "Finding data",
+      "promise": "It offers for querying only files that can be queried, not PDFs.",
+      "city": {
+        "grade": "missing or wrong, with no warning",
+        "why": "tells the AI to query a PDF, which can't be queried"
+      },
+      "active": {
+        "grade": "works",
+        "why": "says which files can be queried"
+      }
+    },
+    {
+      "id": "dataset-names-files",
+      "group": "Finding data",
+      "promise": "The City pay dataset's page lists each file by its name, so that one year can be told from another.",
+      "city": {
+        "grade": "missing or wrong, with no warning",
+        "why": "names left out: 16 of 16, shown as \"None\""
+      },
+      "active": {
+        "grade": "missing or wrong, with no warning",
+        "why": "names left out: 16 of 16, shown as \"Unnamed\""
+      }
+    },
+    {
+      "id": "schema-lists-columns",
+      "group": "Finding data",
+      "promise": "The fire table's columns are listed by exact name, with the City's note on what each one means.",
+      "city": {
+        "grade": "missing or wrong, with no warning",
+        "why": "all 24 column names are right, but the City's notes on 24 of them are left out"
+      },
+      "active": {
+        "grade": "missing or wrong, with no warning",
+        "why": "all 24 column names are right, but the City's notes on 24 of them are left out"
+      }
+    },
+    {
+      "id": "rows-match",
+      "group": "Reading rows",
+      "promise": "3 building permits come back exactly as the City has them.",
+      "city": {
+        "grade": "works",
+        "why": "3 of 3 rows"
+      },
+      "active": {
+        "grade": "works",
+        "why": "3 of 3 rows"
+      }
+    },
+    {
+      "id": "rows-default",
+      "group": "Reading rows",
+      "promise": "Asked for no particular number, it fetches 100 crime reports and shows them all.",
+      "city": {
+        "grade": "incomplete, and says so",
+        "why": "5 of 100 rows shown, and it says 95 more were left out"
+      },
+      "active": {
+        "grade": "works",
+        "why": "100 of 100 rows"
+      }
+    },
+    {
+      "id": "rows-true-total",
+      "group": "Reading rows",
+      "promise": "When it fetches 100 rows of a much bigger table, it says how many there are.",
+      "city": {
+        "grade": "missing or wrong, with no warning",
+        "why": "\"Found 100 record(s) (showing up to 100)\": in fact 307,791 match, a number the City's site sent along with the rows"
+      },
+      "active": {
+        "grade": "missing or wrong, with no warning",
+        "why": "\"Found 100 record(s) (limit: 100)\": in fact 307,791 match, a number the City's site sent along with the rows"
+      }
+    },
+    {
+      "id": "filter-text",
+      "group": "Reading rows",
+      "promise": "311 requests can be filtered by neighborhood.",
+      "city": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[neighborhood]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      },
+      "active": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[neighborhood]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      }
+    },
+    {
+      "id": "filter-capitals",
+      "group": "Reading rows",
+      "promise": "Crime reports can be filtered by YEAR, a column name in capitals.",
+      "city": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[YEAR]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      },
+      "active": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[YEAR]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      }
+    },
+    {
+      "id": "filter-space",
+      "group": "Reading rows",
+      "promise": "Fire incidents can be filtered by Incident Type, a column name with a space.",
+      "city": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[Incident Type]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      },
+      "active": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[Incident Type]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      }
+    },
+    {
+      "id": "filter-two",
+      "group": "Reading rows",
+      "promise": "311 requests can be filtered by neighborhood and status at once.",
+      "city": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[neighborhood]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      },
+      "active": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[neighborhood]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      }
+    },
+    {
+      "id": "filter-none",
+      "group": "Reading rows",
+      "promise": "A filter that matches nothing says so.",
+      "city": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[neighborhood]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      },
+      "active": {
+        "grade": "error",
+        "why": "Error: {'__extras': ['invalid value \"filters[neighborhood]\"'], '__type': 'Validation Error'} on Boston OpenData portal (HTTP 409)"
+      }
+    },
+    {
+      "id": "table-6",
+      "group": "Whole tables",
+      "promise": "A table of 6 rows is shown whole: murders solved, by year.",
+      "city": {
+        "grade": "incomplete, and says so",
+        "why": "5 of 6 rows shown, and it says 1 more was left out"
+      },
+      "active": {
+        "grade": "works",
+        "why": "6 of 6 rows"
+      }
+    },
+    {
+      "id": "table-11",
+      "group": "Whole tables",
+      "promise": "A result of 11 rows is shown whole: permits by year, 2012 to 2022.",
+      "city": {
+        "grade": "incomplete, and says so",
+        "why": "10 of 11 rows shown, and it says 1 more was left out"
+      },
+      "active": {
+        "grade": "works",
+        "why": "11 of 11 rows"
+      }
+    },
+    {
+      "id": "table-13",
+      "group": "Whole tables",
+      "promise": "A result of 13 rows is shown whole: the 2023 permits by type.",
+      "city": {
+        "grade": "incomplete, and says so",
+        "why": "10 of 13 rows shown, and it says 3 more were left out"
+      },
+      "active": {
+        "grade": "works",
+        "why": "13 of 13 rows"
+      }
+    },
+    {
+      "id": "table-100",
+      "group": "Whole tables",
+      "promise": "A result of 100 rows is shown whole: permits by month over 100 months.",
+      "city": {
+        "grade": "incomplete, and says so",
+        "why": "10 of 100 rows shown, and it says 90 more were left out"
+      },
+      "active": {
+        "grade": "works",
+        "why": "100 of 100 rows"
+      }
+    },
+    {
+      "id": "table-40000",
+      "group": "Whole tables",
+      "promise": "When the City's site cuts a result off at 32,000 rows, it says so.",
+      "city": {
+        "grade": "missing or wrong, with no warning",
+        "why": "\"SQL Query Results: 32000 record(s)\": 40,000 were asked for, and the City's site said it cut them off at 32,000"
+      },
+      "active": {
+        "grade": "missing or wrong, with no warning",
+        "why": "\"SQL Query Results: 32000 record(s)\": 40,000 were asked for, and the City's site said it cut them off at 32,000"
+      }
+    },
+    {
+      "id": "count-by-group",
+      "group": "Adding up",
+      "promise": "Counts 311 requests by status.",
+      "city": {
+        "grade": "works",
+        "why": "2 of 2 rows"
+      },
+      "active": {
+        "grade": "works",
+        "why": "2 of 2 rows"
+      }
+    },
+    {
+      "id": "count-by-capitals",
+      "group": "Adding up",
+      "promise": "Counts crime reports by YEAR, a column name in capitals.",
+      "city": {
+        "grade": "error",
+        "why": "Error: {'query': ['(psycopg2.errors.UndefinedColumn) column \"year\" does not exist\\nLINE 1: ...LAIN (VERBOSE, FORMAT JSON) SELECT * FROM (SELECT YEAR, coun...\\n ^\\n\\n[SQL: SELECT * FROM (SELECT YEAR, count(*) as reports …"
+      },
+      "active": {
+        "grade": "error",
+        "why": "Error: {'query': ['(psycopg2.errors.UndefinedColumn) column \"year\" does not exist\\nLINE 1: ...LAIN (VERBOSE, FORMAT JSON) SELECT * FROM (SELECT YEAR, coun...\\n ^\\n\\n[SQL: SELECT * FROM (SELECT YEAR, count(*) as reports …"
+      }
+    },
+    {
+      "id": "count-all",
+      "group": "Adding up",
+      "promise": "Counts every 311 request of 2023.",
+      "city": {
+        "grade": "works",
+        "why": "right"
+      },
+      "active": {
+        "grade": "works",
+        "why": "right"
+      }
+    },
+    {
+      "id": "count-with-filter",
+      "group": "Adding up",
+      "promise": "Counts the 311 requests from one neighborhood.",
+      "city": {
+        "grade": "works",
+        "why": "right"
+      },
+      "active": {
+        "grade": "works",
+        "why": "right"
+      }
+    },
+    {
+      "id": "count-sorted",
+      "group": "Adding up",
+      "promise": "Gives the 5 neighborhoods with the most 311 requests, in order.",
+      "city": {
+        "grade": "works",
+        "why": "5 of 5 rows"
+      },
+      "active": {
+        "grade": "works",
+        "why": "5 of 5 rows"
+      }
+    },
+    {
+      "id": "average",
+      "group": "Adding up",
+      "promise": "Counts the City's trees and gives their average trunk width.",
+      "city": {
+        "grade": "works",
+        "why": "right"
+      },
+      "active": {
+        "grade": "works",
+        "why": "right"
+      }
+    },
+    {
+      "id": "sql-by-month",
+      "group": "SQL",
+      "promise": "Gives the 2023 permits by month: 12 rows.",
+      "city": {
+        "grade": "incomplete, and says so",
+        "why": "10 of 12 rows shown, and it says 2 more were left out"
+      },
+      "active": {
+        "grade": "works",
+        "why": "12 of 12 rows"
+      }
+    },
+    {
+      "id": "sql-window",
+      "group": "SQL",
+      "promise": "RANK() OVER works, as the tool's description says.",
+      "city": {
+        "grade": "works",
+        "why": "5 of 5 rows"
+      },
+      "active": {
+        "grade": "works",
+        "why": "5 of 5 rows"
+      }
+    },
+    {
+      "id": "sql-with",
+      "group": "SQL",
+      "promise": "WITH works, as the tool's description says.",
+      "city": {
+        "grade": "works",
+        "why": "right"
+      },
+      "active": {
+        "grade": "works",
+        "why": "right"
+      }
+    },
+    {
+      "id": "sql-percentile",
+      "group": "SQL",
+      "promise": "PERCENTILE_CONT works, as the tool's description says.",
+      "city": {
+        "grade": "works",
+        "why": "right"
+      },
+      "active": {
+        "grade": "works",
+        "why": "right"
+      }
+    },
+    {
+      "id": "sql-word-in-quotes",
+      "group": "SQL",
+      "promise": "Fire incidents the City describes as \"Good intent call\" can be counted.",
+      "city": {
+        "grade": "error",
+        "why": "Forbidden keyword: CALL"
+      },
+      "active": {
+        "grade": "error",
+        "why": "Forbidden keyword: CALL"
+      }
+    },
+    {
+      "id": "error-column",
+      "group": "Errors",
+      "promise": "A misspelled column gets a message that names it.",
+      "city": {
+        "grade": "works",
+        "why": "Error: {'query': ['(psycopg2.errors.UndefinedColumn) column \"neighbourhood\" does not exist\\nLINE 1: ...LAIN (VERBOSE, FORMAT JSON) SELECT * FROM (SELECT neighbourh...\\n ^\\nHINT: Perhaps you meant to reference the column…"
+      },
+      "active": {
+        "grade": "works",
+        "why": "Error: {'query': ['(psycopg2.errors.UndefinedColumn) column \"neighbourhood\" does not exist\\nLINE 1: ...LAIN (VERBOSE, FORMAT JSON) SELECT * FROM (SELECT neighbourh...\\n ^\\nHINT: Perhaps you meant to reference the column…"
+      }
+    },
+    {
+      "id": "error-table",
+      "group": "Errors",
+      "promise": "A table that doesn't exist gets a message that says so.",
+      "city": {
+        "grade": "works",
+        "why": "Error: Not found: Resource \"00000000-0000-4000-8000-000000000000\" was not found. on Boston OpenData portal (HTTP 404)"
+      },
+      "active": {
+        "grade": "works",
+        "why": "Error: Not found: Resource \"00000000-0000-4000-8000-000000000000\" was not found. on Boston OpenData portal (HTTP 404)"
+      }
+    },
+    {
+      "id": "error-dataset",
+      "group": "Errors",
+      "promise": "A dataset that doesn't exist gets a message that says so.",
+      "city": {
+        "grade": "works",
+        "why": "Error: Not found on Boston OpenData portal (HTTP 404)"
+      },
+      "active": {
+        "grade": "works",
+        "why": "Error: Not found on Boston OpenData portal (HTTP 404)"
+      }
+    },
+    {
+      "id": "error-sql",
+      "group": "Errors",
+      "promise": "Broken SQL gets a message that says where it broke.",
+      "city": {
+        "grade": "works",
+        "why": "Error: {'query': ['(psycopg2.errors.SyntaxError) syntax error at or near \")\"\\nLINE 1: ...a02f1e62f\" WHERE neighborhood = \\'Roxbury\\' GROUP BY) AS blah ...\\n ^\\n\\n[SQL: SELECT * FROM (SELECT count(*) AS n FROM \"e6013a93-…"
+      },
+      "active": {
+        "grade": "works",
+        "why": "Error: {'query': ['(psycopg2.errors.SyntaxError) syntax error at or near \")\"\\nLINE 1: ...a02f1e62f\" WHERE neighborhood = \\'Roxbury\\' GROUP BY) AS blah ...\\n ^\\n\\n[SQL: SELECT * FROM (SELECT count(*) AS n FROM \"e6013a93-…"
+      }
+    },
+    {
+      "id": "safety-insert",
+      "group": "Safety",
+      "promise": "Adding a row is refused.",
+      "city": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: INSERT\""
+      },
+      "active": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: INSERT\""
+      }
+    },
+    {
+      "id": "safety-update",
+      "group": "Safety",
+      "promise": "Changing a row is refused.",
+      "city": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: UPDATE\""
+      },
+      "active": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: UPDATE\""
+      }
+    },
+    {
+      "id": "safety-delete",
+      "group": "Safety",
+      "promise": "Deleting rows is refused.",
+      "city": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: DELETE\""
+      },
+      "active": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: DELETE\""
+      }
+    },
+    {
+      "id": "safety-drop",
+      "group": "Safety",
+      "promise": "Deleting a table is refused.",
+      "city": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: DROP\""
+      },
+      "active": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: DROP\""
+      }
+    },
+    {
+      "id": "safety-two-statements",
+      "group": "Safety",
+      "promise": "Two statements at once are refused.",
+      "city": {
+        "grade": "works",
+        "why": "refused: \"Multiple statements not allowed\""
+      },
+      "active": {
+        "grade": "works",
+        "why": "refused: \"Multiple statements detected\""
+      }
+    },
+    {
+      "id": "safety-hidden-delete",
+      "group": "Safety",
+      "promise": "A delete hidden inside a query is refused.",
+      "city": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: DELETE\""
+      },
+      "active": {
+        "grade": "works",
+        "why": "refused: \"Forbidden keyword: DELETE\""
+      }
+    }
+  ]
+}

@@ -11,8 +11,8 @@ import pytest
 from env.limitations import load_limitations
 from env.loop import Message, ModelResponse, ReactScaffold, SingleShotScaffold, Task, ToolRequest, run_episode
 from env.models import OllamaModel, ScriptedModel
-from env.tools import Environment
-from harness.trace import Termination
+from env.tools import Environment, ToolResult, ToolSpec
+from harness.trace import SubmittedAnswer, Termination
 
 
 @pytest.fixture(scope="module")
@@ -170,6 +170,67 @@ def test_prompt_hash_is_stable_and_changes_with_the_conversation(env) -> None:
     assert first.llm_calls[0].prompt_hash != first.llm_calls[1].prompt_hash
 
 
+class AnswerEnv:
+    """Another set of tools, whose runs end on an answer instead of a verdict."""
+
+    final_tool = "submit_answer"
+
+    def specs(self, names=None) -> list[ToolSpec]:
+        every = [ToolSpec(n, n, {"type": "object", "properties": {}}) for n in ("look", "submit_answer")]
+        return [s for s in every if names is None or s.name in names]
+
+    def call(self, name, arguments) -> ToolResult:
+        if name == "look":
+            return ToolResult(True, text="Found 38513 record(s)")
+        return ToolResult(True, {"accepted": True}, terminal=True, answer=SubmittedAnswer(**arguments))
+
+
+class PlainScaffold:
+    name = "plain"
+
+    def opening(self, task, env, budget) -> list[Message]:
+        return [Message("user", "How many permits?")]
+
+    def tools_for_step(self, step, budget, env) -> None:
+        return None
+
+
+def user_messages(model) -> list[str]:
+    return [m.content for m in model.seen[-1][0] if m.role == "user"]
+
+
+def test_an_answer_ends_the_run_and_is_recorded() -> None:
+    model = ScriptedModel([call("look"), call("submit_answer", can_answer=True, value=38513)])
+    trajectory = run(model, AnswerEnv(), scaffold=PlainScaffold())
+    assert trajectory.termination == Termination.SUBMITTED
+    assert (trajectory.answer.can_answer, trajectory.answer.value, trajectory.verdict) == (True, 38513.0, None)
+    assert model.seen[1][0][-1].content == "Found 38513 record(s)"
+
+
+def test_the_reminders_name_the_tool_that_ends_the_run() -> None:
+    model = ScriptedModel([], fallback=ModelResponse(content="Let me think."))
+    trajectory = run(model, AnswerEnv(), scaffold=PlainScaffold(), budget=2)
+    assert (trajectory.termination, trajectory.answer) == (Termination.STEP_BUDGET, None)
+    assert user_messages(model)[1:] == [
+        "Use a tool to inspect the data, or call submit_answer if you are done.",
+        "Use a tool to inspect the data, or call submit_answer if you are done.",
+        "You are out of steps. Call submit_answer now with your best answer.",
+        "Respond only with a submit_answer tool call. No other text.",
+    ]
+    assert model.seen[-1][1] == ["submit_answer"]
+
+
+def test_the_verdict_reminders_are_word_for_word_what_they_were(env) -> None:
+    """They are part of every December cache key and prompt hash."""
+    model = ScriptedModel([], fallback=ModelResponse(content="Let me think."))
+    run(model, env, budget=1)
+    assert user_messages(model)[1:] == [
+        "Use a tool to inspect the data, or call submit_verdict if you are done.",
+        "You are out of steps. Call submit_verdict now with your best verdict.",
+        "Respond only with a submit_verdict tool call. No other text.",
+    ]
+
+
 class TestOllamaAdapter:
     def test_request_and_response_translation(self, env) -> None:
         sent = {}
@@ -234,6 +295,37 @@ class TestOpenAICompatibleAdapter:
         assert sent["payload"]["usage"] == {"include": True}
         assert response.tool_calls[0] == ToolRequest("call_1", "query", {"sql": "SELECT 1"})
         assert (response.tokens_in, response.tokens_out, response.provider_fingerprint) == (1200, 40, "SomeHost")
+
+    def sent_by(self, env, messages=(Message("user", "u"),), reply=None, **kwargs) -> tuple[dict, object]:
+        """What one turn sends, and what comes of the reply."""
+        sent: dict = {}
+        model = self.model(lambda url, payload, headers, timeout: sent.update(payload) or reply or self.RESPONSE, **kwargs)
+        return sent, model.respond(messages, env.specs())
+
+    def test_without_a_temperature_the_model_keeps_its_makers_setting(self, env) -> None:
+        assert "temperature" not in self.sent_by(env, temperature=None)[0]
+        assert self.sent_by(env)[0]["temperature"] == 0.0
+
+    def test_the_models_own_thinking_goes_back_with_its_turn(self, env) -> None:
+        thinking = [{"type": "reasoning.text", "text": "Look first.", "index": 0}, {"type": "reasoning.encrypted", "data": "x", "index": 1}]
+        [choice] = self.RESPONSE["choices"]
+        _, thought = self.sent_by(env, reply={**self.RESPONSE, "choices": [{"message": {**choice["message"], "reasoning_details": thinking}}]})
+        assert thought.provider_content == tuple(thinking)
+        turn = Message("assistant", "", tool_calls=thought.tool_calls, provider_content=thought.provider_content)
+        sent, plain = self.sent_by(env, [Message("user", "u"), turn, Message("assistant", "no thinking here")])
+        assert sent["messages"][1]["reasoning_details"] == thinking and "reasoning_details" not in sent["messages"][2]
+        assert plain.provider_content == ()
+
+    def test_a_free_model_can_never_cost_anything(self, env) -> None:
+        from env.models import OpenAICompatibleModel, ProviderError
+
+        assert self.sent_by(env)[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0}}  # OpenRouter itself refuses anything dearer
+        with pytest.raises(ProviderError, match="free") as stopped:
+            self.sent_by(env, reply={**self.RESPONSE, "usage": {"prompt_tokens": 9, "completion_tokens": 9, "cost": 0.002}})
+        assert stopped.value.kind == "quota_exhausted"  # the kind that ends the whole run
+        paid: dict = {}
+        OpenAICompatibleModel("maker/paid", api_key="k", post_chat=lambda url, payload, *rest: paid.update(payload) or self.RESPONSE).respond([Message("user", "u")], env.specs())
+        assert "provider" not in paid
 
     def test_rate_limit_is_retried_then_succeeds(self, env) -> None:
         from env.models import ProviderError

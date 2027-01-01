@@ -32,7 +32,7 @@ import json
 import threading
 import traceback
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,11 +51,11 @@ __all__ = ["RunOutcome", "run"]
 _NOT_A_PROVIDER_OUTAGE = frozenset({"infra:request_rejected", "infra:quota_exhausted"})
 
 
-def _counted_attempts(records: Any) -> Counter[str]:
+def _counted_attempts(records: Any, not_counted: Collection[str] = ()) -> Counter[str]:
     """Attempts charged against ``max_attempts``. A quota stop never sent a
     request -- the gate refused it locally -- so it is evidence, not a failed
     try, and must not use up a claim's attempts or land it in ``gave_up``."""
-    return Counter(r["claim_id"] for r in records if r["error_class"] != "infra:quota_exhausted")
+    return Counter(r["claim_id"] for r in records if r["error_class"] not in {"infra:quota_exhausted", *not_counted})
 
 
 @dataclass(frozen=True)
@@ -87,7 +87,10 @@ def run(
     max_attempts: int = 3,
     max_seconds: float | None = 900.0,
     stop_after_consecutive_infra: int = 3,
+    not_counted: Collection[str] = (),
 ) -> RunOutcome:
+    """``not_counted``: error classes that don't use up one of a claim's attempts, on top
+    of a spent quota. An outage of something the tools depend on, for one."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     _claim_directory(out, identity)
@@ -100,7 +103,7 @@ def run(
         truncate_torn_tail(path)
     writer, attempts = TraceWriter(paths["trajectories"]), JsonlLog(paths["attempts"])
     done = completed_claim_ids(paths["trajectories"])
-    tries = _counted_attempts(attempts.read())
+    tries = _counted_attempts(attempts.read(), not_counted)
     pending = [t for t in tasks if t.claim_id not in done and tries[t.claim_id] < max_attempts]
 
     stop = threading.Event()
@@ -154,7 +157,7 @@ def run(
         list(pool.map(attempt, pending))
 
     done = completed_claim_ids(paths["trajectories"])
-    tries = _counted_attempts(attempts.read())
+    tries = _counted_attempts(attempts.read(), not_counted)
     missing = [i for i in ids if i not in done]
     return RunOutcome(
         run_id=identity.run_id,

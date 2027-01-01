@@ -8,7 +8,9 @@ import pytest
 
 from harness.trace import (
     SCHEMA_VERSION,
+    AnswerItem,
     LLMCall,
+    SubmittedAnswer,
     SubmittedVerdict,
     Termination,
     ToolCall,
@@ -165,9 +167,24 @@ def test_a_schema_v1_trajectory_still_reads() -> None:
     assert all(call.finish_reason is None for call in trajectory.llm_calls)
 
 
-def test_new_trajectories_are_schema_v2() -> None:
-    assert SCHEMA_VERSION == 2
-    assert Trajectory(claim_id="c", run_id="r", config_hash="h").schema_version == 2
+def test_new_trajectories_are_schema_v3() -> None:
+    assert SCHEMA_VERSION == 3
+    assert Trajectory(claim_id="c", run_id="r", config_hash="h").schema_version == 3
+
+
+def test_a_schema_v2_trajectory_still_reads() -> None:
+    """Every December run is version 2, which had no ``answer``."""
+    record = make_trajectory(schema_version=2).model_dump(mode="json")
+    del record["answer"]
+    assert Trajectory.model_validate(record).answer is None
+
+
+def test_an_answer_survives_the_file(tmp_path) -> None:
+    answer = SubmittedAnswer(can_answer=True, items=(AnswerItem(name="Roxbury", value=27440), AnswerItem(name="Mattapan")),
+                             several_fair_answers=True, answer="Roxbury had the most.", source="311 Service Requests, 2023")
+    original = make_trajectory(verdict=None, answer=answer)
+    TraceWriter(tmp_path / "t.jsonl").append(original)
+    assert list(read_trajectories(tmp_path / "t.jsonl")) == [original]
 
 
 def test_only_fatal_errors_are_unscorable() -> None:

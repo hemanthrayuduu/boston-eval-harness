@@ -11,11 +11,12 @@ Shape of an episode:
 2. Each step, the model sees the conversation and the tools the scaffold offers,
    and answers with text and/or tool calls. Each tool call runs against the
    environment and its result -- error or not -- goes back into the conversation.
-3. A valid ``submit_verdict`` ends the episode. So does a refusal by the provider's
-   safety system, which scores as a miss (``refused``).
+3. A valid ``submit_verdict`` ends the episode, or whatever tool the environment
+   names as its last (``final_tool``): one that takes a question's answer, say. So does
+   a refusal by the provider's safety system, which scores as a miss (``refused``).
 4. A turn with no tool call gets one nudge, and counts against the budget.
 5. When the step budget runs out, the model gets up to two final turns with
-   only ``submit_verdict`` available and a tool call required. If it still does
+   only that last tool available and a tool call required. If it still does
    not submit, the episode ends without a verdict (``step_budget_exhausted``);
    scoring counts that as a miss. A verdict written as prose is never parsed.
 
@@ -36,7 +37,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 from claims.judging import judging_rule
 from env.tools import Environment, ToolResult, ToolSpec
 from harness.errors import classify_exception
-from harness.trace import LLMCall, SubmittedVerdict, Termination, ToolCall, Trajectory
+from harness.trace import LLMCall, SubmittedAnswer, SubmittedVerdict, Termination, ToolCall, Trajectory
 
 if TYPE_CHECKING:
     from claims.schema import Claim
@@ -75,7 +76,8 @@ class Message:
     also take a flag."""
     provider_content: tuple[dict[str, Any], ...] = ()
     """For assistant messages: the provider's own content blocks, for a provider that
-    needs them back verbatim (Claude's signed thinking). Empty for the others."""
+    needs them back verbatim (Claude's signed thinking, OpenRouter's
+    ``reasoning_details``). Empty for the others."""
 
     def canonical(self) -> dict[str, Any]:
         # The last two appear only when set, so other providers' cache keys and
@@ -211,9 +213,10 @@ class SingleShotScaffold:
         return ("submit_verdict",)
 
 
-_NUDGE = "Use a tool to inspect the data, or call submit_verdict if you are done."
-_FORCE = "You are out of steps. Call submit_verdict now with your best verdict."
-_FORCE_AGAIN = "Respond only with a submit_verdict tool call. No other text."
+# Filled in with the tool that ends the run (submit_verdict) and what it takes (verdict).
+_NUDGE = "Use a tool to inspect the data, or call {tool} if you are done."
+_FORCE = "You are out of steps. Call {tool} now with your best {thing}."
+_FORCE_AGAIN = "Respond only with a {tool} tool call. No other text."
 FORCED_ATTEMPTS = 2
 
 
@@ -237,6 +240,7 @@ class _State:
     tool_calls: list[ToolCall] = field(default_factory=list)
     llm_calls: list[LLMCall] = field(default_factory=list)
     verdict: SubmittedVerdict | None = None
+    answer: SubmittedAnswer | None = None
 
 
 def run_episode(
@@ -251,8 +255,11 @@ def run_episode(
     replicate_index: int = 0,
     max_seconds: float | None = None,
 ) -> Trajectory:
-    """Run one claim to a verdict (or to the end of the budget). Never raises for
-    model or tool failures: they end up in the trajectory."""
+    """Run one claim to a verdict (or one question to an answer), or to the end of
+    the budget. Never raises for model or tool failures: they end up in the trajectory."""
+    final = env.final_tool
+    nudge, force_first, force_again = (
+        text.format(tool=final, thing=final.removeprefix("submit_")) for text in (_NUDGE, _FORCE, _FORCE_AGAIN))
     state = _State(messages=scaffold.opening(task, env, step_budget))
     started = time.perf_counter()
 
@@ -265,14 +272,15 @@ def run_episode(
             tool_calls=tuple(state.tool_calls),
             llm_calls=tuple(state.llm_calls),
             verdict=state.verdict,
+            answer=state.answer,
             termination=termination,
             error=fatal.error if fatal else None,
             error_class=fatal.error_class if fatal else None,
         )
 
     def turn(step: int, offered: tuple[str, ...] | None, force: bool = False) -> bool | Termination | _Fatal:
-        """One model turn. True when a verdict was accepted; a Termination when the
-        model ended the episode another way; a _Fatal on a model failure."""
+        """One model turn. True when a verdict or an answer was accepted; a Termination
+        when the model ended the episode another way; a _Fatal on a model failure."""
         tools = env.specs(offered)
         digest = prompt_hash(state.messages, tools)
         t0 = time.perf_counter()
@@ -295,7 +303,7 @@ def run_episode(
         state.messages.append(Message("assistant", response.content, tool_calls=response.tool_calls,
                                       provider_content=response.provider_content))
         if not response.tool_calls:
-            state.messages.append(Message("user", _NUDGE))
+            state.messages.append(Message("user", nudge))
             return False
 
         allowed = {t.name for t in tools}
@@ -319,6 +327,9 @@ def run_episode(
                     limitation_ids=tuple(v.limitation_ids), sql=tuple(v.sql), reasoning=v.reasoning,
                 )
                 return True
+            if result.terminal and result.answer is not None:
+                state.answer = result.answer
+                return True
         return False
 
     for step in range(step_budget):
@@ -334,11 +345,11 @@ def run_episode(
 
     # Out of steps: submit-only turns, a tool call required.
     for attempt in range(FORCED_ATTEMPTS):
-        if not (attempt and state.messages[-1].content == _NUDGE):
-            state.messages.append(Message("user", _FORCE if attempt == 0 else _FORCE_AGAIN))
+        if not (attempt and state.messages[-1].content == nudge):
+            state.messages.append(Message("user", force_first if attempt == 0 else force_again))
         else:
-            state.messages[-1] = Message("user", _FORCE_AGAIN)
-        outcome = turn(step_budget + attempt, ("submit_verdict",), force=True)
+            state.messages[-1] = Message("user", force_again)
+        outcome = turn(step_budget + attempt, (final,), force=True)
         if isinstance(outcome, _Fatal):
             return finish(Termination.FATAL_ERROR, outcome)
         if isinstance(outcome, Termination):
